@@ -1,30 +1,27 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:prewev/main.dart';
 
+/// Step B1 check: the app opens on the "আজ" tab, shows all 5 tabs,
+/// and tapping a tab opens that tab's screen.
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('App opens with 5 tabs and switches tabs', (WidgetTester tester) async {
+    await tester.pumpWidget(const PrewevApp());
+    await tester.pumpAndSettle();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    // All 5 tab labels are visible in the bottom navigation.
+    expect(find.byType(NavigationBar), findsOneWidget);
+    for (final label in ['আজ', 'পরিবার', 'রেকর্ড', 'সতর্কতা', 'আরও']) {
+      expect(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)), findsOneWidget);
+    }
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    // The Today tab is open first.
+    expect(find.text('আজকের ওষুধ, পরবর্তী টিকা আর আবহাওয়া এখানে দেখা যাবে।'), findsOneWidget);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // Tap "পরিবার" and its screen becomes visible.
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('পরিবার')));
+    await tester.pumpAndSettle();
+    expect(find.text('পরিবারের সদস্য, স্বাস্থ্য প্রোফাইল আর চিকিৎসা ইতিহাস এখানে থাকবে।'), findsOneWidget);
   });
 }

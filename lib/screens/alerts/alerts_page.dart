@@ -1,0 +1,17 @@
+import 'package:flutter/material.dart';
+
+import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/widgets/coming_soon_view.dart';
+
+/// "Alerts" tab. Its real screens are built in later steps.
+class AlertsPage extends StatelessWidget {
+  const AlertsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(AppStrings.tabAlerts)),
+      body: ComingSoonView(icon: Icons.notifications_rounded, message: AppStrings.alertsBody),
+    );
+  }
+}

@@ -1,0 +1,117 @@
+# PreWev — DECISION_LOG
+
+প্রতিটি সিদ্ধান্ত এখানে লেখা থাকবে। Owner-এর অনুমতি ছাড়া কোনো approved সিদ্ধান্ত বদলানো যাবে না।
+
+অবস্থা: ✅ Approved · ⏸ Paused · 🕓 পরের version · ❓ সিদ্ধান্ত বাকি
+
+---
+
+## D-001 — Brand ও project নাম ✅ (2026-12-07)
+- Brand: **PreWev** (কখনো "PreWave" নয়)
+- Flutter project: `prewev` · Dart import: `package:prewev/...`
+- Android application ID: `com.kayum_shuvo.prewev`
+- iOS bundle ID: `com.kayumshuvo.prewev` (Apple underscore নেয় না)
+- App display name: `PreWev`
+
+## D-002 — কাজের পদ্ধতি ✅ (2026-12-20)
+- ধাপে ধাপে, module ধরে। কখনো একবারে পুরো app নয়।
+- প্রতিটি ধাপ: Design → Owner approval → Code → Owner run ও test → Approval → পরের ধাপ।
+- প্রতি ধাপে শুধু সেই ধাপের file দেওয়া হবে, কোথায় রাখতে হবে সেটা বলে।
+
+## D-003 — Coding style ✅ (2026-12-07)
+- Owner-এর আগের app (terrain_tracker)-এর style: `screens/<feature>/`, `static const String id`, named routes, `_section()` method, `/// ===== NAME =====` banner, `setState`।
+- উন্নতি: ছোট file, সব রং `AppColors` থেকে, ২টি font, string আলাদা file-এ।
+- Package যোগ হবে শুধু কারণ ব্যাখ্যা করে, Owner-এর অনুমতি নিয়ে।
+
+## D-004 — Bottom navigation ✅ (2026-12-20)
+- একটাই navigation, ৫টি tab: **আজ · পরিবার · রেকর্ড · সতর্কতা · আরও**
+- Module বিন্যাস:
+  - আজ → Today Dashboard
+  - পরিবার → সদস্য, স্বাস্থ্য প্রোফাইল, চিকিৎসা ইতিহাস
+  - রেকর্ড → Prescription, ওষুধ, টিকা
+  - সতর্কতা → Notification, reminder, আবহাওয়া
+  - আরও → Settings, Privacy & Security, Backup & Restore, টিকা তথ্যভাণ্ডার
+- Preview-গুলোর ভিন্ন ভিন্ন navigation বাতিল।
+
+## D-005 — Design reference ✅ (2026-12-20)
+- Preview-গুলো AI-generated, একে অপরের সাথে মেলে না। এগুলো **চূড়ান্ত নয়**।
+- রাখা হবে: teal থিম, রঙের ধরন, card style। প্রতিটি screen-এর layout সংশ্লিষ্ট preview থেকে নেওয়া হবে, তবে একটি Design System মেনে।
+- Header: একটাই style, Step A-তে ঠিক হবে।
+- Profile selector: একটাই style, Step A-তে ঠিক হবে।
+- PatientDiary-এর Appointment preview ভুলে দেওয়া হয়েছিল, বাতিল। Appointment module থাকবে না।
+
+## D-006 — Logo ✅ (2026-12-20)
+- চূড়ান্ত: **C1** (Owner-এর sketch থেকে)। বাম পাশ চাঁদের মতো বাঁকা হয়ে ওপরে উঠেছে, ডান পাশ টিক চিহ্নের মতো সোজা আর শেষে গোল মাথা। ভেতরে পরিবারের তিনজন: দুইজন বড় (teal `#0B7F82` আর `#14A3A6`) আর একজন ছোট (amber `#F2A93B`)।
+- অর্থ: হৃদয় + টিক + পরিবার, অর্থাৎ "পরিবারের যত্ন নেওয়া হয়েছে"।
+- Wordmark: "Pre" গাঢ় লেখার রঙে, "Wev" teal-এ, Poppins SemiBold।
+- Mono রূপ (teal বা dark পটভূমিতে): shape সাদা, দ্বিতীয় মাথা `#BDEDEC`, ছোট মাথা amber।
+- SVG path আছে `DESIGN_SYSTEM.md`-এ।
+
+## D-007 — সংখ্যা ও ভাষা ✅ (2026-12-20)
+- বাংলা বেছে নিলে সব সংখ্যা বাংলায় (১২৩), English বেছে নিলে English-এ (123)।
+- ওষুধের নাম, টিকার নাম (যেমন Paracetamol 500mg) সব ভাষাতেই অপরিবর্তিত থাকবে।
+- ভাষা বদলানোর switch: capsule আকারের **বাংলা | EN**।
+
+## D-008 — Version ✅ (2026-12-20)
+- শুরু হবে `1.0.0` থেকে।
+
+## D-009 — Design-এর লেখা যা বদলাতে হবে ✅ (2026-12-20)
+- Prescription নিজে থেকে "সম্পন্ন" হবে না। সব ওষুধের মেয়াদ শেষ হলে user নিজে সম্পন্ন করবেন।
+- Cloud backend না থাকলে "Backup Successful" বা cloud status দেখানো যাবে না।
+- পরিবারের সদস্যের জন্য "অ্যাকাউন্ট" নয়, "প্রোফাইল" শব্দ ব্যবহার হবে (আলাদা login নেই)।
+- চিকিৎসা-তথ্য (টিকার কার্যকাল ইত্যাদি) নির্ভরযোগ্য উৎস ছাড়া দেখানো যাবে না।
+
+## D-010 — Missed dose ✅ (2026-12-20)
+- সময় পার হলেই কোনো dose নিজে থেকে "Missed" বা "Taken" হবে না।
+- নির্ধারিত সময়ের 120 মিনিট পর status হবে **"নিশ্চিত হয়নি" (Not Confirmed)**, আর notification যাবে।
+- "Missed" বা "Skip" হবে শুধু user নিজে চাপলে।
+- Schedule বা মেয়াদ নিজে থেকে বদলাবে না। বিকল্প dose-এর পরামর্শও দেওয়া হবে না।
+
+## D-011 — Weather module ✅ (2026-12-20)
+- Weather module **থাকবে**। Brand-এর ব্যাখ্যায় "W = Weather"-ও থাকবে।
+- উৎস: Open-Meteo (বিনামূল্যে, key লাগে না)। এলাকা user হাতে বেছে নেবেন, GPS লাগবে না।
+- Internet বা সঠিক data না থাকলে weather card লুকানো থাকবে। কখনো বানানো তথ্য দেখানো হবে না।
+
+## D-012 — সরকারি বা অনলাইন স্বাস্থ্য সতর্কতা ⏸ Paused (2026-12-20)
+- নির্ভরযোগ্য উৎস বা backend নিয়ে পরে সিদ্ধান্ত হবে।
+- ততদিন কোনো বানানো সতর্কতা "সরকারি" বলে দেখানো হবে না।
+
+## D-013 — Account ✅ (2026-12-20)
+- একজন প্রধান user, সাথে পরিবারের একাধিক প্রোফাইল। কোনো server login নেই।
+- সব data phone-এ থাকবে। প্রতিটি স্বাস্থ্য-রেকর্ড নির্দিষ্ট সদস্যের ID-র সাথে যুক্ত থাকবে।
+- "Delete Account" মানে phone থেকে সব PreWev data মুছে ফেলা।
+
+## D-014 — OCR ✅ (2026-12-20)
+- On-device OCR (Google ML Kit) শুধু সাহায্যকারী। হাতে লেখা বা বাংলা prescription ঠিকমতো পড়তে পারে না।
+- সব তথ্য user যাচাই করে নিশ্চিত করার পরই save হবে।
+
+## D-015 — Flutter আপগ্রেড ✅ (2026-12-20)
+- ধাপ C-তে, প্রথম package যোগ করার আগে।
+
+## D-016 — Font ✅ (2026-12-20)
+- English: **Poppins** (400, 500, 600, 700)
+- বাংলা: **Hind Siliguri** (400, 500, 600, 700)
+- দুটোই OFL license, app-এর ভেতরে `assets/fonts/`-এ রাখা হবে। কোনো package লাগবে না।
+- Flutter-এ মূল font Poppins, fallback হিসেবে Hind Siliguri। বাংলা অক্ষর আর সংখ্যা নিজে থেকেই Hind Siliguri-তে দেখাবে।
+
+## D-017 — পরের version-এর জন্য রাখা 🕓 (2026-12-20)
+আগের Phase 1/2-এর approved feature, যা এই version-এ নেই কিন্তু **বাদ দেওয়া হয়নি**:
+- টিকা কেন্দ্র খোঁজা (বিনামূল্যে; paid listing হলে স্পষ্ট label, আর organic ranking-এ কোনো প্রভাব নয়)
+- ব্যক্তিগত PDF summary (বিনামূল্যে, সীমাহীন) আর household summary (Plus হতে পারে)
+- Plus feature
+- Caregiver missed-dose notification (default বন্ধ, স্পষ্ট opt-in লাগবে)
+- Quiet hours (default 22:00–07:00, পরিবর্তনযোগ্য)
+- যাচাই করা সরকারি জরুরি সতর্কতা (দুইজনের যাচাই আর সরকারি উৎস লাগবে)
+- বাইরের কাজ: শুধু প্রাপ্তবয়স্কদের জন্য ঐচ্ছিক তথ্য, চিকিৎসা-সংবেদনশীলতার tag নয়
+- সংশোধন করলে আগের ইতিহাস রাখা
+- Database আলাদা রাখার সিদ্ধান্তে security আর legal review লাগবে
+
+## D-018 — Design System v1.0 ✅ (2026-12-20)
+- রং, font, spacing, radius, component, header, profile selector, bottom navigation আর আজ screen (light ও dark): Owner approved।
+- বিস্তারিত: `DESIGN_SYSTEM.md` আর `APPROVED_DESIGNS.md`।
+
+## D-019 — Step B তিন ভাগে ✅ (2026-12-20)
+- B1: Font, রং, theme আর ৫ tab-এর navigation shell
+- B2: বাংলা/EN switch, বাংলা সংখ্যা, Light/Dark switch
+- B3: আজ screen-এর approved design, mock data দিয়ে
+- প্রতিটি ভাগ শেষে Owner run, test আর approval।

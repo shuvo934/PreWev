@@ -1,0 +1,82 @@
+import 'package:flutter/material.dart';
+
+import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/screens/alerts/alerts_page.dart';
+import 'package:prewev/screens/family/family_page.dart';
+import 'package:prewev/screens/more/more_page.dart';
+import 'package:prewev/screens/records/records_page.dart';
+import 'package:prewev/screens/today/today_page.dart';
+
+/// The main screen of the app: 5 tabs with a bottom navigation bar.
+/// আজ · পরিবার · রেকর্ড · সতর্কতা · আরও  (approved NAV-1.0)
+class MainNavigationPage extends StatefulWidget {
+  static const String id = 'main_navigation_page';
+
+  const MainNavigationPage({super.key});
+
+  @override
+  State<MainNavigationPage> createState() => _MainNavigationPageState();
+}
+
+class _MainNavigationPageState extends State<MainNavigationPage> {
+  /// Which tab is open right now (0 = আজ).
+  int _currentIndex = 0;
+
+  /// The 5 tab screens, in the same order as the bottom navigation.
+  final List<Widget> _pages = const [
+    TodayPage(),
+    FamilyPage(),
+    RecordsPage(),
+    AlertsPage(),
+    MorePage(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      // IndexedStack keeps every tab alive, so a tab keeps its scroll
+      // position when the user switches away and comes back.
+      body: IndexedStack(index: _currentIndex, children: _pages),
+      bottomNavigationBar: _bottomNavigation(),
+    );
+  }
+
+  /// ================= BOTTOM NAVIGATION =================
+  Widget _bottomNavigation() {
+    return NavigationBar(
+      selectedIndex: _currentIndex,
+      onDestinationSelected: (index) {
+        setState(() => _currentIndex = index);
+      },
+      destinations: [
+        NavigationDestination(
+          icon: const Icon(Icons.home_outlined),
+          selectedIcon: const Icon(Icons.home_rounded),
+          label: AppStrings.tabToday,
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.people_alt_outlined),
+          selectedIcon: const Icon(Icons.people_alt_rounded),
+          label: AppStrings.tabFamily,
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.folder_shared_outlined),
+          selectedIcon: const Icon(Icons.folder_shared_rounded),
+          label: AppStrings.tabRecords,
+        ),
+        NavigationDestination(
+          // The red count badge is added in a later step, when real
+          // notifications exist. No fake numbers before that.
+          icon: const Icon(Icons.notifications_none_rounded),
+          selectedIcon: const Icon(Icons.notifications_rounded),
+          label: AppStrings.tabAlerts,
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.more_horiz_rounded),
+          selectedIcon: const Icon(Icons.more_horiz_rounded),
+          label: AppStrings.tabMore,
+        ),
+      ],
+    );
+  }
+}
