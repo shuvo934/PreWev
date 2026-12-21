@@ -129,3 +129,30 @@
 - App প্রথমবার খুললে (কোনো পছন্দ সংরক্ষিত না থাকলে) **ভাষা English** আর **theme System** (phone-এর setting অনুযায়ী)।
 - User একবার বাংলা বা অন্য theme বেছে নিলে সেটাই মনে থাকবে (D-021)।
 - এটা B2-এর আগের default (বাংলা) বদলে দিল। Owner-এর সিদ্ধান্ত।
+
+## D-023 — Database: encrypted SQLite ✅ (2026-12-21)
+- `sqflite_sqlcipher` (পুরো database file তালাবদ্ধ) + `flutter_secure_storage` (চাবি থাকে Android Keystore / iOS Keychain-এ)। Android ও iOS দুটোতেই চলে।
+- সাধারণ `sqflite` আলাদা করে কখনো যোগ করা হবে না (iOS-এ SQLCipher-এর সাথে সংঘাত হয়)। অন্য কোনো package নিজে থেকে sqflite টেনে আনলে pubspec-এ override লাগবে।
+- কোনো code generation নয়।
+
+## D-024 — Backup ও Restore-এর পদ্ধতি ✅ (2026-12-21)
+- App সব তথ্য (সদস্য, প্রেসক্রিপশন ও ছবি, ওষুধ, টিকা, স্বাস্থ্য প্রোফাইল, setting) একটা backup file-এ ভরবে, user-এর বেছে নেওয়া **backup password** দিয়ে AES-256-এ তালাবদ্ধ করে।
+- User Android/iOS-এর Save/Share পর্দা দিয়ে file রাখবেন যেখানে খুশি: Google Drive, Files, iCloud, Email। কোনো server, Google API key বা login লাগবে না।
+- Restore: নতুন phone বা reinstall → file বেছে নেওয়া → password → সব সদস্য আর তাদের আলাদা তথ্য ফিরে আসে।
+- সতর্কতা: password ভুলে গেলে backup খোলা যাবে না (app-এ স্পষ্ট করে বলা থাকবে)। নিয়মিত backup নেওয়ার জন্য মনে করিয়ে দেওয়া হবে।
+- কারণ: encrypted database-এর চাবি phone-এর সাথে বাঁধা, তাই database file সরাসরি অন্য phone-এ নিলে খোলা যায় না। তাই backup আলাদা file-এ।
+- 🕓 পরের version: Google account দিয়ে নিজে থেকে Google Drive backup (Google Cloud নিবন্ধন লাগবে)।
+- কাজ হবে ধাপ L-এ। তবে database এমনভাবে বানানো হবে যাতে সহজে export আর import করা যায় (প্রতিটি রেকর্ডে স্থায়ী text ID)।
+
+## D-025 — `material_ui` ✅ (2026-12-21)
+- Flutter 3.47+ থেকে `package:flutter/material.dart` deprecated। এখন থেকে `package:material_ui/material_ui.dart` (Flutter team-এর official package)।
+- `dart fix --apply` দিয়ে ২২টি file বদলানো হয়েছে। নতুন code-এও এটাই ব্যবহার হবে।
+
+## D-026 — iOS প্রস্তুতি ✅ (2026-12-21)
+- App Android ও iOS দুটোর জন্যই। এখনো test মূলত Android-এ চলবে। পরে একটা আলাদা ধাপে iOS simulator-এ পরীক্ষা হবে।
+- আসল iPhone-এ চালাতে Apple account লাগবে, আর App Store-এ দিতে Apple Developer membership।
+
+## D-027 — Android build folder নতুন করে তৈরি ✅ (2026-12-21)
+- Flutter 3.50-এর জন্য `android/` folder `flutter create` দিয়ে আবার বানানো হয়েছে (AGP 9.x, Gradle 9.x, built-in Kotlin)।
+- `MainActivity` এখন Kotlin-এ (template-এর default, ভেতরে আমাদের কোনো code নেই)। NDK pin সরানো হয়েছে (template default)।
+- পুরনো folder রাখা আছে `../prewev_android_old_agp8`-এ। C1 approve হলে মুছে ফেলা যাবে।

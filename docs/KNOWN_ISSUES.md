@@ -3,8 +3,10 @@
 | # | বিষয় | প্রভাব | পরিকল্পনা |
 |---|---|---|---|
 | K-001 | Android Studio-র নিজের JDK 25। Gradle 8.10.2 এতে চলে না (error-এ শুধু "25.0.2" লেখা আসে) | Build ব্যর্থ হয় | সমাধান করা হয়েছে: Flutter-কে JDK 21 দেখানো হয়েছে। Android Studio আপডেটের পর build ভাঙলে প্রথমে এটা দেখতে হবে |
-| K-002 | Flutter 3.29.2 পুরনো | নতুন package নাও চলতে পারে | ধাপ C-তে আপগ্রেড (D-015) |
+| K-002 | Flutter 3.29.2 পুরনো | নতুন package নাও চলতে পারে | ✅ Flutter 3.50.3-এ আপগ্রেড (C1) |
 | K-003 | SolaimanLipi-তে মূলত একটাই weight | মোটা বাংলা heading কৃত্রিম দেখাতে পারে | Step A-তে font তুলনা (D-016) |
 | K-004 | OCR হাতে লেখা বা বাংলা prescription পড়তে পারে না | তথ্য ভুল আসতে পারে | User যাচাই বাধ্যতামূলক (D-014) |
 | K-005 | ভাষা আর theme শুধু memory-তে থাকে | App বন্ধ করে খুললে আবার বাংলা আর System-এ ফিরে যায় | ✅ সমাধান (B2b, D-021) |
-| K-006 | Flutter 3.29.2-এর default NDK 26.3, কিন্তু `shared_preferences_android` চায় 27.0 | Run করার সময় সতর্কবার্তা আসে | ✅ সমাধান: `android/app/build.gradle.kts` লাইন 11-এ `ndkVersion = "27.0.12077973"`। Flutter আপগ্রেডের পর এটা আবার দেখতে হবে |
+| K-006 | Flutter 3.29.2-এর default NDK 26.3, কিন্তু `shared_preferences_android` চায় 27.0 | Run করার সময় সতর্কবার্তা আসে | ✅ সমাধান হয়েছিল। Flutter 3.50-এ android folder নতুন করে বানানোর পর pin আর নেই (D-027) |
+| K-007 | Flutter 3.50-এ লাগে AGP ≥ 9.1.1, Gradle ≥ 9.3.1, KGP ≥ 2.4.10। পুরনো project-এ build ব্যর্থ হয় | Run হয় না | ✅ সমাধান: `android/` নতুন করে বানানো (D-027)। ভবিষ্যতে Flutter আপগ্রেডের পর Gradle-এর বার্তা দেখতে হবে। AGP 10 Flutter এখনো সমর্থন করে না |
+| K-008 | Flutter 3.47+-এ `package:flutter/material.dart` deprecated | `flutter analyze`-এ ২২টি info | ✅ সমাধান: `material_ui` (D-025) |

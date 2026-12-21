@@ -11,3 +11,7 @@
 নোট:
 - TODAY-0.1-এ শুধু layout approved। আসল data আসবে ধাপ G-তে।
 - বাতিল: logo A, B, C, D–I, B1–B5, C2–C4। আগের preview-গুলোর ভিন্ন ভিন্ন navigation আর curved teal header।
+
+## Implementation অবস্থা
+- DS-1.0, LOGO-1.0, NAV-1.0: Step B1–B2-এ তৈরি ✅
+- TODAY-0.1: Step B3-এ নমুনা তথ্য দিয়ে তৈরি ✅ (আসল data আসবে ধাপ G-তে)

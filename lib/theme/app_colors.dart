@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// All PreWev colors live in this one file (Design System v1.0).
 /// Never write a hex color directly inside a screen.

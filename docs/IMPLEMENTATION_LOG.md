@@ -43,7 +43,7 @@
 - `android/app/build.gradle.kts`-এ `ndkVersion = "27.0.12077973"` (K-006)
 - যাচাই (Owner-এর Mac): analyze → No issues, test → +8 passed, run সফল। EN + Dark বেছে app বন্ধ করে আবার খুললে একই অবস্থায় খোলে।
 
-## Step B3 — আজ screen (approved design, নমুনা তথ্য) ⏳ (2026-12-21, code দেওয়া হয়েছে)
+## Step B3 — আজ screen (approved design, নমুনা তথ্য) ✅ (2026-12-21, Owner approved)
 - যোগ: `lib/models/` (medicine_dose, vaccine_due, prescription_summary, weather_info)
 - যোগ: `lib/mock_data/today_mock_data.dart`: শুধু নমুনা। আসল data এলে মুছে ফেলা হবে।
 - যোগ: `lib/utilities/date_format_helper.dart`: বাংলা ও English তারিখ, সময় (ভোর, সকাল, দুপুর, বিকাল, সন্ধ্যা, রাত), আর কত দিন বাকি
@@ -57,4 +57,16 @@
   2. নিচের card গুলো (টিকা, প্রেসক্রিপশন, খেয়েছি button) test screen-এর বাইরে ছিল। সমাধান: test-এ আগে scroll করে তারপর খোঁজা (`scrollTodayTo`)।
 - সংশোধিত file: `today_medicines_card.dart`, `test/widget_test.dart` (B3 fix zip)
 - যাচাই (Owner-এর Mac, fix1-এর পর): analyze → No issues, test → +12 passed। Screenshot: English light, বাংলা dark।
-- পরিবর্তন (D-022): প্রথমবার খোলার default ভাষা English। `app_settings.dart` আর test হালনাগাদ (মোট ১৩টি test)। যাচাই বাকি।
+- পরিবর্তন (D-022): প্রথমবার খোলার default ভাষা English। `app_settings.dart` আর test হালনাগাদ (মোট ১৩টি test)। যাচাই (Owner-এর Mac): analyze → No issues, test → +13 passed।
+
+## 🏁 Milestone v0.2 — Step B সম্পন্ন (2026-12-21)
+- Navigation shell, বাংলা/EN, Light/Dark/System (phone-এ সংরক্ষিত), আজ screen (নমুনা তথ্য)
+- Package: শুধু `shared_preferences`
+- Test: ১৩টি, সব পাস
+- Backup: `~/AndroidStudioProjects/prewev_v0.2_stepB.zip` (Owner বানাবেন)
+
+## Step C1 — Flutter আপগ্রেড ⏳ (2026-12-21, প্রায় শেষ)
+- Flutter 3.29.2 → **3.50.3**, Dart 3.7.2 → 3.14.3। Flutter-এর JDK এখনো 21।
+- `material_ui` যোগ, আর `dart fix --apply` (২২টি file)
+- `android/` নতুন করে বানানো (AGP 9.x, Gradle 9.x)। App-এর নাম PreWev আবার বসানো।
+- যাচাই (Owner-এর Mac): analyze → No issues, test → +13 passed, run সফল

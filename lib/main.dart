@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/screens/main_navigation/main_navigation_page.dart';
 import 'package:prewev/theme/app_theme.dart';
