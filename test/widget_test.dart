@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:prewev/main.dart';
+import 'package:prewev/models/family_member.dart';
 import 'package:prewev/screens/family/member_form_page.dart';
 import 'package:prewev/screens/family/widgets/member_form.dart';
 import 'package:prewev/screens/first_run/first_run_page.dart';
@@ -460,5 +461,73 @@ void main() {
     for (var round = 0; round < 50; round++) {
       expect(AvatarColorPicker.pickUnused(full), isNot(3));
     }
+  });
+
+  /// ================= D-2: DELETE MEMBER (D4) =================
+  testWidgets('D4: a member can be deleted after confirming; Cancel keeps them', (tester) async {
+    final store = await openApp(tester);
+    await tester.runAsync(() => store.addMember(
+          fullName: 'Rafi Islam',
+          gender: Gender.male,
+          dateOfBirth: DateTime(2016, 3, 12),
+          relationship: FamilyRelationship.son,
+        ));
+    await tester.pumpAndSettle();
+    await openFamilyTab(tester);
+
+    await tester.tap(find.text('Rafi Islam'));
+    await tester.pumpAndSettle();
+
+    // Cancel: nothing is deleted.
+    await tester.tap(find.byTooltip('Delete member'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete Rafi Islam?'), findsOneWidget);
+    expect(find.text('• Profile details and photo'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MemberFormPage), findsOneWidget);
+    expect(store.members.length, 2);
+
+    // Delete: back to the list, with a toast.
+    await tester.tap(find.byTooltip('Delete member'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await pumpUntilFound(tester, find.text('Rafi Islam deleted'));
+    expect(find.text('Rafi Islam deleted'), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MemberFormPage), findsNothing);
+    expect(find.text('Rafi Islam'), findsNothing);
+    expect(find.text('Family members (0)'), findsOneWidget);
+    expect(store.members.length, 1);
+  });
+
+  testWidgets('D4: the primary account has no delete button', (tester) async {
+    await openApp(tester);
+    await openFamilyTab(tester);
+
+    await tester.tap(find.text('মো. আহসান হোসেন'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Delete member'), findsNothing);
+  });
+
+  testWidgets('D4: the delete question in Bangla', (tester) async {
+    final store = await openApp(tester, bangla: true);
+    await tester.runAsync(() => store.addMember(
+          fullName: 'রাফি ইসলাম',
+          gender: Gender.male,
+          dateOfBirth: DateTime(2016, 3, 12),
+          relationship: FamilyRelationship.son,
+        ));
+    await tester.pumpAndSettle();
+    await tester.tap(navLabel('পরিবার'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('রাফি ইসলাম'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('সদস্য মুছুন'));
+    await tester.pumpAndSettle();
+    expect(find.text('রাফি ইসলামকে মুছে ফেলবেন?'), findsOneWidget);
+    expect(find.text('এটা আর ফেরত আনা যাবে না।'), findsOneWidget);
   });
 }

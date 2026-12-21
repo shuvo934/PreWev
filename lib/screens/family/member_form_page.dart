@@ -6,7 +6,10 @@ import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/models/family_member.dart';
 import 'package:prewev/screens/family/widgets/member_form.dart';
 import 'package:prewev/state/family_store.dart';
+import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/widgets/app_toast.dart';
+import 'package:prewev/widgets/bin_icon.dart';
+import 'package:prewev/widgets/delete_member_dialog.dart';
 
 /// Add a family member, or edit anyone in the family (approved design D3).
 ///
@@ -16,6 +19,7 @@ import 'package:prewev/widgets/app_toast.dart';
 ///
 /// The primary account is edited with the same form in "primary mode"
 /// (no relationship field, mobile required).
+/// Family members can also be deleted here, with the bin icon (D4).
 class MemberFormPage extends StatefulWidget {
   static const String id = 'member_form_page';
 
@@ -36,6 +40,9 @@ class _MemberFormPageState extends State<MemberFormPage> {
   int _newAvatarColor = 0;
   bool _ready = false;
   bool _started = false;
+
+  /// true while a member is being deleted (the button is then off).
+  bool _saving = false;
 
   @override
   void didChangeDependencies() {
@@ -65,7 +72,18 @@ class _MemberFormPageState extends State<MemberFormPage> {
         : (member.isPrimary ? s.editProfileTitle : s.editMemberTitle);
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        title: Text(title),
+        actions: [
+          // Delete (D4): only for family members, never the primary account.
+          if (member != null && !member.isPrimary)
+            IconButton(
+              tooltip: s.deleteMember,
+              icon: BinIcon(size: 22, color: AppColors.of(context).danger),
+              onPressed: _saving ? null : () => _delete(member),
+            ),
+        ],
+      ),
       body: !_ready
           ? const Center(child: CircularProgressIndicator())
           : MemberForm(
@@ -123,5 +141,29 @@ class _MemberFormPageState extends State<MemberFormPage> {
     if (!mounted) return;
     showAppToast(context, s.changesSaved);
     navigator.pop();
+  }
+
+  /// ================= DELETE (D4) =================
+  /// Asks first. Deleting also removes the photo (the database does it).
+  /// If the deleted member was selected, the app shows the primary account.
+  Future<void> _delete(FamilyMember member) async {
+    final s = AppStrings.of(context);
+    final store = FamilyScope.of(context);
+    final navigator = Navigator.of(context);
+
+    final confirmed = await showDeleteMemberDialog(context, member);
+    if (!confirmed || !mounted) return;
+
+    setState(() => _saving = true);
+    try {
+      await store.deleteMember(member.id);
+      if (!mounted) return;
+      showAppToast(context, s.memberDeleted(member.fullName));
+      navigator.pop();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showAppToast(context, s.errDelete, error: true);
+    }
   }
 }

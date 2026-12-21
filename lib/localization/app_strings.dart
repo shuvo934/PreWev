@@ -130,6 +130,14 @@ class AppStrings {
     'edit_profile_title': 'আমার প্রোফাইল',
     'save': 'সংরক্ষণ করুন',
     'changes_saved': 'পরিবর্তন সংরক্ষণ হয়েছে',
+
+    // D-2: delete member (D4)
+    'delete_member': 'সদস্য মুছুন',
+    'delete_body': 'এই সদস্যের এই তথ্যগুলোও মুছে যাবে:',
+    'delete_item_profile': 'প্রোফাইলের তথ্য ও ছবি',
+    'delete_warning': 'এটা আর ফেরত আনা যাবে না।',
+    'delete_confirm': 'মুছে ফেলুন',
+    'err_delete': 'মুছে ফেলা যায়নি। আবার চেষ্টা করুন।',
     'db_error': 'আপনার তথ্য খোলা যায়নি। App পুরো বন্ধ করে আবার খুলুন।',
   };
 
@@ -238,6 +246,14 @@ class AppStrings {
     'edit_profile_title': 'My profile',
     'save': 'Save',
     'changes_saved': 'Changes saved',
+
+    // D-2: delete member (D4)
+    'delete_member': 'Delete member',
+    'delete_body': "This member's information will also be deleted:",
+    'delete_item_profile': 'Profile details and photo',
+    'delete_warning': 'This cannot be undone.',
+    'delete_confirm': 'Delete',
+    'err_delete': "Couldn't delete. Please try again.",
     'db_error': 'Could not open your data. Please close the app fully and open it again.',
   };
 
@@ -291,29 +307,45 @@ class AppStrings {
 
   /// Greeting for the hour of the day (0–23), e.g. "শুভ সকাল".
   String greeting(int hour) {
-    if (hour >= 5 && hour < 12) return text('greet_morning');
-    if (hour >= 12 && hour < 15) return text('greet_noon');
-    if (hour >= 15 && hour < 18) return text('greet_afternoon');
-    if (hour >= 18 && hour < 21) return text('greet_evening');
+    if (hour >= 5 && hour < 12) {
+      return text('greet_morning');
+    }
+    if (hour >= 12 && hour < 15) {
+      return text('greet_noon');
+    }
+    if (hour >= 15 && hour < 18) {
+      return text('greet_afternoon');
+    }
+    if (hour >= 18 && hour < 21) {
+      return text('greet_evening');
+    }
     return text('greet_night');
   }
 
   /// "১টি" / "1 tablet", "২টি" / "2 tablets"
   String tabletCount(int count) {
-    if (language == 'bn') return '${number(count)}টি';
+    if (language == 'bn') {
+      return '${number(count)}টি';
+    }
     return count == 1 ? '1 tablet' : '$count tablets';
   }
 
   /// "২টি ওষুধ" / "2 medicines"
   String medicineCount(int count) {
-    if (language == 'bn') return '${number(count)}টি ওষুধ';
+    if (language == 'bn') {
+      return '${number(count)}টি ওষুধ';
+    }
     return count == 1 ? '1 medicine' : '$count medicines';
   }
 
   /// "৫ দিন বাকি" / "5 days left" (0 = "আজ" / "Today")
   String daysLeft(int days) {
-    if (days == 0) return text('due_today');
-    if (language == 'bn') return '${number(days)} দিন বাকি';
+    if (days == 0) {
+      return text('due_today');
+    }
+    if (language == 'bn') {
+      return '${number(days)} দিন বাকি';
+    }
     return days == 1 ? '1 day left' : '$days days left';
   }
 
@@ -369,13 +401,17 @@ class AppStrings {
 
   /// "বয়স: ১০ বছর (নিজে থেকে হিসাব হয়)" / "Age: 10 years (worked out for you)"
   String ageHelper(int years) {
-    if (language == 'bn') return 'বয়স: ${number(years)} বছর (নিজে থেকে হিসাব হয়)';
+    if (language == 'bn') {
+      return 'বয়স: ${number(years)} বছর (নিজে থেকে হিসাব হয়)';
+    }
     return years == 1 ? 'Age: 1 year (worked out for you)' : 'Age: $years years (worked out for you)';
   }
 
   /// "বয়স: ১০ বছর" / "Age: 10 years"
   String age(int years) {
-    if (language == 'bn') return 'বয়স: ${number(years)} বছর';
+    if (language == 'bn') {
+      return 'বয়স: ${number(years)} বছর';
+    }
     return years == 1 ? 'Age: 1 year' : 'Age: $years years';
   }
 
@@ -393,10 +429,33 @@ class AppStrings {
 
   /// "পরিবারের সদস্য (৩ জন)" / "Family members (3)"
   String membersCount(int count) {
-    if (language == 'bn') return 'পরিবারের সদস্য (${number(count)} জন)';
+    if (language == 'bn') {
+      return 'পরিবারের সদস্য (${number(count)} জন)';
+    }
     return 'Family members ($count)';
   }
 
   /// "রাফি ইসলাম যোগ হয়েছে" / "Rafi Islam added". Names are never translated.
   String memberAdded(String name) => language == 'bn' ? '$name যোগ হয়েছে' : '$name added';
+
+  /// ================= D-2: DELETE MEMBER =================
+  String get deleteMember => text('delete_member');
+  String get deleteBody => text('delete_body');
+  String get deleteItemProfile => text('delete_item_profile');
+  String get deleteWarning => text('delete_warning');
+  String get deleteConfirm => text('delete_confirm');
+  String get errDelete => text('err_delete');
+
+  /// "রাফি ইসলামকে মুছে ফেলবেন?" / "Delete Rafi Islam?"
+  String deleteTitle(String name) => language == 'bn' ? '${_withKe(name)} মুছে ফেলবেন?' : 'Delete $name?';
+
+  /// "রাফি ইসলামকে মুছে ফেলা হয়েছে" / "Rafi Islam deleted"
+  String memberDeleted(String name) => language == 'bn' ? '${_withKe(name)} মুছে ফেলা হয়েছে' : '$name deleted';
+
+  /// Adds "কে" after a name: "রাফিকে", but "Mahvisha-কে" for a name
+  /// written in English letters (same style as "PreWev-এ").
+  String _withKe(String name) {
+    final endsInEnglish = RegExp(r'[A-Za-z0-9.]$').hasMatch(name.trim());
+    return endsInEnglish ? '${name.trim()}-কে' : '${name.trim()}কে';
+  }
 }

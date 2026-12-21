@@ -43,13 +43,9 @@ class MemberAvatar extends StatelessWidget {
   /// Titles like "মো.", "ডা.", "Md." or "Dr." are skipped:
   /// "মো. আহসান হোসেন" → "আ", "Dr. Samia Rahman" → "S".
   static String initialOf(String name) {
-    final words =
-        name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     if (words.isEmpty) return '?';
-    final word = words.firstWhere(
-      (w) => !w.endsWith('.'),
-      orElse: () => words.first,
-    );
+    final word = words.firstWhere((w) => !w.endsWith('.'), orElse: () => words.first);
     return String.fromCharCode(word.runes.first).toUpperCase();
   }
 
@@ -63,26 +59,21 @@ class MemberAvatar extends StatelessWidget {
         child: SizedBox(
           width: size,
           height: size,
-          child:
-              image != null
-                  ? Image.memory(
-                    image,
-                    fit: BoxFit.cover,
-                    gaplessPlayback: true,
-                  )
-                  : ColoredBox(
-                    color: colorAt(colorIndex),
-                    child: Center(
-                      child: Text(
-                        initialOf(name),
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: size * 0.4,
-                          fontWeight: FontWeight.w600,
-                        ),
+          child: image != null
+              ? Image.memory(image, fit: BoxFit.cover, gaplessPlayback: true)
+              : ColoredBox(
+                  color: colorAt(colorIndex),
+                  child: Center(
+                    child: Text(
+                      initialOf(name),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: size * 0.4,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
+                ),
         ),
       ),
     );

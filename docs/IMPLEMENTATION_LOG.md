@@ -127,10 +127,22 @@
 - যাচাই (Owner-এর Mac): fix1-এর পরে analyze পরিষ্কার, +44 passed। Emulator-এ দুই ভাষায় তালিকা, যোগ আর সম্পাদনা ঠিকমতো কাজ করেছে।
 - fix1: `family_page.dart`-এ `member.ageInYears` লেখা ছিল, কিন্তু এটা একটা method, তাই `member.ageInYears()` হবে (Owner-এর analyze-এ compile error ধরা পড়েছিল)।
 
-## Step D-1c-2 — toast আর প্রত্যেকের নিজের রং ⏳ (2026-12-21, code দেওয়া হয়েছে)
+## Step D-1c-2 — toast আর প্রত্যেকের নিজের রং ✅ (2026-12-21)
 - নতুন package নেই। Database v2 → v3 (D-033)।
 - যোগ: `widgets/app_toast.dart` (D-032), `utilities/avatar_color_picker.dart`
 - পরিবর্তন: `database/app_database.dart` (v3: `avatar_color`), `models/family_member.dart` (`avatarColor`), `repositories/family_member_repository.dart` (রং না দিলে নিজেই অব্যবহৃত রং বাছে), `state/family_store.dart` (`pickNewAvatarColor`)
 - পরিবর্তন: `widgets/member_avatar.dart` (১০টি রং, `colorIndex`), `widgets/member_photo_avatar.dart`, `screens/family/widgets/member_form.dart` (রং একবারই ঠিক হয়; ভুলের বার্তা toast-এ), `widgets/photo_picker_sheet.dart` (ভুলের বার্তা toast-এ), `screens/first_run/first_run_page.dart`, `screens/family/member_form_page.dart` (সফল হলে toast)
 - Test: নতুন ৪টি (v2→v3 upgrade-এ আলাদা রং, ১০ জন সদস্যের ১০টি আলাদা রং, অব্যবহৃত রং বাছাই, লেখার সময় রং না বদলানো)। যোগ আর সম্পাদনার test এখন toast দেখে, আর মিলিয়ে যাওয়াও পরীক্ষা করে। v1→v2 test-এ এখন পুরনো ধাঁচের সারি সরাসরি বসানো হয়। মোট ৪৮টি।
-- যাচাই: Owner-এর Mac-এ run বাকি
+- যাচাই (Owner-এর Mac): import সরানোর পরে analyze পরিষ্কার, +48 passed। Emulator-এ `PreWev DB ready (encrypted, v3, members: 3)`। তিনজনের তিনটা আলাদা রং, যোগ আর সংরক্ষণের toast দেখা গেছে।
+- fix1: `member_avatar.dart`-এর অব্যবহৃত import সরানো হয়েছে (Owner হাতে করেছেন)।
+
+## Step D-2 — সদস্য মোছা (D4) ✅ (2026-12-21)
+- নতুন package নেই, database বদলায়নি
+- যোগ: `widgets/delete_member_dialog.dart`: "… মুছে ফেলবেন?" dialog, অনুমোদিত D4 অনুযায়ী (লাল বৃত্তে bin icon, কী কী মুছবে তার তালিকা, সতর্কবার্তা, বাতিল / মুছে ফেলুন)
+- পরিবর্তন: `screens/family/member_form_page.dart`: সদস্যের পাতায় ওপরে ডানে লাল bin icon (D4 design অনুযায়ী)। প্রধান account-এর পাতায় এই icon থাকে না। মুছলে toast দেখায় আর তালিকায় ফিরে যায়।
+- পরিবর্তন: `app_strings.dart` (মোছার লেখা, বাংলা ও English)
+- সততা: design-এ লেখা ছিল "২টি প্রেসক্রিপশন", "৫টি টিকার রেকর্ড" আর "আগে backup নিয়ে রাখতে পারেন"। এগুলো এখনো app-এ নেই, তাই এখন তালিকায় শুধু "প্রোফাইলের তথ্য ও ছবি" দেখায়। আসল সংখ্যা যোগ হবে ধাপ E/H থেকে, আর backup-এর কথা ধাপ L-এ (KNOWN_ISSUES-এ লেখা আছে)।
+- Test: ৩টি নতুন (বাতিল করলে থেকে যায় আর মুছলে চলে যায়, প্রধান account-এ মোছার button নেই, বাংলা প্রশ্ন)। মোট ৫১টি।
+- যাচাই (Owner-এর Mac): analyze পরিষ্কার (dart fix-এর পরে), +51 passed। মোছার পরে `members: 2`। বাংলা dialog ঠিক আছে। (fix2-এর icon-এর run বাকি)
+- fix1: ইংরেজি অক্ষরের নামের পরে "-কে" (যেমন "Mahvisha-কে"), বাংলা নামের পরে সরাসরি "কে"। `app_strings.dart`-এ `_withKe`।
+- fix2: bin icon এখন D4 design-এর মতো (`widgets/bin_icon.dart`, হাতে আঁকা)। Flutter-এর নিজের delete icon দেখতে আলাদা, তাই design-এর ২৪×২৪ রেখাগুলো দিয়ে নিজেই আঁকা হয়েছে। AppBar আর dialog দুই জায়গাতেই এটা ব্যবহার হয়। `app_strings.dart`-এর সব `if` এখন `{ }` দিয়ে লেখা।
