@@ -7,6 +7,7 @@ import 'package:prewev/models/family_member.dart';
 import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/utilities/phone_validator.dart';
+import 'package:prewev/widgets/app_toast.dart';
 import 'package:prewev/widgets/date_of_birth_dialog.dart';
 import 'package:prewev/widgets/member_avatar.dart';
 import 'package:prewev/widgets/photo_picker_sheet.dart';
@@ -25,6 +26,9 @@ class MemberFormResult {
   /// true if the user picked or removed a photo in this form.
   final bool photoChanged;
 
+  /// The initial's colour the form showed (0–9), saved with a new member.
+  final int avatarColor;
+
   const MemberFormResult({
     required this.fullName,
     required this.phone,
@@ -33,6 +37,7 @@ class MemberFormResult {
     required this.relationship,
     required this.photo,
     required this.photoChanged,
+    required this.avatarColor,
   });
 }
 
@@ -56,6 +61,11 @@ class MemberForm extends StatefulWidget {
   /// Optional widgets shown above the photo (for example the welcome text).
   final Widget? header;
 
+  /// Colour for a new person's initial (0–9). It is chosen once, when the
+  /// form opens, so it does not change while the name is typed.
+  /// Ignored when editing: the member keeps their saved colour.
+  final int newAvatarColor;
+
   /// Lets tests find and tap the date of birth field.
   static const Key dateFieldKey = Key('member_form_date_field');
 
@@ -67,6 +77,7 @@ class MemberForm extends StatefulWidget {
     this.initial,
     this.initialPhoto,
     this.header,
+    this.newAvatarColor = 0,
   });
 
   @override
@@ -82,6 +93,7 @@ class _MemberFormState extends State<MemberForm> {
   String? _relationship;
   Uint8List? _photo;
   bool _photoChanged = false;
+  late final int _avatarColor;
 
   String? _nameError;
   String? _phoneError;
@@ -97,6 +109,7 @@ class _MemberFormState extends State<MemberForm> {
     _dateOfBirth = member?.dateOfBirth;
     _relationship = widget.primaryMode ? FamilyRelationship.self : member?.relationship;
     _photo = widget.initialPhoto;
+    _avatarColor = member?.avatarColor ?? widget.newAvatarColor;
     // Rebuild while typing, so the save button turns on and off.
     _nameController.addListener(_refresh);
     _phoneController.addListener(_refresh);
@@ -159,10 +172,11 @@ class _MemberFormState extends State<MemberForm> {
         relationship: _relationship!,
         photo: _photo,
         photoChanged: _photoChanged,
+        avatarColor: _avatarColor,
       ));
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.errSave)));
+        showAppToast(context, s.errSave, error: true);
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -263,7 +277,7 @@ class _MemberFormState extends State<MemberForm> {
                   clipBehavior: Clip.none,
                   children: [
                     if (_photo != null || name.isNotEmpty)
-                      MemberAvatar(name: name, colorSeed: widget.initial?.id ?? name, photo: _photo, size: 68)
+                      MemberAvatar(name: name, colorIndex: _avatarColor, photo: _photo, size: 68)
                     else
                       Container(
                         width: 68,

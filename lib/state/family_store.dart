@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:prewev/models/family_member.dart';
 import 'package:prewev/repositories/family_member_repository.dart';
+import 'package:prewev/utilities/avatar_color_picker.dart';
 
 /// The family as the whole app sees it: all members, and which member's
 /// health information is being shown right now (the "selected" member).
@@ -78,6 +79,9 @@ class FamilyStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A colour for someone new: one that nobody in the family uses yet.
+  int pickNewAvatarColor() => AvatarColorPicker.pickUnused(_members.map((m) => m.avatarColor));
+
   /// ================= CHANGE =================
 
   Future<FamilyMember> addMember({
@@ -88,6 +92,7 @@ class FamilyStore extends ChangeNotifier {
     required String relationship,
     bool isPrimary = false,
     Uint8List? photo,
+    int? avatarColor,
   }) async {
     final member = await _repository.add(
       fullName: fullName,
@@ -96,6 +101,7 @@ class FamilyStore extends ChangeNotifier {
       dateOfBirth: dateOfBirth,
       relationship: relationship,
       isPrimary: isPrimary,
+      avatarColor: avatarColor,
     );
     if (photo != null) {
       await _repository.savePhoto(member.id, photo);

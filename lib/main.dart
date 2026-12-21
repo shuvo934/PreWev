@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:prewev/database/app_database.dart';
 import 'package:prewev/repositories/family_member_repository.dart';
 import 'package:prewev/screens/database_error_page.dart';
+import 'package:prewev/screens/family/member_form_page.dart';
 import 'package:prewev/screens/first_run/first_run_page.dart';
 import 'package:prewev/screens/main_navigation/main_navigation_page.dart';
 import 'package:prewev/state/family_store.dart';
@@ -87,6 +88,7 @@ class PrewevApp extends StatelessWidget {
               routes: {
                 MainNavigationPage.id: (context) => const MainNavigationPage(),
                 FirstRunPage.id: (context) => const FirstRunPage(),
+                MemberFormPage.id: (context) => const MemberFormPage(),
               },
             ),
           );

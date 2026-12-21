@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/theme/app_colors.dart';
+import 'package:prewev/widgets/app_toast.dart';
 
 /// What the user did in the photo sheet (approved design D6).
 class PhotoPickResult {
@@ -44,9 +45,7 @@ Future<PhotoPickResult?> showPhotoPickerSheet(BuildContext context, {required bo
     return PhotoPickResult.picked(await file.readAsBytes());
   } catch (_) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppStrings.of(context).photoError)),
-      );
+      showAppToast(context, AppStrings.of(context).photoError, error: true);
     }
     return null;
   }

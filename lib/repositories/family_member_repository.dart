@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:sqflite_sqlcipher/sqflite.dart';
 
 import 'package:prewev/models/family_member.dart';
+import 'package:prewev/utilities/avatar_color_picker.dart';
 import 'package:prewev/utilities/id_generator.dart';
 import 'package:prewev/utilities/phone_validator.dart';
 
@@ -18,6 +19,8 @@ class FamilyMemberRepository {
 
   /// ================= ADD =================
   /// Creates a member with a new permanent ID.
+  /// [avatarColor]: the colour the form showed; if null, a colour no other
+  /// member uses is chosen here.
   /// Throws ArgumentError for invalid input, StateError for a second primary.
   Future<FamilyMember> add({
     required String fullName,
@@ -26,6 +29,7 @@ class FamilyMemberRepository {
     required DateTime dateOfBirth,
     required String relationship,
     bool isPrimary = false,
+    int? avatarColor,
   }) async {
     _validate(
       fullName: fullName,
@@ -39,6 +43,9 @@ class FamilyMemberRepository {
       throw StateError('A primary account already exists.');
     }
 
+    final color = avatarColor ??
+        AvatarColorPicker.pickUnused((await getAll()).map((m) => m.avatarColor));
+
     final now = DateTime.now().toUtc();
     final member = FamilyMember(
       id: IdGenerator.newId(),
@@ -48,6 +55,7 @@ class FamilyMemberRepository {
       dateOfBirth: DateTime(dateOfBirth.year, dateOfBirth.month, dateOfBirth.day),
       relationship: relationship,
       isPrimary: isPrimary,
+      avatarColor: color % AvatarColorPicker.count,
       createdAt: now,
       updatedAt: now,
     );

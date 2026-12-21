@@ -100,7 +100,7 @@
 - Screen-এ কোনো পরিবর্তন নেই
 - যাচাই (Owner-এর Mac): analyze → No issues, test → +33 passed। Emulator-এ `PreWev DB ready (encrypted, v2, members: 0)`, অর্থাৎ phone-এর v1 database নিরাপদে v2-তে upgrade হয়েছে (প্রথম সত্যিকারের migration)।
 
-## Step D-1b — প্রথমবার খোলা ও সদস্য form ⏳ (2026-12-21, code দেওয়া হয়েছে)
+## Step D-1b — প্রথমবার খোলা ও সদস্য form ✅ (2026-12-21)
 - Package (Owner নিজে যোগ করবেন): `image_picker` (D-029)
 - iOS: `Info.plist`-এ camera আর ছবির অনুমতির ব্যাখ্যা (Owner হাতে যোগ করবেন)
 - যোগ: `screens/first_run/first_run_page.dart` (D1)। প্রধান account না থাকলে app এখান থেকে শুরু হয়।
@@ -111,7 +111,26 @@
 - পরিবর্তন: `family_member.dart` (`ageFrom`), `app_strings.dart` (form-এর সব লেখা, বাংলা ও English), `date_format_helper.dart` (মাসের পুরো নাম, মাসে কত দিন)
 - Test: widget ১৮টি (নতুন ৫টি: প্রথমবার খোলা, ভাষা, পুরো form পূরণ করে প্রোফাইল তৈরি, ভুল মোবাইল, avatar-এর অক্ষর)। মোট ৩৮টি।
 - `test/helpers/test_store.dart`: test-এর জন্য পরীক্ষামূলক database আর পরিবার
-- যাচাই: Owner-এর Mac-এ run বাকি
+- যাচাই (Owner-এর Mac): analyze পরিষ্কার, fix3-এর পরে +40 passed। Emulator-এ প্রোফাইল তৈরি হয়েছে, `members: 1`; image picker খোলে; তারিখের dialog দুই ভাষায় ঠিক আছে।
 - fix1: test-এ "Select a date" লেখায় চাপ দিলে hit-test warning আসত (খালি তারিখের লেখাটা hint-এর ওপরে থাকে)। এখন জন্ম তারিখের ঘরে `MemberForm.dateFieldKey` দেওয়া আছে, আর test সেটাতেই চাপে। App-এর আচরণ বদলায়নি।
 - fix2: জন্ম তারিখের dialog-এ ঘর সরু হওয়ায় দুই অঙ্কের দিন দেখা যেত না, আর বছর কেটে "১…" / "19…" হয়ে যেত (Owner-এর screenshot)। নতুন layout: ওপরে বড় করে বাছাই করা পুরো তারিখ আর বয়স, তার নিচে দিন, মাস, বছর তিনটি তালিকা একটার নিচে আরেকটা, প্রতিটি পুরো চওড়া। নতুন test ১টি (মোট ৩৯টি)।
 - fix3: দিনের তালিকা এখন মাস অনুযায়ী বদলায়: ফেব্রুয়ারিতে ২৮ (অধিবর্ষে ২৯), এপ্রিল/জুন/সেপ্টেম্বর/নভেম্বরে ৩০, বাকিগুলোতে ৩১। আগে বাছা দিন বড় হলে নিজে থেকে শেষ দিনে নেমে আসে (৩১ জানুয়ারি → ফেব্রুয়ারি বাছলে ২৮)। চলতি বছরে ভবিষ্যতের মাস আর চলতি মাসে ভবিষ্যতের দিন তালিকায় থাকে না। নিয়মগুলো `DateFormatHelper.lastSelectableDay` / `lastSelectableMonth`-এ, unit test ১টি (মোট ৪০টি)।
+
+## Step D-1c — পরিবারের তালিকা আর সদস্য যোগ/সম্পাদনা ✅ (2026-12-21)
+- নতুন package নেই
+- পরিবর্তন: `screens/family/family_page.dart` (D2): "শীঘ্রই আসছে"-এর জায়গায় আসল তালিকা। ওপরে প্রধান account-এর card (সবুজ-নীল border, "প্রধান অ্যাকাউন্ট · আপনি"), তারপর "পরিবারের সদস্য (N জন)", প্রত্যেক সদস্যের সারি (ছবি/অক্ষর, নাম, সম্পর্ক, বয়স · মোবাইল), "সদস্য যোগ করুন" button আর নিচে ছোট নোট। কোনো সদস্য না থাকলে একটা ছোট লেখা।
+- যোগ: `screens/family/member_form_page.dart` (D3): নতুন সদস্য যোগ, অথবা যেকোনো সদস্যের সম্পাদনা (একই `MemberForm`)। প্রধান account-এর জন্য শিরোনাম "আমার প্রোফাইল", সম্পর্কের ঘর নেই, মোবাইল বাধ্যতামূলক। সংরক্ষণের পরে তালিকায় ফিরে SnackBar দেখায়।
+- যোগ: `widgets/member_photo_avatar.dart`: সেভ করা সদস্যের ছবি database থেকে পড়ে দেখায় (FamilyStore-এর cache দিয়ে)।
+- পরিবর্তন: `main.dart` (route `member_form_page`), `app_strings.dart` (পরিবারের screen-এর লেখা, বাংলা ও English)
+- মোছা (D4) এই ধাপে নেই, আসবে D-2-তে।
+- Test: widget ৪টি নতুন (তালিকা English, তালিকা বাংলা, সদস্য যোগ, নিজের প্রোফাইল সম্পাদনা); B1-এর পুরনো test-এ "শীঘ্রই আসছে"-এর জায়গায় এখন প্রধান account-এর লেবেল খোঁজা হয়। মোট ৪৪টি।
+- যাচাই (Owner-এর Mac): fix1-এর পরে analyze পরিষ্কার, +44 passed। Emulator-এ দুই ভাষায় তালিকা, যোগ আর সম্পাদনা ঠিকমতো কাজ করেছে।
+- fix1: `family_page.dart`-এ `member.ageInYears` লেখা ছিল, কিন্তু এটা একটা method, তাই `member.ageInYears()` হবে (Owner-এর analyze-এ compile error ধরা পড়েছিল)।
+
+## Step D-1c-2 — toast আর প্রত্যেকের নিজের রং ⏳ (2026-12-21, code দেওয়া হয়েছে)
+- নতুন package নেই। Database v2 → v3 (D-033)।
+- যোগ: `widgets/app_toast.dart` (D-032), `utilities/avatar_color_picker.dart`
+- পরিবর্তন: `database/app_database.dart` (v3: `avatar_color`), `models/family_member.dart` (`avatarColor`), `repositories/family_member_repository.dart` (রং না দিলে নিজেই অব্যবহৃত রং বাছে), `state/family_store.dart` (`pickNewAvatarColor`)
+- পরিবর্তন: `widgets/member_avatar.dart` (১০টি রং, `colorIndex`), `widgets/member_photo_avatar.dart`, `screens/family/widgets/member_form.dart` (রং একবারই ঠিক হয়; ভুলের বার্তা toast-এ), `widgets/photo_picker_sheet.dart` (ভুলের বার্তা toast-এ), `screens/first_run/first_run_page.dart`, `screens/family/member_form_page.dart` (সফল হলে toast)
+- Test: নতুন ৪টি (v2→v3 upgrade-এ আলাদা রং, ১০ জন সদস্যের ১০টি আলাদা রং, অব্যবহৃত রং বাছাই, লেখার সময় রং না বদলানো)। যোগ আর সম্পাদনার test এখন toast দেখে, আর মিলিয়ে যাওয়াও পরীক্ষা করে। v1→v2 test-এ এখন পুরনো ধাঁচের সারি সরাসরি বসানো হয়। মোট ৪৮টি।
+- যাচাই: Owner-এর Mac-এ run বাকি

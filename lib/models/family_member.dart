@@ -41,6 +41,10 @@ class FamilyMember {
   /// true for the one primary account holder.
   final bool isPrimary;
 
+  /// Colour of the round initial, 0–9 (see AvatarColorPicker). Saved, so it
+  /// never changes, even when other members are added or deleted.
+  final int avatarColor;
+
   /// When the record was created / last changed (saved in UTC).
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -53,6 +57,7 @@ class FamilyMember {
     required this.dateOfBirth,
     required this.relationship,
     required this.isPrimary,
+    this.avatarColor = 0,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -82,6 +87,7 @@ class FamilyMember {
       'date_of_birth': dateOnlyText(dateOfBirth),
       'relationship': relationship,
       'is_primary': isPrimary ? 1 : 0,
+      'avatar_color': avatarColor,
       'created_at': createdAt.toUtc().toIso8601String(),
       'updated_at': updatedAt.toUtc().toIso8601String(),
     };
@@ -96,6 +102,7 @@ class FamilyMember {
       dateOfBirth: DateTime.parse(map['date_of_birth'] as String),
       relationship: map['relationship'] as String,
       isPrimary: (map['is_primary'] as int) == 1,
+      avatarColor: (map['avatar_color'] as int?) ?? 0,
       createdAt: DateTime.parse(map['created_at'] as String),
       updatedAt: DateTime.parse(map['updated_at'] as String),
     );
@@ -119,6 +126,7 @@ class FamilyMember {
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
       relationship: relationship ?? this.relationship,
       isPrimary: isPrimary,
+      avatarColor: avatarColor,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

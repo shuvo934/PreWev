@@ -15,7 +15,9 @@
 - **🏁 Milestone v0.3:** Step C সম্পন্ন
 - **ধাপ D design approved** (FAMILY-1.0)
 - **সম্পন্ন:** D-1a — পরিবারের data ও state ✅
-- **এখন চলছে:** D-1b — প্রথমবার খোলা আর সদস্য form (code দেওয়া হয়েছে, Owner-এর run বাকি)
+- **সম্পন্ন:** D-1b — প্রথমবার খোলা আর সদস্য form ✅
+- **সম্পন্ন:** D-1c — পরিবারের তালিকা আর সদস্য যোগ/সম্পাদনা ✅
+- **এখন চলছে:** D-1c-2 — toast আর প্রত্যেকের নিজের রং, database v3 (code দেওয়া হয়েছে, Owner-এর run বাকি)
 - প্রথমবার খোলার default: English + System theme (D-022)
 - App-এ এখনো Flutter-এর default counter app। কোনো PreWev code লেখা হয়নি।
 
@@ -34,7 +36,7 @@
 | A | Design System: রং, font, logo, component, header, profile selector | ✅ সম্পন্ন |
 | B | B1 shell → B2 ভাষা ও theme → B3 আজ screen (mock data) | ✅ সম্পন্ন (B1, B2, B2b, B3) |
 | C | C1 Flutter আপগ্রেড → C2 local database-এর ভিত্তি | ✅ সম্পন্ন (C1, C2) |
-| D | D-1a data → D-1b প্রথমবার + form → D-1c তালিকা → D-2 মোছা → D-3 সদস্য বাছাই | ⏳ D-1b চলছে (D-1a ✅) |
+| D | D-1a data → D-1b প্রথমবার + form → D-1c তালিকা → D-2 মোছা → D-3 সদস্য বাছাই | ⏳ D-1c-2 চলছে (D-1a, D-1b, D-1c ✅) |
 | E | Prescription (হাতে লেখা → ছবি → OCR) | — |
 | F | প্রতি ওষুধের মেয়াদ আর reminder | — |
 | G | Today dashboard (real data) | — |

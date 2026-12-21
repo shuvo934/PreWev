@@ -17,7 +17,7 @@ class AppDatabase {
   static const String fileName = 'prewev.db';
 
   /// Current database version = the highest number in [migrations].
-  static const int version = 2;
+  static const int version = 3;
 
   /// SQL steps for each version. Step N runs once, when a phone moves
   /// from version N-1 to N.
@@ -53,6 +53,23 @@ class AppDatabase {
         image       BLOB NOT NULL,
         updated_at  TEXT NOT NULL
       )
+      ''',
+    ],
+
+    /// ================= VERSION 3: avatar colour (ধাপ D-1c-2) =================
+    /// Each member's initial gets its own colour (0–9), saved so it never
+    /// changes. Members who already exist get different colours in the
+    /// order they were added (primary first).
+    3: [
+      'ALTER TABLE family_members ADD COLUMN avatar_color INTEGER NOT NULL DEFAULT 0',
+      '''
+      UPDATE family_members SET avatar_color = (
+        SELECT COUNT(*) FROM family_members AS earlier
+        WHERE earlier.is_primary > family_members.is_primary
+           OR (earlier.is_primary = family_members.is_primary
+               AND (earlier.created_at < family_members.created_at
+                    OR (earlier.created_at = family_members.created_at AND earlier.id < family_members.id)))
+      ) % 10
       ''',
     ],
   };

@@ -118,6 +118,18 @@ class AppStrings {
     'rel_grandfather': 'দাদা/নানা',
     'rel_grandmother': 'দাদি/নানি',
     'rel_other': 'অন্যান্য',
+
+    // D-1c: family list (D2) and add/edit member (D3)
+    'family_sub': 'পরিবারের সবার স্বাস্থ্য এক জায়গায়',
+    'primary_badge': 'প্রধান অ্যাকাউন্ট · আপনি',
+    'add_member': 'সদস্য যোগ করুন',
+    'family_note': 'প্রতিটি সদস্যের স্বাস্থ্য তথ্য আলাদা থাকবে। সদস্যদের আলাদা login লাগবে না, আপনিই সবার প্রোফাইল পরিচালনা করবেন।',
+    'no_members': 'এখনো কোনো সদস্য যোগ করা হয়নি। নিচের button দিয়ে পরিবারের প্রথম সদস্য যোগ করুন।',
+    'add_member_title': 'নতুন সদস্য যোগ করুন',
+    'edit_member_title': 'সদস্যের তথ্য',
+    'edit_profile_title': 'আমার প্রোফাইল',
+    'save': 'সংরক্ষণ করুন',
+    'changes_saved': 'পরিবর্তন সংরক্ষণ হয়েছে',
     'db_error': 'আপনার তথ্য খোলা যায়নি। App পুরো বন্ধ করে আবার খুলুন।',
   };
 
@@ -214,6 +226,18 @@ class AppStrings {
     'rel_grandfather': 'Grandfather',
     'rel_grandmother': 'Grandmother',
     'rel_other': 'Other',
+
+    // D-1c: family list (D2) and add/edit member (D3)
+    'family_sub': "Your whole family's health in one place",
+    'primary_badge': 'Primary account · You',
+    'add_member': 'Add member',
+    'family_note': "Each member's health information is kept separate. Members don't need their own login; you manage everyone's profile.",
+    'no_members': 'No family members yet. Use the button below to add the first one.',
+    'add_member_title': 'Add family member',
+    'edit_member_title': 'Member details',
+    'edit_profile_title': 'My profile',
+    'save': 'Save',
+    'changes_saved': 'Changes saved',
     'db_error': 'Could not open your data. Please close the app fully and open it again.',
   };
 
@@ -354,4 +378,25 @@ class AppStrings {
     if (language == 'bn') return 'বয়স: ${number(years)} বছর';
     return years == 1 ? 'Age: 1 year' : 'Age: $years years';
   }
+
+  /// ================= D-1c: FAMILY =================
+  String get familySub => text('family_sub');
+  String get primaryBadge => text('primary_badge');
+  String get addMember => text('add_member');
+  String get familyNote => text('family_note');
+  String get noMembers => text('no_members');
+  String get addMemberTitle => text('add_member_title');
+  String get editMemberTitle => text('edit_member_title');
+  String get editProfileTitle => text('edit_profile_title');
+  String get save => text('save');
+  String get changesSaved => text('changes_saved');
+
+  /// "পরিবারের সদস্য (৩ জন)" / "Family members (3)"
+  String membersCount(int count) {
+    if (language == 'bn') return 'পরিবারের সদস্য (${number(count)} জন)';
+    return 'Family members ($count)';
+  }
+
+  /// "রাফি ইসলাম যোগ হয়েছে" / "Rafi Islam added". Names are never translated.
+  String memberAdded(String name) => language == 'bn' ? '$name যোগ হয়েছে' : '$name added';
 }

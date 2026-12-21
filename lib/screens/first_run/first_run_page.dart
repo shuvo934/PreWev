@@ -30,6 +30,7 @@ class FirstRunPage extends StatelessWidget {
                 primaryMode: true,
                 submitLabel: s.createProfile,
                 header: _welcome(context),
+                newAvatarColor: store.pickNewAvatarColor(),
                 onSubmit: (result) => _createProfile(context, store, result),
               ),
             ),
@@ -49,6 +50,7 @@ class FirstRunPage extends StatelessWidget {
       relationship: result.relationship,
       isPrimary: true,
       photo: result.photo,
+      avatarColor: result.avatarColor,
     );
     if (context.mounted) {
       Navigator.of(context).pushReplacementNamed(MainNavigationPage.id);

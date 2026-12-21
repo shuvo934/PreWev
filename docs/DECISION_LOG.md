@@ -183,3 +183,14 @@
 - D-2: সদস্য মোছা (D4)
 - D-3: Profile selector আর আজ screen-এ সদস্য বাছাই (D5)
 - Design approved: canvas page "ধাপ D — পরিবার" (D1–D6)
+
+## D-032 — বার্তার জন্য নিজেদের toast ✅ (2026-12-21)
+- SnackBar-এর জায়গায় toast: নিচে মাঝখানে গাঢ় রঙের লম্বাটে গোল পাতা, প্রায় ২ সেকেন্ড পরে নিজে থেকে মিলিয়ে যায় (Owner-এর পছন্দ)।
+- `fluttertoast` package নেওয়া হয়নি। কারণ: Android 11 থেকে system toast-এর চেহারা বদলানো যায় না, system toast phone-এর নিজের font দেখায় (আমাদের Poppins/Hind Siliguri না), আর test-এ পরীক্ষা করা যায় না।
+- `widgets/app_toast.dart` → `showAppToast(context, message, error: …)`। সফল হলে গাঢ় রং, ভুল হলে লাল।
+
+## D-033 — প্রত্যেক সদস্যের নিজের স্থায়ী রং ✅ (2026-12-21)
+- ১০টি রং (`MemberAvatar.colors`)। নতুন কেউ যোগ হলে যে রং কেউ নেয়নি তার মধ্য থেকে random একটা বাছা হয়। ১০ জনের পরে রং সমানভাবে ঘুরে আসে।
+- রং database-এ সেভ থাকে (`family_members.avatar_color`, database v3), তাই কাউকে মুছলেও অন্যদের রং বদলায় না। Backup-এও রং যাবে।
+- Form খোলার সময় একবার রং ঠিক হয়। নাম লেখার সময় রং বদলায় না। সম্পাদনার সময় পুরনো রংই থাকে।
+- v3 upgrade-এর সময় পুরনো সদস্যরা যোগ হওয়ার ক্রমে আলাদা রং পান (প্রধান account প্রথমে)।

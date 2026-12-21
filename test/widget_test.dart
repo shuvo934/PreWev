@@ -3,11 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:prewev/main.dart';
+import 'package:prewev/screens/family/member_form_page.dart';
 import 'package:prewev/screens/family/widgets/member_form.dart';
 import 'package:prewev/screens/first_run/first_run_page.dart';
 import 'package:prewev/screens/more/more_page.dart';
+import 'package:prewev/state/family_store.dart';
 import 'package:prewev/screens/today/today_page.dart';
 import 'package:prewev/utilities/app_settings.dart';
+import 'package:prewev/utilities/avatar_color_picker.dart';
 import 'package:prewev/utilities/bangla_digits.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/widgets/member_avatar.dart';
@@ -21,7 +24,7 @@ Finder navLabel(String label) =>
 /// Opens the app on a phone-sized screen (360 x 800), like a real Android phone.
 /// [bangla] = true switches to Bangla first (the default is English, D-022).
 /// [withPrimary] = false opens it like a brand-new install (first-start screen).
-Future<void> openApp(WidgetTester tester, {bool bangla = false, bool withPrimary = true}) async {
+Future<FamilyStore> openApp(WidgetTester tester, {bool bangla = false, bool withPrimary = true}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
@@ -29,11 +32,39 @@ Future<void> openApp(WidgetTester tester, {bool bangla = false, bool withPrimary
   final store = await tester.runAsync(() => createTestStore(withPrimary: withPrimary));
   await tester.pumpWidget(PrewevApp(familyStore: store));
   await tester.pumpAndSettle();
+  return store!;
 }
 
-/// Scrolls the first-start form until [finder] is on screen.
+/// Pumps small steps until [finder] shows (up to 3 seconds). Used for the
+/// toast, which pumpAndSettle would let fade away before we can look.
+Future<void> pumpUntilFound(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 60; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+    if (finder.evaluate().isNotEmpty) return;
+  }
+}
+
+/// Opens the Family tab.
+Future<void> openFamilyTab(WidgetTester tester) async {
+  await tester.tap(navLabel('Family'));
+  await tester.pumpAndSettle();
+}
+
+/// Picks "Male", accepts the date dialog's starting date, all in the open form.
+Future<void> fillGenderAndDate(WidgetTester tester) async {
+  await scrollFormTo(tester, find.text('Male'));
+  await tester.tap(find.text('Male'));
+  await tester.pumpAndSettle();
+  await scrollFormTo(tester, find.byKey(MemberForm.dateFieldKey));
+  await tester.tap(find.byKey(MemberForm.dateFieldKey));
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(FilledButton, 'OK'));
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls the member form (first start, add or edit) until [finder] is on screen.
 Future<void> scrollFormTo(WidgetTester tester, Finder finder) async {
-  final list = find.descendant(of: find.byType(FirstRunPage), matching: find.byType(Scrollable)).first;
+  final list = find.descendant(of: find.byType(MemberForm), matching: find.byType(Scrollable)).first;
   await tester.scrollUntilVisible(finder, 120, scrollable: list);
   await tester.pumpAndSettle();
 }
@@ -76,7 +107,7 @@ void main() {
 
     await tester.tap(navLabel('Family'));
     await tester.pumpAndSettle();
-    expect(find.text('Family members, health profiles and medical history will live here.'), findsOneWidget);
+    expect(find.text('Primary account · You'), findsOneWidget);
   });
 
   /// ================= B2: LANGUAGE + THEME =================
@@ -294,7 +325,8 @@ void main() {
     expect(MemberAvatar.initialOf('Dr. Samia Rahman'), 'S');
     expect(MemberAvatar.initialOf('rafi'), 'R');
     expect(MemberAvatar.initialOf('   '), '?');
-    expect(MemberAvatar.colorFor('abc'), MemberAvatar.colorFor('abc')); // same person, same colour
+    expect(MemberAvatar.colors.length, AvatarColorPicker.count);
+    expect(MemberAvatar.colorAt(12), MemberAvatar.colorAt(2)); // any number is safe
   });
 
   testWidgets('D1 fix2: the date dialog shows the full date and the age', (tester) async {
@@ -323,5 +355,110 @@ void main() {
     expect(DateFormatHelper.lastSelectableDay(2026, 12, today: today), 21);
     expect(DateFormatHelper.lastSelectableMonth(2026, today: DateTime(2026, 5, 3)), 5);
     expect(DateFormatHelper.lastSelectableMonth(1994, today: today), 12);
+  });
+
+  /// ================= D-1c: FAMILY LIST + ADD / EDIT =================
+  testWidgets('D2: the Family tab shows the primary account and no members yet', (tester) async {
+    await openApp(tester);
+    await openFamilyTab(tester);
+
+    expect(find.text('Primary account · You'), findsOneWidget);
+    expect(find.text('মো. আহসান হোসেন'), findsOneWidget); // names are never translated
+    expect(find.text('Family members (0)'), findsOneWidget);
+    expect(find.text('Add member'), findsOneWidget);
+  });
+
+  testWidgets('D2: the Family tab in Bangla', (tester) async {
+    await openApp(tester, bangla: true);
+    await tester.tap(navLabel('পরিবার'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('প্রধান অ্যাকাউন্ট · আপনি'), findsOneWidget);
+    expect(find.text('পরিবারের সদস্য (০ জন)'), findsOneWidget);
+    expect(find.textContaining('০১৭১২৩৪৫৬৭৮'), findsOneWidget); // digits follow the language
+  });
+
+  testWidgets('D3: adding a member puts them in the list', (tester) async {
+    final store = await openApp(tester);
+    await openFamilyTab(tester);
+
+    await tester.tap(find.text('Add member'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MemberFormPage), findsOneWidget);
+    expect(find.text('Add family member'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(0), 'Rafi Islam');
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Son').last);
+    await tester.pumpAndSettle();
+    await fillGenderAndDate(tester);
+
+    // Mobile is optional for members, so Save is already on.
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await pumpUntilFound(tester, find.text('Rafi Islam added'));
+    expect(find.text('Rafi Islam added'), findsOneWidget); // the toast
+    await tester.pumpAndSettle(); // the toast fades out by itself
+    expect(find.text('Rafi Islam added'), findsNothing);
+
+    expect(find.byType(MemberFormPage), findsNothing);
+    expect(find.text('Rafi Islam'), findsOneWidget);
+    expect(find.text('Son'), findsOneWidget);
+    expect(find.text('Family members (1)'), findsOneWidget);
+    // A new member never gets a colour someone else already has.
+    expect(store.members[1].avatarColor, isNot(store.members[0].avatarColor));
+    expect(store.members.length, 2);
+  });
+
+  testWidgets('D3: editing the primary account saves the new name', (tester) async {
+    final store = await openApp(tester);
+    await openFamilyTab(tester);
+
+    await tester.tap(find.text('মো. আহসান হোসেন'));
+    await tester.pumpAndSettle();
+    expect(find.text('My profile'), findsOneWidget);
+    expect(find.byType(DropdownButtonFormField<String>), findsNothing); // no relationship for yourself
+
+    await tester.enterText(find.byType(TextField).at(0), 'Ahsan Hossain');
+    await tester.pumpAndSettle();
+    final colorBefore = store.primary!.avatarColor;
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await pumpUntilFound(tester, find.text('Changes saved'));
+    expect(find.text('Changes saved'), findsOneWidget); // the toast
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ahsan Hossain'), findsOneWidget);
+    expect(store.primary!.avatarColor, colorBefore); // editing keeps the colour
+    expect(store.primary!.fullName, 'Ahsan Hossain');
+    expect(store.primary!.phone, '01712345678'); // untouched fields stay the same
+  });
+
+  /// ================= D-1c-2: AVATAR COLOURS =================
+  testWidgets('D1c-2: the initial keeps its colour while the name is typed', (tester) async {
+    await openApp(tester, withPrimary: false);
+
+    int shownColor() => tester.widget<MemberAvatar>(find.byType(MemberAvatar)).colorIndex;
+
+    await tester.enterText(find.byType(TextField).at(0), 'A');
+    await tester.pump();
+    final first = shownColor();
+    await tester.enterText(find.byType(TextField).at(0), 'Ahsan Shuvo');
+    await tester.pump();
+    expect(shownColor(), first);
+    await tester.enterText(find.byType(TextField).at(0), 'Kayum');
+    await tester.pump();
+    expect(shownColor(), first);
+  });
+
+  test('D1c-2: a new colour is one nobody uses yet', () {
+    for (var round = 0; round < 50; round++) {
+      final used = [0, 2, 5, 7];
+      expect(used, isNot(contains(AvatarColorPicker.pickUnused(used))));
+    }
+    // All 10 taken once: any colour may repeat, but one used twice is avoided.
+    final full = [for (var i = 0; i < 10; i++) i, 3];
+    for (var round = 0; round < 50; round++) {
+      expect(AvatarColorPicker.pickUnused(full), isNot(3));
+    }
   });
 }

@@ -243,14 +243,18 @@ void main() {
         onCreate: (database, _) => AppDatabase.runMigrations(database, 0, 1),
       ),
     );
-    await FamilyMemberRepository(old).add(
-      fullName: 'পুরনো সদস্য',
-      phone: '01712345678',
-      gender: Gender.male,
-      dateOfBirth: DateTime(1980, 1, 1),
-      relationship: FamilyRelationship.self,
-      isPrimary: true,
-    );
+    // A row exactly as version 1 saved it (before the avatar_color column).
+    await old.insert('family_members', {
+      'id': 'old1',
+      'full_name': 'পুরনো সদস্য',
+      'phone': '01712345678',
+      'gender': 'male',
+      'date_of_birth': '1980-01-01',
+      'relationship': FamilyRelationship.self,
+      'is_primary': 1,
+      'created_at': '2026-12-01T00:00:00.000Z',
+      'updated_at': '2026-12-01T00:00:00.000Z',
+    });
 
     // Now run the app's upgrade step (1 → 2).
     await AppDatabase.onUpgrade(old, 1, 2);
@@ -328,5 +332,54 @@ void main() {
       expect(PhoneValidator.isValid(bad), isFalse, reason: bad);
     }
     expect(PhoneValidator.clean('  ০১৭১২   ৩৪৫  '), '01712 345');
+  });
+
+  /// ================= D-1c-2: VERSION 3 (avatar colour) =================
+  test('D1c-2: upgrading to version 3 gives existing members different colours', () async {
+    final old = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 2,
+        singleInstance: false,
+        onConfigure: AppDatabase.onConfigure,
+        onCreate: (database, _) => AppDatabase.runMigrations(database, 0, 2),
+      ),
+    );
+    Map<String, Object?> row(String id, String name, int primary, String created) => {
+          'id': id,
+          'full_name': name,
+          'phone': primary == 1 ? '01712345678' : null,
+          'gender': 'male',
+          'date_of_birth': '1990-01-01',
+          'relationship': primary == 1 ? FamilyRelationship.self : FamilyRelationship.son,
+          'is_primary': primary,
+          'created_at': created,
+          'updated_at': created,
+        };
+    // Inserted out of order on purpose: the primary was created last here.
+    await old.insert('family_members', row('b', 'Second member', 0, '2026-12-02T00:00:00.000Z'));
+    await old.insert('family_members', row('a', 'First member', 0, '2026-12-01T00:00:00.000Z'));
+    await old.insert('family_members', row('p', 'Primary', 1, '2026-12-03T00:00:00.000Z'));
+
+    await AppDatabase.onUpgrade(old, 2, 3);
+
+    final members = await FamilyMemberRepository(old).getAll();
+    expect(members.map((m) => m.fullName), ['Primary', 'First member', 'Second member']);
+    expect(members.map((m) => m.avatarColor), [0, 1, 2]); // primary first, all different
+    await old.close();
+  });
+
+  test('D1c-2: members added without a colour still all get different ones', () async {
+    final colors = <int>{};
+    for (var i = 0; i < 10; i++) {
+      final member = await repository.add(
+        fullName: 'Member $i',
+        gender: Gender.female,
+        dateOfBirth: DateTime(2000, 1, 1),
+        relationship: FamilyRelationship.daughter,
+      );
+      colors.add(member.avatarColor);
+    }
+    expect(colors.length, 10); // ten members, ten different colours
   });
 }
