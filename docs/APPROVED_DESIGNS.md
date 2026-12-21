@@ -11,6 +11,7 @@
 নোট:
 - TODAY-0.1-এ শুধু layout approved। আসল data আসবে ধাপ G-তে।
 - বাতিল: logo A, B, C, D–I, B1–B5, C2–C4। আগের preview-গুলোর ভিন্ন ভিন্ন navigation আর curved teal header।
+| FAMILY-1.0 | ধাপ D: প্রথমবার খোলা (D1), পরিবার tab (D2), সদস্য form (D3), মোছা (D4), অন্য সদস্য বাছাই (D5), ছবির বিকল্প (D6) | 2026-12-21 | Canvas page "ধাপ D — পরিবার" |
 
 ## Implementation অবস্থা
 - DS-1.0, LOGO-1.0, NAV-1.0: Step B1–B2-এ তৈরি ✅

@@ -11,7 +11,10 @@
 - **সম্পন্ন:** Step B3 — আজ screen, নমুনা তথ্য (Owner approved)
 - **🏁 Milestone v0.2:** Step B সম্পন্ন
 - **সম্পন্ন:** Step C1 — Flutter 3.50.3 (Owner approved)
-- **এখন চলছে:** Step C2 — encrypted database-এর ভিত্তি (code দেওয়া হয়েছে, Owner-এর run বাকি)
+- **সম্পন্ন:** Step C2 — encrypted database (✅)
+- **🏁 Milestone v0.3:** Step C সম্পন্ন
+- **ধাপ D design approved** (FAMILY-1.0)
+- **এখন চলছে:** D-1a — পরিবারের data ও state (code দেওয়া হয়েছে, Owner-এর run বাকি)
 - প্রথমবার খোলার default: English + System theme (D-022)
 - App-এ এখনো Flutter-এর default counter app। কোনো PreWev code লেখা হয়নি।
 
@@ -20,7 +23,7 @@
 - Flutter 3.50.3 (stable), Dart 3.14.3 (C1-এর পর)
 - Flutter-এর JDK: `/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home` (`flutter config --jdk-dir` দিয়ে সেট করা)
 - Android build: Flutter 3.50 template (AGP 9.x, Gradle 9.x, Kotlin DSL, built-in Kotlin)
-- Package: shared_preferences 2.5.3, material_ui 1.14.0
+- Package: shared_preferences 2.5.3, material_ui 1.14.0, sqflite_sqlcipher 3.4.1, flutter_secure_storage 11.2.0 (dev: sqflite_common_ffi 2.4.8)
 - Emulator: Pixel 6a, API 37
 
 ## কাজের ক্রম
@@ -29,8 +32,8 @@
 | — | Project Setup (v0.1) | ✅ সম্পন্ন |
 | A | Design System: রং, font, logo, component, header, profile selector | ✅ সম্পন্ন |
 | B | B1 shell → B2 ভাষা ও theme → B3 আজ screen (mock data) | ✅ সম্পন্ন (B1, B2, B2b, B3) |
-| C | C1 Flutter আপগ্রেড → C2 local database-এর ভিত্তি | ⏳ C2 চলছে (C1 ✅) |
-| D | পরিবার ও account switcher | — |
+| C | C1 Flutter আপগ্রেড → C2 local database-এর ভিত্তি | ✅ সম্পন্ন (C1, C2) |
+| D | D-1a data → D-1b প্রথমবার + form → D-1c তালিকা → D-2 মোছা → D-3 সদস্য বাছাই | ⏳ D-1a চলছে |
 | E | Prescription (হাতে লেখা → ছবি → OCR) | — |
 | F | প্রতি ওষুধের মেয়াদ আর reminder | — |
 | G | Today dashboard (real data) | — |

@@ -71,7 +71,7 @@
 - `android/` নতুন করে বানানো (AGP 9.x, Gradle 9.x)। App-এর নাম PreWev আবার বসানো।
 - যাচাই (Owner-এর Mac): analyze → No issues, test → +13 passed, run সফল
 
-## Step C2 — Encrypted database-এর ভিত্তি ⏳ (2026-12-21, code দেওয়া হয়েছে)
+## Step C2 — Encrypted database-এর ভিত্তি ✅ (2026-12-21)
 - Package (Owner নিজে যোগ করবেন): `sqflite_sqlcipher`, `flutter_secure_storage`, আর dev-এ `sqflite_common_ffi` (শুধু test)
 - নতুন folder: `lib/database/`, `lib/repositories/`
 - যোগ: `database/secure_key_store.dart`: 256-bit চাবি Keystore/Keychain-এ
@@ -83,4 +83,19 @@
 - পরিবর্তন: `main.dart`: শুরুতে database খোলে। debug-এ শুধু সংখ্যার একটা log লাইন, কোনো নাম বা স্বাস্থ্য-তথ্য নয়।
 - পরিবর্তন (Owner হাতে): `AndroidManifest.xml`-এ `android:allowBackup="false"`
 - Test: `test/database_test.dart`-এ ১০টি (মোট ২৩টি)
+- Package: sqflite_sqlcipher 3.4.1, flutter_secure_storage 11.2.0, dev: sqflite_common_ffi 2.4.8
+- যাচাই (Owner-এর Mac): analyze → No issues, test → +23 passed। Emulator log-এ `Database keying operation returned:0` আর `PreWev DB ready (encrypted, v1, members: 0)`। App বন্ধ করে আবার খুললেও একই ফল, অর্থাৎ সংরক্ষিত চাবি দিয়ে database খোলে।
+
+## 🏁 Milestone v0.3 — Step C সম্পন্ন (2026-12-21)
+- Flutter 3.50.3, material_ui, নতুন Android build (AGP 9.x)
+- Encrypted local database (v1: family_members), repository, migration ব্যবস্থা
+- Test: ২৩টি, সব পাস
+
+## Step D-1a — পরিবারের data ও state ⏳ (2026-12-21, code দেওয়া হয়েছে)
+- Database version 1 → **2**: নতুন `member_photos` table (ON DELETE CASCADE)। পুরনো phone-এ app খুললে নিজে থেকে upgrade হবে, data হারাবে না।
+- `family_member_repository.dart`: প্রধান account-এ মোবাইল বাধ্যতামূলক, সব দেশের নম্বরের নিয়ম, ছবি সংরক্ষণ, পড়া আর সরানো
+- যোগ: `utilities/phone_validator.dart`, আর `bangla_digits.dart`-এ `fromBanglaDigits`
+- যোগ: `state/family_store.dart`: সদস্যের তালিকা, কাকে দেখানো হচ্ছে (phone-এ মনে থাকে), ছবির cache, আর `FamilyScope`
+- Test: database ১৪টি, family store ৬টি, widget ১৩টি (মোট ৩৩টি)
+- Screen-এ কোনো পরিবর্তন নেই
 - যাচাই: Owner-এর Mac-এ run বাকি

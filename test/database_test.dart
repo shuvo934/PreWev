@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -5,6 +7,7 @@ import 'package:prewev/database/app_database.dart';
 import 'package:prewev/models/family_member.dart';
 import 'package:prewev/repositories/family_member_repository.dart';
 import 'package:prewev/utilities/id_generator.dart';
+import 'package:prewev/utilities/phone_validator.dart';
 
 /// C2 tests for the local database.
 ///
@@ -41,8 +44,8 @@ void main() {
   tearDown(() async => db.close());
 
   /// ================= DATABASE SETUP =================
-  test('C2: migrations create version 1 with the family_members table', () async {
-    expect(await db.getVersion(), 1);
+  test('C2: migrations create the current version with the family_members table', () async {
+    expect(await db.getVersion(), AppDatabase.version);
 
     final tables = await db.rawQuery(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'family_members'",
@@ -87,6 +90,7 @@ void main() {
   test('C2: only one primary account is allowed', () async {
     await repository.add(
       fullName: 'Primary One',
+      phone: '01711111111',
       gender: Gender.male,
       dateOfBirth: DateTime(1990, 1, 1),
       relationship: FamilyRelationship.self,
@@ -96,6 +100,7 @@ void main() {
     expect(
       () => repository.add(
         fullName: 'Primary Two',
+        phone: '01722222222',
         gender: Gender.female,
         dateOfBirth: DateTime(1991, 1, 1),
         relationship: FamilyRelationship.self,
@@ -160,6 +165,7 @@ void main() {
   test('C2: a member can be deleted, the primary account cannot', () async {
     final primary = await repository.add(
       fullName: 'Primary',
+      phone: '+8801733333333',
       gender: Gender.male,
       dateOfBirth: DateTime(1990, 1, 1),
       relationship: FamilyRelationship.self,
@@ -223,5 +229,104 @@ void main() {
     expect(ids.toSet(), hasLength(1000));
     expect(ids.every((id) => RegExp(r'^[0-9a-f]{32}$').hasMatch(id)), isTrue);
     expect(IdGenerator.randomHex(32), hasLength(64)); // database key size
+  });
+
+  /// ================= D-1a: VERSION 2 (photos) =================
+  test('D1: an old version-1 database upgrades to version 2 without losing members', () async {
+    // Build a database exactly as the app had it in step C (version 1).
+    final old = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 1,
+        singleInstance: false,
+        onConfigure: AppDatabase.onConfigure,
+        onCreate: (database, _) => AppDatabase.runMigrations(database, 0, 1),
+      ),
+    );
+    await FamilyMemberRepository(old).add(
+      fullName: 'পুরনো সদস্য',
+      phone: '01712345678',
+      gender: Gender.male,
+      dateOfBirth: DateTime(1980, 1, 1),
+      relationship: FamilyRelationship.self,
+      isPrimary: true,
+    );
+
+    // Now run the app's upgrade step (1 → 2).
+    await AppDatabase.onUpgrade(old, 1, 2);
+
+    final photoTable = await old.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'member_photos'",
+    );
+    expect(photoTable, hasLength(1));
+    expect(await FamilyMemberRepository(old).count(), 1); // member kept
+    await old.close();
+  });
+
+  test('D1: primary account needs a valid mobile number; members may skip it', () async {
+    expect(
+      () => repository.add(
+        fullName: 'No Phone Primary',
+        gender: Gender.male,
+        dateOfBirth: DateTime(1990, 1, 1),
+        relationship: FamilyRelationship.self,
+        isPrimary: true,
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => repository.add(
+        fullName: 'Bad Phone',
+        phone: '12',
+        gender: Gender.male,
+        dateOfBirth: DateTime(1990, 1, 1),
+        relationship: FamilyRelationship.son,
+      ),
+      throwsArgumentError,
+    );
+
+    final member = await repository.add(
+      fullName: 'Bangla Digits',
+      phone: '০১৭১২ ৩৪৫৬৭৮',
+      gender: Gender.female,
+      dateOfBirth: DateTime(1995, 1, 1),
+      relationship: FamilyRelationship.sister,
+    );
+    expect(member.phone, '01712 345678'); // saved with English digits
+  });
+
+  test('D1: a photo is saved, replaced, removed, and deleted with its member', () async {
+    final member = await repository.add(
+      fullName: 'Photo Person',
+      gender: Gender.female,
+      dateOfBirth: DateTime(2000, 1, 1),
+      relationship: FamilyRelationship.daughter,
+    );
+    expect(await repository.getPhoto(member.id), isNull);
+
+    await repository.savePhoto(member.id, Uint8List.fromList([1, 2, 3]));
+    expect(await repository.getPhoto(member.id), [1, 2, 3]);
+
+    await repository.savePhoto(member.id, Uint8List.fromList([9, 9]));
+    expect(await repository.getPhoto(member.id), [9, 9]); // replaced
+
+    await repository.removePhoto(member.id);
+    expect(await repository.getPhoto(member.id), isNull);
+
+    await repository.savePhoto(member.id, Uint8List.fromList([5]));
+    await repository.delete(member.id);
+    final orphans = await db.rawQuery('SELECT COUNT(*) AS n FROM member_photos');
+    expect(orphans.first['n'], 0); // photo removed together with the member
+  });
+
+  /// ================= D-1a: PHONE RULES =================
+  test('D1: phone numbers from any country are accepted', () {
+    for (final ok in ['01712345678', '+8801712345678', '+44 7911 123456', '+1-202-555-0143', '০১৭১২৩৪৫৬৭৮', '123456']) {
+      expect(PhoneValidator.isValid(ok), isTrue, reason: ok);
+    }
+    for (final bad in ['', '12345', '1234567890123456', 'abc12345', '++8801712', '01712-ABC-678', '+']) {
+      expect(PhoneValidator.isValid(bad), isFalse, reason: bad);
+    }
+    expect(PhoneValidator.clean('  ০১৭১২   ৩৪৫  '), '01712 345');
   });
 }

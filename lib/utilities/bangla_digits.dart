@@ -16,3 +16,18 @@ String toBanglaDigits(String input) {
   }
   return buffer.toString();
 }
+
+/// The opposite of toBanglaDigits: turns Bangla digits (০-৯) into
+/// English digits (0-9). Used before saving numbers the user typed.
+///
+/// Example: fromBanglaDigits('০১৭১২') -> '01712'
+String fromBanglaDigits(String input) {
+  const bangla = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
+  final buffer = StringBuffer();
+  for (final char in input.split('')) {
+    final index = bangla.indexOf(char);
+    buffer.write(index == -1 ? char : '$index');
+  }
+  return buffer.toString();
+}

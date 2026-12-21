@@ -17,7 +17,7 @@ class AppDatabase {
   static const String fileName = 'prewev.db';
 
   /// Current database version = the highest number in [migrations].
-  static const int version = 1;
+  static const int version = 2;
 
   /// SQL steps for each version. Step N runs once, when a phone moves
   /// from version N-1 to N.
@@ -40,6 +40,20 @@ class AppDatabase {
       // Safety net: the database itself refuses a second primary account.
       'CREATE UNIQUE INDEX idx_family_members_one_primary '
           'ON family_members (is_primary) WHERE is_primary = 1',
+    ],
+
+    /// ================= VERSION 2: member photos (ধাপ D) =================
+    /// Optional profile photo, one per member, kept inside the encrypted
+    /// database so it is locked and goes into backups too (approved D-029).
+    /// Deleting a member removes their photo automatically (ON DELETE CASCADE).
+    2: [
+      '''
+      CREATE TABLE member_photos (
+        member_id   TEXT PRIMARY KEY REFERENCES family_members (id) ON DELETE CASCADE,
+        image       BLOB NOT NULL,
+        updated_at  TEXT NOT NULL
+      )
+      ''',
     ],
   };
 
