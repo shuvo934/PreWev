@@ -1,0 +1,94 @@
+import 'package:sqflite_sqlcipher/sqflite.dart';
+
+import 'package:prewev/database/secure_key_store.dart';
+
+/// Opens PreWev's local, encrypted database (D-023).
+///
+/// How to use (anywhere in the app):
+///   final db = await AppDatabase.instance();
+///   final repository = FamilyMemberRepository(db);
+///
+/// ================= HOW TO ADD A NEW TABLE LATER =================
+/// 1. Increase [version] by 1 (for example 1 → 2).
+/// 2. Add a new entry to [migrations] with that number and its SQL.
+/// 3. Never edit or delete an old migration: phones that already have
+///    the app run only the new steps, so their saved data stays safe.
+class AppDatabase {
+  static const String fileName = 'prewev.db';
+
+  /// Current database version = the highest number in [migrations].
+  static const int version = 1;
+
+  /// SQL steps for each version. Step N runs once, when a phone moves
+  /// from version N-1 to N.
+  static const Map<int, List<String>> migrations = {
+    /// ================= VERSION 1: family members =================
+    1: [
+      '''
+      CREATE TABLE family_members (
+        id             TEXT PRIMARY KEY,
+        full_name      TEXT NOT NULL,
+        phone          TEXT,
+        gender         TEXT NOT NULL,
+        date_of_birth  TEXT NOT NULL,
+        relationship   TEXT NOT NULL,
+        is_primary     INTEGER NOT NULL DEFAULT 0,
+        created_at     TEXT NOT NULL,
+        updated_at     TEXT NOT NULL
+      )
+      ''',
+      // Safety net: the database itself refuses a second primary account.
+      'CREATE UNIQUE INDEX idx_family_members_one_primary '
+          'ON family_members (is_primary) WHERE is_primary = 1',
+    ],
+  };
+
+  static Database? _database;
+
+  /// Returns the open database, opening it the first time it is needed.
+  static Future<Database> instance() async {
+    final existing = _database;
+    if (existing != null && existing.isOpen) return existing;
+
+    final folder = await getDatabasesPath();
+    final key = await SecureKeyStore().getOrCreateDatabaseKey();
+
+    final opened = await openDatabase(
+      '$folder/$fileName',
+      password: key,
+      version: version,
+      onConfigure: onConfigure,
+      onCreate: onCreate,
+      onUpgrade: onUpgrade,
+    );
+    _database = opened;
+    return opened;
+  }
+
+  /// ================= CALLBACKS (also used by the tests) =================
+
+  /// Runs every time the database opens.
+  static Future<void> onConfigure(Database db) async {
+    // Makes the database protect links between tables, for example
+    // "this prescription belongs to that family member" (D-013).
+    await db.execute('PRAGMA foreign_keys = ON');
+  }
+
+  /// First start: build every table from version 1 up to [version].
+  static Future<void> onCreate(Database db, int newVersion) async {
+    await runMigrations(db, 0, newVersion);
+  }
+
+  /// App update with a higher [version]: run only the missing steps.
+  static Future<void> onUpgrade(Database db, int oldVersion, int newVersion) async {
+    await runMigrations(db, oldVersion, newVersion);
+  }
+
+  static Future<void> runMigrations(Database db, int fromVersion, int toVersion) async {
+    for (var step = fromVersion + 1; step <= toVersion; step++) {
+      for (final sql in migrations[step] ?? const <String>[]) {
+        await db.execute(sql);
+      }
+    }
+  }
+}

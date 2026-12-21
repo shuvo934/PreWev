@@ -156,3 +156,10 @@
 - Flutter 3.50-এর জন্য `android/` folder `flutter create` দিয়ে আবার বানানো হয়েছে (AGP 9.x, Gradle 9.x, built-in Kotlin)।
 - `MainActivity` এখন Kotlin-এ (template-এর default, ভেতরে আমাদের কোনো code নেই)। NDK pin সরানো হয়েছে (template default)।
 - পুরনো folder রাখা আছে `../prewev_android_old_agp8`-এ। C1 approve হলে মুছে ফেলা যাবে।
+
+## D-028 — C2-র কাঠামো ✅ (2026-12-21)
+- Screen কখনো সরাসরি database-এ হাত দেবে না। সব কাজ `repositories/`-এর মাধ্যমে হবে।
+- প্রতিটি রেকর্ডে স্থায়ী random text ID (D-024-এর backup/restore-এর জন্য)।
+- নতুন table আসবে শুধু migration দিয়ে। পুরনো migration কখনো বদলানো যাবে না।
+- Android auto-backup বন্ধ (`allowBackup="false"`), কারণ encrypted database-এর চাবি সেই backup-এ যায় না।
+- Test-এর জন্য dev package `sqflite_common_ffi` (Owner approved), শুধু test-এ, app-এর ভেতরে নয়।

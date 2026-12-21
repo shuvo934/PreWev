@@ -65,8 +65,22 @@
 - Test: ১৩টি, সব পাস
 - Backup: `~/AndroidStudioProjects/prewev_v0.2_stepB.zip` (Owner বানাবেন)
 
-## Step C1 — Flutter আপগ্রেড ⏳ (2026-12-21, প্রায় শেষ)
+## Step C1 — Flutter আপগ্রেড ✅ (2026-12-21, Owner approved)
 - Flutter 3.29.2 → **3.50.3**, Dart 3.7.2 → 3.14.3। Flutter-এর JDK এখনো 21।
 - `material_ui` যোগ, আর `dart fix --apply` (২২টি file)
 - `android/` নতুন করে বানানো (AGP 9.x, Gradle 9.x)। App-এর নাম PreWev আবার বসানো।
 - যাচাই (Owner-এর Mac): analyze → No issues, test → +13 passed, run সফল
+
+## Step C2 — Encrypted database-এর ভিত্তি ⏳ (2026-12-21, code দেওয়া হয়েছে)
+- Package (Owner নিজে যোগ করবেন): `sqflite_sqlcipher`, `flutter_secure_storage`, আর dev-এ `sqflite_common_ffi` (শুধু test)
+- নতুন folder: `lib/database/`, `lib/repositories/`
+- যোগ: `database/secure_key_store.dart`: 256-bit চাবি Keystore/Keychain-এ
+- যোগ: `database/app_database.dart`: encrypted database, version আর migration ব্যবস্থা। v1-এ `family_members` table, যেখানে একজনের বেশি প্রধান account database নিজেই আটকায়।
+- যোগ: `models/family_member.dart` (বয়স হিসাব, তারিখ শুধু YYYY-MM-DD, সময় UTC-তে)
+- যোগ: `repositories/family_member_repository.dart` (যোগ, পড়া, বদলানো, মোছা। প্রধান account মোছা যায় না।)
+- যোগ: `utilities/id_generator.dart` (128-bit random ID)
+- যোগ: `android/app/proguard-rules.pro` (release build-এ SQLCipher রক্ষা)
+- পরিবর্তন: `main.dart`: শুরুতে database খোলে। debug-এ শুধু সংখ্যার একটা log লাইন, কোনো নাম বা স্বাস্থ্য-তথ্য নয়।
+- পরিবর্তন (Owner হাতে): `AndroidManifest.xml`-এ `android:allowBackup="false"`
+- Test: `test/database_test.dart`-এ ১০টি (মোট ২৩টি)
+- যাচাই: Owner-এর Mac-এ run বাকি

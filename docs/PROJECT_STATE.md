@@ -10,7 +10,8 @@
 - **সম্পন্ন:** Step B2b — পছন্দ phone-এ সংরক্ষণ (Owner approved)
 - **সম্পন্ন:** Step B3 — আজ screen, নমুনা তথ্য (Owner approved)
 - **🏁 Milestone v0.2:** Step B সম্পন্ন
-- **এখন চলছে:** Step C1 শেষের পথে (Flutter 3.50.3, test পাস, run সফল) → এরপর C2: encrypted database
+- **সম্পন্ন:** Step C1 — Flutter 3.50.3 (Owner approved)
+- **এখন চলছে:** Step C2 — encrypted database-এর ভিত্তি (code দেওয়া হয়েছে, Owner-এর run বাকি)
 - প্রথমবার খোলার default: English + System theme (D-022)
 - App-এ এখনো Flutter-এর default counter app। কোনো PreWev code লেখা হয়নি।
 
@@ -28,7 +29,7 @@
 | — | Project Setup (v0.1) | ✅ সম্পন্ন |
 | A | Design System: রং, font, logo, component, header, profile selector | ✅ সম্পন্ন |
 | B | B1 shell → B2 ভাষা ও theme → B3 আজ screen (mock data) | ✅ সম্পন্ন (B1, B2, B2b, B3) |
-| C | C1 Flutter আপগ্রেড → C2 local database-এর ভিত্তি | ⏳ C1 চলছে |
+| C | C1 Flutter আপগ্রেড → C2 local database-এর ভিত্তি | ⏳ C2 চলছে (C1 ✅) |
 | D | পরিবার ও account switcher | — |
 | E | Prescription (হাতে লেখা → ছবি → OCR) | — |
 | F | প্রতি ওষুধের মেয়াদ আর reminder | — |
@@ -40,7 +41,7 @@
 | L | Backup ও Restore | — |
 
 ## Owner-এর সিদ্ধান্ত বাকি
-- C2-তে test-এর জন্য `sqflite_common_ffi` (শুধু dev) package-এর অনুমতি
+- এখন কিছু বাকি নেই (`sqflite_common_ffi` dev package approved)
 
 ## Paused
 - সরকারি বা অনলাইন স্বাস্থ্য সতর্কতা (D-012)
