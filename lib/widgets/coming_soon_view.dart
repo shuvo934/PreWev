@@ -15,6 +15,7 @@ class ComingSoonView extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final s = AppStrings.of(context);
 
     return Center(
       child: Padding(
@@ -31,7 +32,7 @@ class ComingSoonView extends StatelessWidget {
             const SizedBox(height: 16),
             Text(message, textAlign: TextAlign.center, style: textTheme.bodyLarge),
             const SizedBox(height: 8),
-            Text(AppStrings.comingSoon, textAlign: TextAlign.center, style: textTheme.bodySmall),
+            Text(s.comingSoon, textAlign: TextAlign.center, style: textTheme.bodySmall),
           ],
         ),
       ),

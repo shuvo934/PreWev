@@ -115,3 +115,12 @@
 - B2: বাংলা/EN switch, বাংলা সংখ্যা, Light/Dark switch
 - B3: আজ screen-এর approved design, mock data দিয়ে
 - প্রতিটি ভাগ শেষে Owner run, test আর approval।
+
+## D-020 — App-wide settings-এর ব্যবস্থা ✅ (2026-12-20)
+- ভাষা আর theme রাখা হবে একটা `AppSettings` (ChangeNotifier) object-এ, আর `AppSettingsScope` (InheritedNotifier) দিয়ে সব screen-এ পৌঁছাবে। এগুলো Flutter-এর নিজস্ব, কোনো package লাগে না।
+- Screen-এর ভেতরের state আগের মতোই `setState`।
+- Profile pill (সদস্য বাছাই) আজ screen-এর header-এ আসবে ধাপ D-তে, যখন পরিবারের data থাকবে।
+
+## D-021 — `shared_preferences` package ✅ (2026-12-21)
+- উদ্দেশ্য: ভাষা আর theme-এর পছন্দ phone-এ মনে রাখা।
+- এটা Flutter team-এর নিজের package। শুধু ছোট setting রাখার জন্য। **স্বাস্থ্য-তথ্য কখনো এখানে রাখা হবে না।** স্বাস্থ্য-তথ্যের জন্য আলাদা database আসবে ধাপ C-তে।

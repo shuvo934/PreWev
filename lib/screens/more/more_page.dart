@@ -1,17 +1,219 @@
 import 'package:flutter/material.dart';
 
 import 'package:prewev/localization/app_strings.dart';
-import 'package:prewev/widgets/coming_soon_view.dart';
+import 'package:prewev/theme/app_colors.dart';
+import 'package:prewev/utilities/app_info.dart';
+import 'package:prewev/utilities/app_settings.dart';
+import 'package:prewev/widgets/app_card.dart';
+import 'package:prewev/widgets/language_switch.dart';
 
-/// "More" tab. Its real screens are built in later steps.
+/// "আরও" (More) tab.
+/// Step B2: the first settings — language, theme and app version —
+/// in the style of the approved App Settings preview.
+/// Notifications, Privacy, Backup and the vaccine library come later.
 class MorePage extends StatelessWidget {
   const MorePage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final colors = AppColors.of(context);
+
     return Scaffold(
-      appBar: AppBar(title: Text(AppStrings.tabMore)),
-      body: ComingSoonView(icon: Icons.more_horiz_rounded, message: AppStrings.moreBody),
+      appBar: AppBar(title: Text(s.tabMore)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text(
+              s.settingsSection,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.text3),
+            ),
+          ),
+          _languageCard(context),
+          const SizedBox(height: 12),
+          _themeCard(context),
+          const SizedBox(height: 12),
+          _versionCard(context),
+          const SizedBox(height: 16),
+          _laterNote(context),
+        ],
+      ),
+    );
+  }
+
+  /// ================= LANGUAGE =================
+  Widget _languageCard(BuildContext context) {
+    final s = AppStrings.of(context);
+    return AppCard(
+      child: Row(
+        children: [
+          _settingIcon(context, Icons.language_rounded),
+          const SizedBox(width: 12),
+          Expanded(child: _titleAndSubtitle(context, s.languageTitle, s.languageSub)),
+          const SizedBox(width: 8),
+          const LanguageSwitch(),
+        ],
+      ),
+    );
+  }
+
+  /// ================= THEME =================
+  Widget _themeCard(BuildContext context) {
+    final s = AppStrings.of(context);
+    final current = AppSettingsScope.of(context).themeMode;
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _settingIcon(context, Icons.contrast_rounded),
+              const SizedBox(width: 12),
+              Expanded(child: _titleAndSubtitle(context, s.themeTitle, s.themeSub)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(child: _themeOption(context, ThemeMode.light, Icons.light_mode_rounded, s.themeLight, current)),
+              const SizedBox(width: 10),
+              Expanded(child: _themeOption(context, ThemeMode.dark, Icons.dark_mode_rounded, s.themeDark, current)),
+              const SizedBox(width: 10),
+              Expanded(child: _themeOption(context, ThemeMode.system, Icons.phone_android_rounded, s.themeSystem, current)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One of the three theme boxes (Light / Dark / System).
+  Widget _themeOption(BuildContext context, ThemeMode mode, IconData icon, String label, ThemeMode current) {
+    final colors = AppColors.of(context);
+    final selected = mode == current;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? colors.soft : colors.surface,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => AppSettings.instance.setThemeMode(mode),
+          child: Container(
+            height: 76,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selected ? colors.primary : colors.border,
+                width: selected ? 1.5 : 1,
+              ),
+            ),
+            child: Stack(
+              children: [
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, color: selected ? colors.primary : colors.text2),
+                      const SizedBox(height: 6),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                          color: selected ? colors.primary : colors.text2,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (selected)
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: Container(
+                      width: 18,
+                      height: 18,
+                      decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
+                      child: Icon(Icons.check_rounded, size: 13, color: colors.onPrimary),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// ================= APP VERSION =================
+  Widget _versionCard(BuildContext context) {
+    final s = AppStrings.of(context);
+    final colors = AppColors.of(context);
+
+    return AppCard(
+      child: Row(
+        children: [
+          _settingIcon(context, Icons.info_outline_rounded),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(s.versionTitle, style: Theme.of(context).textTheme.labelLarge),
+          ),
+          Text(
+            'v${s.number(AppInfo.version)}',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.text2),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// ================= "COMING LATER" NOTE =================
+  Widget _laterNote(BuildContext context) {
+    final s = AppStrings.of(context);
+    final colors = AppColors.of(context);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: colors.soft, borderRadius: BorderRadius.circular(16)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_rounded, size: 20, color: colors.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(s.moreLater, style: TextStyle(fontSize: 14, height: 1.55, color: colors.onContainer)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// ================= SMALL SHARED PIECES =================
+  Widget _settingIcon(BuildContext context, IconData icon) {
+    final colors = AppColors.of(context);
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(color: colors.soft, shape: BoxShape.circle),
+      child: Icon(icon, color: colors.primary),
+    );
+  }
+
+  Widget _titleAndSubtitle(BuildContext context, String title, String subtitle) {
+    final colors = AppColors.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 2),
+        Text(subtitle, style: TextStyle(fontSize: 13, height: 1.4, color: colors.text2)),
+      ],
     );
   }
 }

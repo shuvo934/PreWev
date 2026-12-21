@@ -43,6 +43,7 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
 
   /// ================= BOTTOM NAVIGATION =================
   Widget _bottomNavigation() {
+    final s = AppStrings.of(context);
     return NavigationBar(
       selectedIndex: _currentIndex,
       onDestinationSelected: (index) {
@@ -52,29 +53,29 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
         NavigationDestination(
           icon: const Icon(Icons.home_outlined),
           selectedIcon: const Icon(Icons.home_rounded),
-          label: AppStrings.tabToday,
+          label: s.tabToday,
         ),
         NavigationDestination(
           icon: const Icon(Icons.people_alt_outlined),
           selectedIcon: const Icon(Icons.people_alt_rounded),
-          label: AppStrings.tabFamily,
+          label: s.tabFamily,
         ),
         NavigationDestination(
           icon: const Icon(Icons.folder_shared_outlined),
           selectedIcon: const Icon(Icons.folder_shared_rounded),
-          label: AppStrings.tabRecords,
+          label: s.tabRecords,
         ),
         NavigationDestination(
           // The red count badge is added in a later step, when real
           // notifications exist. No fake numbers before that.
           icon: const Icon(Icons.notifications_none_rounded),
           selectedIcon: const Icon(Icons.notifications_rounded),
-          label: AppStrings.tabAlerts,
+          label: s.tabAlerts,
         ),
         NavigationDestination(
           icon: const Icon(Icons.more_horiz_rounded),
           selectedIcon: const Icon(Icons.more_horiz_rounded),
-          label: AppStrings.tabMore,
+          label: s.tabMore,
         ),
       ],
     );

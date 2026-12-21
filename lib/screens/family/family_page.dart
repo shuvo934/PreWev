@@ -9,9 +9,10 @@ class FamilyPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(AppStrings.tabFamily)),
-      body: ComingSoonView(icon: Icons.people_alt_rounded, message: AppStrings.familyBody),
+      appBar: AppBar(title: Text(s.tabFamily)),
+      body: ComingSoonView(icon: Icons.people_alt_rounded, message: s.familyBody),
     );
   }
 }

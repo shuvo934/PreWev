@@ -5,7 +5,9 @@
 ## বর্তমান অবস্থা
 - **সম্পন্ন:** v0.1 Project Setup (Owner approved)
 - **সম্পন্ন:** Step A — Design System v1.0, Logo C1 (Owner approved)
-- **এখন চলছে:** Step B1 — Font, theme আর navigation shell (code দেওয়া হয়েছে, Owner-এর run বাকি)
+- **সম্পন্ন:** Step B1 — Font, theme, navigation shell (Owner approved)
+- **সম্পন্ন:** Step B2 — বাংলা/EN আর Light/Dark/System বদল (Owner approved)
+- **এখন চলছে:** Step B2b — পছন্দ phone-এ সংরক্ষণ (`shared_preferences`), Owner-এর run বাকি
 - App-এ এখনো Flutter-এর default counter app। কোনো PreWev code লেখা হয়নি।
 
 ## Environment
@@ -20,7 +22,7 @@
 |---|---|---|
 | — | Project Setup (v0.1) | ✅ সম্পন্ন |
 | A | Design System: রং, font, logo, component, header, profile selector | ✅ সম্পন্ন |
-| B | B1 shell → B2 ভাষা ও theme → B3 আজ screen (mock data) | ⏳ B1 চলছে |
+| B | B1 shell → B2 ভাষা ও theme → B3 আজ screen (mock data) | ⏳ B2b চলছে (B1 ✅, B2 ✅) |
 | C | Flutter আপগ্রেড আর local database-এর ভিত্তি | — |
 | D | পরিবার ও account switcher | — |
 | E | Prescription (হাতে লেখা → ছবি → OCR) | — |
@@ -33,7 +35,7 @@
 | L | Backup ও Restore | — |
 
 ## Owner-এর সিদ্ধান্ত বাকি
-- B2-তে: ভাষা আর theme মনে রাখার জন্য `shared_preferences` package (তখন জিজ্ঞেস করা হবে)
+- এখন কিছু বাকি নেই
 
 ## Paused
 - সরকারি বা অনলাইন স্বাস্থ্য সতর্কতা (D-012)

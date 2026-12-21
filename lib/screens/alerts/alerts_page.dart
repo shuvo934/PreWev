@@ -9,9 +9,10 @@ class AlertsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(AppStrings.tabAlerts)),
-      body: ComingSoonView(icon: Icons.notifications_rounded, message: AppStrings.alertsBody),
+      appBar: AppBar(title: Text(s.tabAlerts)),
+      body: ComingSoonView(icon: Icons.notifications_rounded, message: s.alertsBody),
     );
   }
 }

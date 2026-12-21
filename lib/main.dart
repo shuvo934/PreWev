@@ -2,8 +2,16 @@ import 'package:flutter/material.dart';
 
 import 'package:prewev/screens/main_navigation/main_navigation_page.dart';
 import 'package:prewev/theme/app_theme.dart';
+import 'package:prewev/utilities/app_settings.dart';
 
-void main() {
+Future<void> main() async {
+  // Needed before reading saved settings from the phone.
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Read the saved language and theme before the first screen is drawn,
+  // so the app opens directly in the user's choice (no flash of Bangla/Light).
+  await AppSettings.instance.load();
+
   runApp(const PrewevApp());
 }
 
@@ -12,21 +20,28 @@ class PrewevApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'PreWev',
-      debugShowCheckedModeBanner: false,
+    final settings = AppSettings.instance;
 
-      // Light and dark themes from the approved Design System.
-      // ThemeMode.system follows the phone's own dark mode setting.
-      // Step B2 adds a Light / Dark / System choice inside the app.
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
-
-      initialRoute: MainNavigationPage.id,
-      routes: {
-        MainNavigationPage.id: (context) => const MainNavigationPage(),
-      },
+    // AppSettingsScope lets every screen read the language and theme.
+    // ListenableBuilder rebuilds MaterialApp when the theme changes.
+    return AppSettingsScope(
+      settings: settings,
+      child: ListenableBuilder(
+        listenable: settings,
+        builder: (context, _) {
+          return MaterialApp(
+            title: 'PreWev',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: settings.themeMode,
+            initialRoute: MainNavigationPage.id,
+            routes: {
+              MainNavigationPage.id: (context) => const MainNavigationPage(),
+            },
+          );
+        },
+      ),
     );
   }
 }

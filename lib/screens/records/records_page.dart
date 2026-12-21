@@ -9,9 +9,10 @@ class RecordsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(AppStrings.tabRecords)),
-      body: ComingSoonView(icon: Icons.folder_shared_rounded, message: AppStrings.recordsBody),
+      appBar: AppBar(title: Text(s.tabRecords)),
+      body: ComingSoonView(icon: Icons.folder_shared_rounded, message: s.recordsBody),
     );
   }
 }

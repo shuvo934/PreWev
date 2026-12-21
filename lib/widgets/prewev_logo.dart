@@ -16,10 +16,13 @@ class PrewevLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // In the dark theme the brand teal is too dim on the dark background,
+    // so the brighter dark-theme teal is used for the main shape.
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(painter: _LogoPainter(mono: mono)),
+      child: CustomPaint(painter: _LogoPainter(mono: mono, dark: isDark)),
     );
   }
 }
@@ -57,14 +60,15 @@ class PrewevWordmark extends StatelessWidget {
 /// The numbers are the same as the SVG path in docs/DESIGN_SYSTEM.md.
 class _LogoPainter extends CustomPainter {
   final bool mono;
+  final bool dark;
 
-  _LogoPainter({required this.mono});
+  _LogoPainter({required this.mono, required this.dark});
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 64, size.height / 64);
 
-    final mainColor = mono ? Colors.white : AppColors.logoTeal;
+    final mainColor = mono ? Colors.white : (dark ? AppColors.dark.primary : AppColors.logoTeal);
     final secondHeadColor = mono ? AppColors.logoMonoSecond : AppColors.logoTealLight;
     const childColor = AppColors.logoAmber;
 
@@ -91,5 +95,6 @@ class _LogoPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _LogoPainter oldDelegate) => oldDelegate.mono != mono;
+  bool shouldRepaint(covariant _LogoPainter oldDelegate) =>
+      oldDelegate.mono != mono || oldDelegate.dark != dark;
 }
