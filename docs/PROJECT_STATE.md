@@ -19,7 +19,7 @@
 - **সম্পন্ন:** D-1c — পরিবারের তালিকা আর সদস্য যোগ/সম্পাদনা ✅
 - **সম্পন্ন:** D-1c-2 — toast আর প্রত্যেকের নিজের রং, database v3 ✅
 - **সম্পন্ন:** D-2 — সদস্য মোছা (D4) ✅ (fix2: design-এর bin icon)
-- **পরের ধাপ:** D-3 — সদস্য বাছাই (D5)
+- **এখন চলছে:** D-3 — সদস্য বাছাই (D5) (code দেওয়া হয়েছে, Owner-এর run বাকি)
 - প্রথমবার খোলার default: English + System theme (D-022)
 - App-এ এখনো Flutter-এর default counter app। কোনো PreWev code লেখা হয়নি।
 
@@ -38,7 +38,7 @@
 | A | Design System: রং, font, logo, component, header, profile selector | ✅ সম্পন্ন |
 | B | B1 shell → B2 ভাষা ও theme → B3 আজ screen (mock data) | ✅ সম্পন্ন (B1, B2, B2b, B3) |
 | C | C1 Flutter আপগ্রেড → C2 local database-এর ভিত্তি | ✅ সম্পন্ন (C1, C2) |
-| D | D-1a data → D-1b প্রথমবার + form → D-1c তালিকা → D-2 মোছা → D-3 সদস্য বাছাই | ⏳ পরের ধাপ D-3 (D-1, D-2 ✅) |
+| D | D-1a data → D-1b প্রথমবার + form → D-1c তালিকা → D-2 মোছা → D-3 সদস্য বাছাই | ⏳ D-3 চলছে (D-1, D-2 ✅) |
 | E | Prescription (হাতে লেখা → ছবি → OCR) | — |
 | F | প্রতি ওষুধের মেয়াদ আর reminder | — |
 | G | Today dashboard (real data) | — |

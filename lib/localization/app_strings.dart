@@ -138,6 +138,15 @@ class AppStrings {
     'delete_warning': 'এটা আর ফেরত আনা যাবে না।',
     'delete_confirm': 'মুছে ফেলুন',
     'err_delete': 'মুছে ফেলা যায়নি। আবার চেষ্টা করুন।',
+
+    // D-3: choose whose information to see (D5 + profile sheet)
+    'switch_member': 'সদস্য পরিবর্তন করুন',
+    'sheet_title': 'কার তথ্য দেখবেন?',
+    'sheet_sub': 'বেছে নিলে সব screen সেই সদস্যের তথ্য দেখাবে',
+    'primary_chip': 'প্রধান · আপনি',
+    'manage_family': 'পরিবার ব্যবস্থাপনা',
+    'close': 'বন্ধ করুন',
+    'my_info': 'নিজের তথ্য',
     'db_error': 'আপনার তথ্য খোলা যায়নি। App পুরো বন্ধ করে আবার খুলুন।',
   };
 
@@ -254,6 +263,15 @@ class AppStrings {
     'delete_warning': 'This cannot be undone.',
     'delete_confirm': 'Delete',
     'err_delete': "Couldn't delete. Please try again.",
+
+    // D-3: choose whose information to see (D5 + profile sheet)
+    'switch_member': 'Change member',
+    'sheet_title': 'Whose information?',
+    'sheet_sub': "Every screen will show the chosen member's information",
+    'primary_chip': 'Primary · You',
+    'manage_family': 'Manage family',
+    'close': 'Close',
+    'my_info': 'My info',
     'db_error': 'Could not open your data. Please close the app fully and open it again.',
   };
 
@@ -457,5 +475,25 @@ class AppStrings {
   String _withKe(String name) {
     final endsInEnglish = RegExp(r'[A-Za-z0-9.]$').hasMatch(name.trim());
     return endsInEnglish ? '${name.trim()}-কে' : '${name.trim()}কে';
+  }
+
+  /// ================= D-3: CHOOSE MEMBER =================
+  String get switchMember => text('switch_member');
+  String get sheetTitle => text('sheet_title');
+  String get sheetSub => text('sheet_sub');
+  String get primaryChip => text('primary_chip');
+  String get manageFamily => text('manage_family');
+  String get close => text('close');
+  String get myInfo => text('my_info');
+
+  /// The notice on Today while another member is chosen. The name is shown
+  /// in bold by the screen, so it is returned in two parts:
+  /// ("রাফি ইসলাম", "-এর তথ্য দেখছেন (ছেলে)") / ("Viewing ", …)
+  ({String before, String after}) viewingParts(String relationshipCode) {
+    final relation = relationship(relationshipCode);
+    if (language == 'bn') {
+      return (before: '', after: '-এর তথ্য দেখছেন ($relation)');
+    }
+    return (before: 'Viewing ', after: "'s information ($relation)");
   }
 }

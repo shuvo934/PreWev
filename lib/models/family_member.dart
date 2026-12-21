@@ -62,6 +62,14 @@ class FamilyMember {
     required this.updatedAt,
   });
 
+  /// The name used in greetings: the first word that is not a title.
+  /// "মো. আহসান হোসেন" → "আহসান", "Dr. Samia Rahman" → "Samia".
+  String get firstName {
+    final words = fullName.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (words.isEmpty) return '';
+    return words.firstWhere((w) => !w.endsWith('.'), orElse: () => words.first);
+  }
+
   /// ================= AGE =================
   /// Age in full years. It goes up only on (or after) the birthday.
   int ageInYears({DateTime? today}) => ageFrom(dateOfBirth, today: today);

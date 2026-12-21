@@ -20,7 +20,7 @@ class GreetingSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${s.greeting(hour)}, $firstName!',
+          firstName.isEmpty ? '${s.greeting(hour)}!' : '${s.greeting(hour)}, $firstName!',
           style: TextStyle(fontSize: 24, height: 1.4, fontWeight: FontWeight.w700, color: colors.text1),
         ),
         const SizedBox(height: 2),

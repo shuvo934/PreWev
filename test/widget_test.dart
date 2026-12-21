@@ -45,6 +45,19 @@ Future<void> pumpUntilFound(WidgetTester tester, Finder finder) async {
   }
 }
 
+/// Opens the app with the primary account and one son, "Rafi Islam".
+Future<FamilyStore> openAppWithSon(WidgetTester tester, {bool bangla = false, String name = 'Rafi Islam'}) async {
+  final store = await openApp(tester, bangla: bangla);
+  await tester.runAsync(() => store.addMember(
+        fullName: name,
+        gender: Gender.male,
+        dateOfBirth: DateTime(2016, 3, 12),
+        relationship: FamilyRelationship.son,
+      ));
+  await tester.pumpAndSettle();
+  return store;
+}
+
 /// Opens the Family tab.
 Future<void> openFamilyTab(WidgetTester tester) async {
   await tester.tap(navLabel('Family'));
@@ -529,5 +542,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('রাফি ইসলামকে মুছে ফেলবেন?'), findsOneWidget);
     expect(find.text('এটা আর ফেরত আনা যাবে না।'), findsOneWidget);
+  });
+
+  /// ================= D-3: CHOOSE MEMBER (D5) =================
+  testWidgets('D5: choosing a member shows the blue notice; My info goes back', (tester) async {
+    final store = await openAppWithSon(tester);
+    expect(find.byKey(const Key('profile_pill')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('profile_pill')));
+    await tester.pumpAndSettle();
+    expect(find.text('Whose information?'), findsOneWidget);
+    expect(find.text('Primary · You'), findsOneWidget);
+    expect(find.text('Son'), findsOneWidget);
+
+    await tester.tap(find.text('Rafi Islam'));
+    await tester.pumpAndSettle();
+    expect(find.text('Whose information?'), findsNothing); // the sheet closed
+    expect(store.selected!.fullName, 'Rafi Islam');
+    expect(find.text("Viewing Rafi Islam's information (Son)", findRichText: true), findsOneWidget);
+
+    await tester.tap(find.text('My info'));
+    await tester.pumpAndSettle();
+    expect(store.isViewingOtherMember, isFalse);
+    expect(find.text('My info'), findsNothing);
+  });
+
+  testWidgets('D5: the greeting stays for the user while another member is chosen', (tester) async {
+    final store = await openAppWithSon(tester);
+    await tester.runAsync(() => store.selectMember(store.members[1].id));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining(', আহসান!'), findsOneWidget); // "Good …, আহসান!"
+  });
+
+  testWidgets('D5: Manage family opens the Family tab', (tester) async {
+    await openAppWithSon(tester);
+
+    await tester.tap(find.byKey(const Key('profile_pill')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage family'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Primary account · You'), findsOneWidget);
+    expect(find.text('Family members (1)'), findsOneWidget);
+  });
+
+  testWidgets('D5: the notice in Bangla', (tester) async {
+    final store = await openAppWithSon(tester, bangla: true, name: 'রাফি ইসলাম');
+    await tester.runAsync(() => store.selectMember(store.members[1].id));
+    await tester.pumpAndSettle();
+
+    expect(find.text('রাফি ইসলাম-এর তথ্য দেখছেন (ছেলে)', findRichText: true), findsOneWidget);
+    expect(find.text('নিজের তথ্য'), findsOneWidget);
   });
 }

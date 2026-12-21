@@ -7,17 +7,24 @@ import 'package:prewev/screens/today/widgets/greeting_section.dart';
 import 'package:prewev/screens/today/widgets/next_vaccine_card.dart';
 import 'package:prewev/screens/today/widgets/sample_data_banner.dart';
 import 'package:prewev/screens/today/widgets/today_medicines_card.dart';
+import 'package:prewev/screens/today/widgets/viewing_member_banner.dart';
 import 'package:prewev/screens/today/widgets/weather_card.dart';
+import 'package:prewev/state/family_store.dart';
 import 'package:prewev/widgets/language_switch.dart';
 import 'package:prewev/widgets/prewev_logo.dart';
+import 'package:prewev/widgets/profile_pill.dart';
 
 /// "আজ" (Today) tab — approved design TODAY-0.1, with SAMPLE data (Step B3).
 ///
 /// Each card is its own small widget in screens/today/widgets/.
-/// Real data replaces the sample in ধাপ G; the profile pill (family
-/// member selector) joins the header in ধাপ D.
+/// Real data replaces the sample in ধাপ G.
+/// ধাপ D-3: the profile pill (choose a member) is in the header, and a blue
+/// notice shows while another member's information is chosen (D5).
 class TodayPage extends StatefulWidget {
-  const TodayPage({super.key});
+  /// Opens the Family tab ("পরিবার ব্যবস্থাপনা" in the member sheet).
+  final VoidCallback? onOpenFamily;
+
+  const TodayPage({super.key, this.onOpenFamily});
 
   @override
   State<TodayPage> createState() => _TodayPageState();
@@ -41,6 +48,10 @@ class _TodayPageState extends State<TodayPage> {
 
   @override
   Widget build(BuildContext context) {
+    // The greeting is always for the user (the primary account), even while
+    // another member's information is chosen.
+    final firstName = FamilyScope.of(context).primary?.firstName ?? '';
+
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -50,8 +61,9 @@ class _TodayPageState extends State<TodayPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                 children: [
-                  const GreetingSection(firstName: TodayMockData.userFirstName),
+                  GreetingSection(firstName: firstName),
                   const SizedBox(height: 12),
+                  const ViewingMemberBanner(),
                   const SampleDataBanner(),
                   const SizedBox(height: 12),
                   const WeatherCard(weather: TodayMockData.weather),
@@ -72,13 +84,22 @@ class _TodayPageState extends State<TodayPage> {
 
   /// ================= HEADER =================
   Widget _header() {
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
         children: [
-          PrewevWordmark(),
-          Spacer(),
-          LanguageSwitch(compact: true),
+          // On a narrow phone (or with large text) the logo shrinks a little
+          // instead of pushing the buttons off the screen.
+          const Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FittedBox(fit: BoxFit.scaleDown, child: PrewevWordmark()),
+            ),
+          ),
+          const SizedBox(width: 8),
+          const LanguageSwitch(compact: true),
+          const SizedBox(width: 8),
+          ProfilePill(onManageFamily: widget.onOpenFamily),
         ],
       ),
     );

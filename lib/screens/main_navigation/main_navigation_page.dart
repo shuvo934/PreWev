@@ -22,21 +22,24 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
   /// Which tab is open right now (0 = আজ).
   int _currentIndex = 0;
 
-  /// The 5 tab screens, in the same order as the bottom navigation.
-  final List<Widget> _pages = const [
-    TodayPage(),
-    FamilyPage(),
-    RecordsPage(),
-    AlertsPage(),
-    MorePage(),
-  ];
+  /// Tab numbers used by other screens.
+  static const int _familyTab = 1;
 
   @override
   Widget build(BuildContext context) {
+    // The 5 tab screens, in the same order as the bottom navigation.
+    final pages = [
+      TodayPage(onOpenFamily: () => setState(() => _currentIndex = _familyTab)),
+      const FamilyPage(),
+      const RecordsPage(),
+      const AlertsPage(),
+      const MorePage(),
+    ];
+
     return Scaffold(
       // IndexedStack keeps every tab alive, so a tab keeps its scroll
       // position when the user switches away and comes back.
-      body: IndexedStack(index: _currentIndex, children: _pages),
+      body: IndexedStack(index: _currentIndex, children: pages),
       bottomNavigationBar: _bottomNavigation(),
     );
   }

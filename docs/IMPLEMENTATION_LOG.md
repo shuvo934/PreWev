@@ -146,3 +146,13 @@
 - যাচাই (Owner-এর Mac): analyze পরিষ্কার (dart fix-এর পরে), +51 passed। মোছার পরে `members: 2`। বাংলা dialog ঠিক আছে। (fix2-এর icon-এর run বাকি)
 - fix1: ইংরেজি অক্ষরের নামের পরে "-কে" (যেমন "Mahvisha-কে"), বাংলা নামের পরে সরাসরি "কে"। `app_strings.dart`-এ `_withKe`।
 - fix2: bin icon এখন D4 design-এর মতো (`widgets/bin_icon.dart`, হাতে আঁকা)। Flutter-এর নিজের delete icon দেখতে আলাদা, তাই design-এর ২৪×২৪ রেখাগুলো দিয়ে নিজেই আঁকা হয়েছে। AppBar আর dialog দুই জায়গাতেই এটা ব্যবহার হয়। `app_strings.dart`-এর সব `if` এখন `{ }` দিয়ে লেখা।
+
+## Step D-3 — সদস্য বাছাই (D5 + profile sheet) ⏳ (2026-12-21, code দেওয়া হয়েছে)
+- নতুন package নেই, database বদলায়নি (বাছাই মনে রাখার ব্যবস্থা D-1a-তেই তৈরি)
+- যোগ: `widgets/profile_pill.dart`: আজ screen-এর ওপরে ডানে বাছাই করা সদস্যের ছবি বা অক্ষর আর ▾। অন্য কেউ বাছাই থাকলে বৃত্তের চারপাশের রেখা সেই সদস্যের রঙে হয়।
+- যোগ: `widgets/profile_sheet.dart`: "কার তথ্য দেখবেন?" নিচ থেকে ওঠা পাতা। সবার তালিকা (প্রধানের পাশে "প্রধান · আপনি"), বাছাই করা জনের চারপাশে সবুজ-নীল রেখা আর ✓, নিচে "পরিবার ব্যবস্থাপনা" (পরিবার tab খোলে)।
+- যোগ: `screens/today/widgets/viewing_member_banner.dart`: অন্য কেউ বাছাই থাকলে নীল নোটিশ "… -এর তথ্য দেখছেন (সম্পর্ক)" আর "নিজের তথ্য" button।
+- পরিবর্তন: `today_page.dart` (header-এ profile pill; শুভেচ্ছায় এখন প্রধান account-এর আসল নাম, "মো."-এর মতো উপাধি বাদ দিয়ে; ছোট screen-এ logo একটু ছোট হয়, button বাইরে চলে যায় না), `main_navigation_page.dart` (পরিবার tab খোলার ব্যবস্থা), `greeting_section.dart`, `family_member.dart` (`firstName`), `app_strings.dart`
+- মনে রাখার কথা: আজ screen-এর ওষুধ, টিকা আর আবহাওয়ার card এখনো নমুনা data দেখায় (নমুনা banner আছে)। সদস্য অনুযায়ী আসল data আসবে ধাপ G-তে।
+- Test: ৪টি নতুন (বাছাই আর নোটিশ, নিজের তথ্যে ফেরা, শুভেচ্ছা প্রধানের নামেই থাকে, পরিবার ব্যবস্থাপনা button, বাংলা নোটিশ)। মোট ৫৫টি।
+- যাচাই: Owner-এর Mac-এ run বাকি
