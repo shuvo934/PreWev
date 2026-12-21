@@ -3,7 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/database/app_database.dart';
 import 'package:prewev/repositories/family_member_repository.dart';
+import 'package:prewev/screens/database_error_page.dart';
+import 'package:prewev/screens/first_run/first_run_page.dart';
 import 'package:prewev/screens/main_navigation/main_navigation_page.dart';
+import 'package:prewev/state/family_store.dart';
 import 'package:prewev/theme/app_theme.dart';
 import 'package:prewev/utilities/app_settings.dart';
 
@@ -15,22 +18,24 @@ Future<void> main() async {
   // so the app opens directly in the user's choice (no flash of Bangla/Light).
   await AppSettings.instance.load();
 
-  // Open the encrypted database once at start (C2). No screen uses it yet;
-  // family members arrive in ধাপ D.
+  // Open the encrypted database and load the family (D-1b).
   await _openDatabase();
 
   runApp(const PrewevApp());
 }
 
-/// Opens the database and, in debug runs only, prints one line to the
-/// Run console. Only a count is printed — never names or health data.
-/// If opening fails the app still starts, and the problem is printed.
+/// Opens the database, loads the family into FamilyStore.instance and,
+/// in debug runs only, prints one line to the Run console (only counts,
+/// never names or health data). If opening fails, FamilyStore.instance
+/// stays empty and the app shows DatabaseErrorPage.
 Future<void> _openDatabase() async {
   try {
     final db = await AppDatabase.instance();
-    final members = await FamilyMemberRepository(db).count();
+    final store = FamilyStore(FamilyMemberRepository(db));
+    await store.load();
+    FamilyStore.instance = store;
     if (kDebugMode) {
-      debugPrint('PreWev DB ready (encrypted, v${AppDatabase.version}, members: $members)');
+      debugPrint('PreWev DB ready (encrypted, v${AppDatabase.version}, members: ${store.members.length})');
     }
   } catch (error) {
     if (kDebugMode) {
@@ -40,29 +45,50 @@ Future<void> _openDatabase() async {
 }
 
 class PrewevApp extends StatelessWidget {
-  const PrewevApp({super.key});
+  /// The family to use. Left empty in the real app (FamilyStore.instance is
+  /// used); tests pass their own store with a test database.
+  final FamilyStore? familyStore;
+
+  const PrewevApp({super.key, this.familyStore});
 
   @override
   Widget build(BuildContext context) {
     final settings = AppSettings.instance;
+    final store = familyStore ?? FamilyStore.instance;
 
-    // AppSettingsScope lets every screen read the language and theme.
+    // AppSettingsScope lets every screen read the language and theme,
+    // FamilyScope lets every screen read the family.
     // ListenableBuilder rebuilds MaterialApp when the theme changes.
     return AppSettingsScope(
       settings: settings,
       child: ListenableBuilder(
         listenable: settings,
         builder: (context, _) {
-          return MaterialApp(
-            title: 'PreWev',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.light,
-            darkTheme: AppTheme.dark,
-            themeMode: settings.themeMode,
-            initialRoute: MainNavigationPage.id,
-            routes: {
-              MainNavigationPage.id: (context) => const MainNavigationPage(),
-            },
+          if (store == null) {
+            return MaterialApp(
+              title: 'PreWev',
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: settings.themeMode,
+              home: const DatabaseErrorPage(),
+            );
+          }
+          return FamilyScope(
+            store: store,
+            child: MaterialApp(
+              title: 'PreWev',
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: settings.themeMode,
+              // First start: create the primary profile. Later: the main app.
+              initialRoute: store.hasPrimary ? MainNavigationPage.id : FirstRunPage.id,
+              routes: {
+                MainNavigationPage.id: (context) => const MainNavigationPage(),
+                FirstRunPage.id: (context) => const FirstRunPage(),
+              },
+            ),
           );
         },
       ),

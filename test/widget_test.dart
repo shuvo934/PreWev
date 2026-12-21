@@ -3,11 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:prewev/main.dart';
+import 'package:prewev/screens/family/widgets/member_form.dart';
+import 'package:prewev/screens/first_run/first_run_page.dart';
 import 'package:prewev/screens/more/more_page.dart';
 import 'package:prewev/screens/today/today_page.dart';
 import 'package:prewev/utilities/app_settings.dart';
 import 'package:prewev/utilities/bangla_digits.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
+import 'package:prewev/widgets/member_avatar.dart';
+
+import 'helpers/test_store.dart';
 
 /// Finds a tab label inside the bottom navigation only.
 Finder navLabel(String label) =>
@@ -15,14 +20,27 @@ Finder navLabel(String label) =>
 
 /// Opens the app on a phone-sized screen (360 x 800), like a real Android phone.
 /// [bangla] = true switches to Bangla first (the default is English, D-022).
-Future<void> openApp(WidgetTester tester, {bool bangla = false}) async {
+/// [withPrimary] = false opens it like a brand-new install (first-start screen).
+Future<void> openApp(WidgetTester tester, {bool bangla = false, bool withPrimary = true}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
   if (bangla) await AppSettings.instance.setLanguage('bn');
-  await tester.pumpWidget(const PrewevApp());
+  final store = await tester.runAsync(() => createTestStore(withPrimary: withPrimary));
+  await tester.pumpWidget(PrewevApp(familyStore: store));
   await tester.pumpAndSettle();
 }
+
+/// Scrolls the first-start form until [finder] is on screen.
+Future<void> scrollFormTo(WidgetTester tester, Finder finder) async {
+  final list = find.descendant(of: find.byType(FirstRunPage), matching: find.byType(Scrollable)).first;
+  await tester.scrollUntilVisible(finder, 120, scrollable: list);
+  await tester.pumpAndSettle();
+}
+
+/// The "Create my profile" button.
+FilledButton createButton(WidgetTester tester) =>
+    tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Create my profile'));
 
 /// Scrolls the Today screen until [finder] is on screen.
 /// Needed because lower cards are not built until they scroll into view.
@@ -198,5 +216,112 @@ void main() {
     final now = DateTime(2026, 12, 21, 23, 59);
     expect(DateFormatHelper.daysUntil(DateTime(2026, 12, 26), now: now), 5);
     expect(DateFormatHelper.daysUntil(DateTime(2026, 12, 21, 8), now: now), 0);
+  });
+
+  /// ================= D-1b: FIRST START =================
+  testWidgets('D1: a new install opens the profile screen, button off', (tester) async {
+    await openApp(tester, withPrimary: false);
+
+    expect(find.text('Welcome to PreWev'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(createButton(tester).onPressed, isNull); // nothing filled yet
+  });
+
+  testWidgets('D1: the profile screen follows the language switch', (tester) async {
+    await openApp(tester, withPrimary: false);
+
+    await tester.tap(find.text('বাংলা'));
+    await tester.pumpAndSettle();
+    expect(find.text('PreWev-এ স্বাগতম'), findsOneWidget);
+    expect(find.text('প্রোফাইল তৈরি করুন'), findsOneWidget);
+  });
+
+  testWidgets('D1: filling the form creates the primary account and opens the app', (tester) async {
+    await openApp(tester, withPrimary: false);
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'মো. আহসান হোসেন');
+    await scrollFormTo(tester, find.text('Male'));
+    await tester.tap(find.text('Male'));
+    await tester.pumpAndSettle();
+    expect(createButton(tester).onPressed, isNull); // date of birth and mobile still missing
+
+    // Date of birth: open the দিন · মাস · বছর dialog and accept it.
+    await scrollFormTo(tester, find.byKey(MemberForm.dateFieldKey));
+    await tester.tap(find.byKey(MemberForm.dateFieldKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'OK'));
+    await tester.pumpAndSettle();
+
+    await scrollFormTo(tester, find.byType(TextField).at(1));
+    await tester.enterText(find.byType(TextField).at(1), '+880 1712-345678');
+    await tester.pumpAndSettle();
+    expect(createButton(tester).onPressed, isNotNull);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Create my profile'));
+    await tester.pumpAndSettle();
+
+    // The main app is open now, on the Today tab.
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(FirstRunPage), findsNothing);
+  });
+
+  testWidgets('D1: a wrong mobile number shows a message and is not saved', (tester) async {
+    await openApp(tester, withPrimary: false);
+
+    await tester.enterText(find.byType(TextField).at(0), 'Test User');
+    await scrollFormTo(tester, find.text('Female'));
+    await tester.tap(find.text('Female'));
+    await scrollFormTo(tester, find.byKey(MemberForm.dateFieldKey));
+    await tester.tap(find.byKey(MemberForm.dateFieldKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'OK'));
+    await tester.pumpAndSettle();
+    await scrollFormTo(tester, find.byType(TextField).at(1));
+    await tester.enterText(find.byType(TextField).at(1), '12');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Create my profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter a valid mobile number (6–15 digits)'), findsOneWidget);
+    expect(find.byType(FirstRunPage), findsOneWidget); // still here, nothing saved
+  });
+
+  /// ================= D-1b: AVATAR =================
+  test('D1: avatar letter skips titles like মো. and Dr.', () {
+    expect(MemberAvatar.initialOf('মো. আহসান হোসেন'), 'আ');
+    expect(MemberAvatar.initialOf('Dr. Samia Rahman'), 'S');
+    expect(MemberAvatar.initialOf('rafi'), 'R');
+    expect(MemberAvatar.initialOf('   '), '?');
+    expect(MemberAvatar.colorFor('abc'), MemberAvatar.colorFor('abc')); // same person, same colour
+  });
+
+  testWidgets('D1 fix2: the date dialog shows the full date and the age', (tester) async {
+    await openApp(tester, withPrimary: false);
+
+    await scrollFormTo(tester, find.byKey(MemberForm.dateFieldKey));
+    await tester.tap(find.byKey(MemberForm.dateFieldKey));
+    await tester.pumpAndSettle();
+
+    // The dialog starts at 1 January, 30 years ago, and says so in full.
+    final start = DateTime(DateTime.now().year - 30, 1, 1);
+    expect(find.text(DateFormatHelper.formatDate(start, 'en')), findsOneWidget);
+    expect(find.text('Age: 30 years'), findsOneWidget);
+  });
+
+  test('D1 fix3: the date lists only offer real dates', () {
+    final today = DateTime(2026, 12, 21);
+    // February: 28 days, or 29 in a leap year. Never 31.
+    expect(DateFormatHelper.lastSelectableDay(1994, 2, today: today), 28);
+    expect(DateFormatHelper.lastSelectableDay(1996, 2, today: today), 29);
+    expect(DateFormatHelper.lastSelectableDay(2000, 2, today: today), 29);
+    expect(DateFormatHelper.lastSelectableDay(1900, 2, today: today), 28);
+    expect(DateFormatHelper.lastSelectableDay(1994, 4, today: today), 30);
+    expect(DateFormatHelper.lastSelectableDay(1994, 1, today: today), 31);
+    // This month stops at today; this year stops at this month.
+    expect(DateFormatHelper.lastSelectableDay(2026, 12, today: today), 21);
+    expect(DateFormatHelper.lastSelectableMonth(2026, today: DateTime(2026, 5, 3)), 5);
+    expect(DateFormatHelper.lastSelectableMonth(1994, today: today), 12);
   });
 }

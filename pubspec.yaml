@@ -38,6 +38,7 @@ dependencies:
   material_ui: ^1.14.0
   sqflite_sqlcipher: ^3.4.1
   flutter_secure_storage: ^11.2.0
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:

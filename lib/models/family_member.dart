@@ -59,13 +59,16 @@ class FamilyMember {
 
   /// ================= AGE =================
   /// Age in full years. It goes up only on (or after) the birthday.
-  int ageInYears({DateTime? today}) {
+  int ageInYears({DateTime? today}) => ageFrom(dateOfBirth, today: today);
+
+  /// Age for any date of birth (also used by the form before saving).
+  static int ageFrom(DateTime dateOfBirth, {DateTime? today}) {
     final now = today ?? DateTime.now();
     var age = now.year - dateOfBirth.year;
     final hadBirthdayThisYear = now.month > dateOfBirth.month ||
         (now.month == dateOfBirth.month && now.day >= dateOfBirth.day);
     if (!hadBirthdayThisYear) age--;
-    return age;
+    return age < 0 ? 0 : age;
   }
 
   /// ================= DATABASE CONVERSION =================

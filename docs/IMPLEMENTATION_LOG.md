@@ -91,11 +91,27 @@
 - Encrypted local database (v1: family_members), repository, migration ব্যবস্থা
 - Test: ২৩টি, সব পাস
 
-## Step D-1a — পরিবারের data ও state ⏳ (2026-12-21, code দেওয়া হয়েছে)
+## Step D-1a — পরিবারের data ও state ✅ (2026-12-21)
 - Database version 1 → **2**: নতুন `member_photos` table (ON DELETE CASCADE)। পুরনো phone-এ app খুললে নিজে থেকে upgrade হবে, data হারাবে না।
 - `family_member_repository.dart`: প্রধান account-এ মোবাইল বাধ্যতামূলক, সব দেশের নম্বরের নিয়ম, ছবি সংরক্ষণ, পড়া আর সরানো
 - যোগ: `utilities/phone_validator.dart`, আর `bangla_digits.dart`-এ `fromBanglaDigits`
 - যোগ: `state/family_store.dart`: সদস্যের তালিকা, কাকে দেখানো হচ্ছে (phone-এ মনে থাকে), ছবির cache, আর `FamilyScope`
 - Test: database ১৪টি, family store ৬টি, widget ১৩টি (মোট ৩৩টি)
 - Screen-এ কোনো পরিবর্তন নেই
+- যাচাই (Owner-এর Mac): analyze → No issues, test → +33 passed। Emulator-এ `PreWev DB ready (encrypted, v2, members: 0)`, অর্থাৎ phone-এর v1 database নিরাপদে v2-তে upgrade হয়েছে (প্রথম সত্যিকারের migration)।
+
+## Step D-1b — প্রথমবার খোলা ও সদস্য form ⏳ (2026-12-21, code দেওয়া হয়েছে)
+- Package (Owner নিজে যোগ করবেন): `image_picker` (D-029)
+- iOS: `Info.plist`-এ camera আর ছবির অনুমতির ব্যাখ্যা (Owner হাতে যোগ করবেন)
+- যোগ: `screens/first_run/first_run_page.dart` (D1)। প্রধান account না থাকলে app এখান থেকে শুরু হয়।
+- যোগ: `screens/family/widgets/member_form.dart`: একটাই form, D1 আর D3 দুটোতেই ব্যবহার হবে (ছবি, নাম, সম্পর্ক, লিঙ্গ, জন্ম তারিখ, মোবাইল)
+- যোগ: `widgets/member_avatar.dart` (ছবি, নয়তো প্রথম অক্ষর। "মো.", "ডা.", "Dr." বাদ দিয়ে), `widgets/photo_picker_sheet.dart` (D6), `widgets/date_of_birth_dialog.dart` (দিন · মাস · বছর)
+- যোগ: `screens/database_error_page.dart`। Database না খুললে সৎভাবে বার্তা দেখায়।
+- পরিবর্তন: `main.dart`: FamilyStore চালু করা, প্রথমবার খোলা অথবা মূল app-এ যাওয়া
+- পরিবর্তন: `family_member.dart` (`ageFrom`), `app_strings.dart` (form-এর সব লেখা, বাংলা ও English), `date_format_helper.dart` (মাসের পুরো নাম, মাসে কত দিন)
+- Test: widget ১৮টি (নতুন ৫টি: প্রথমবার খোলা, ভাষা, পুরো form পূরণ করে প্রোফাইল তৈরি, ভুল মোবাইল, avatar-এর অক্ষর)। মোট ৩৮টি।
+- `test/helpers/test_store.dart`: test-এর জন্য পরীক্ষামূলক database আর পরিবার
 - যাচাই: Owner-এর Mac-এ run বাকি
+- fix1: test-এ "Select a date" লেখায় চাপ দিলে hit-test warning আসত (খালি তারিখের লেখাটা hint-এর ওপরে থাকে)। এখন জন্ম তারিখের ঘরে `MemberForm.dateFieldKey` দেওয়া আছে, আর test সেটাতেই চাপে। App-এর আচরণ বদলায়নি।
+- fix2: জন্ম তারিখের dialog-এ ঘর সরু হওয়ায় দুই অঙ্কের দিন দেখা যেত না, আর বছর কেটে "১…" / "19…" হয়ে যেত (Owner-এর screenshot)। নতুন layout: ওপরে বড় করে বাছাই করা পুরো তারিখ আর বয়স, তার নিচে দিন, মাস, বছর তিনটি তালিকা একটার নিচে আরেকটা, প্রতিটি পুরো চওড়া। নতুন test ১টি (মোট ৩৯টি)।
+- fix3: দিনের তালিকা এখন মাস অনুযায়ী বদলায়: ফেব্রুয়ারিতে ২৮ (অধিবর্ষে ২৯), এপ্রিল/জুন/সেপ্টেম্বর/নভেম্বরে ৩০, বাকিগুলোতে ৩১। আগে বাছা দিন বড় হলে নিজে থেকে শেষ দিনে নেমে আসে (৩১ জানুয়ারি → ফেব্রুয়ারি বাছলে ২৮)। চলতি বছরে ভবিষ্যতের মাস আর চলতি মাসে ভবিষ্যতের দিন তালিকায় থাকে না। নিয়মগুলো `DateFormatHelper.lastSelectableDay` / `lastSelectableMonth`-এ, unit test ১টি (মোট ৪০টি)।

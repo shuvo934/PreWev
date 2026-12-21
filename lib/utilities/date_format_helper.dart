@@ -18,6 +18,34 @@ class DateFormatHelper {
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
   ];
 
+  static const List<String> _englishMonthsFull = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  /// Full month name for [month] (1–12): 'মার্চ' / 'March'.
+  static String monthName(int month, String language) {
+    return language == 'bn' ? _banglaMonths[month - 1] : _englishMonthsFull[month - 1];
+  }
+
+  /// How many days [month] has in [year] (handles leap years).
+  static int daysInMonth(int year, int month) => DateTime(year, month + 1, 0).day;
+
+  /// The last month a date of birth can use in [year]: 12, or the current
+  /// month when [year] is this year (no future dates).
+  static int lastSelectableMonth(int year, {DateTime? today}) {
+    final now = today ?? DateTime.now();
+    return year == now.year ? now.month : 12;
+  }
+
+  /// The last day a date of birth can use: 28/29 for February, 30 or 31 for
+  /// other months, and today's day in the current month (no future dates).
+  static int lastSelectableDay(int year, int month, {DateTime? today}) {
+    final now = today ?? DateTime.now();
+    final isThisMonth = year == now.year && month == now.month;
+    return isThisMonth ? now.day : daysInMonth(year, month);
+  }
+
   /// ================= DATE =================
   static String formatDate(DateTime date, String language) {
     if (language == 'bn') {

@@ -71,6 +71,54 @@ class AppStrings {
     'humidity': 'আর্দ্রতা',
     'rain': 'বৃষ্টি',
     'aqi_good': 'ভালো',
+    // Family / first run (D-1b)
+    'welcome_title': 'PreWev-এ স্বাগতম',
+    'welcome_sub': 'প্রথমে নিজের প্রোফাইল তৈরি করুন। এরপর পরিবারের সদস্যদের যোগ করতে পারবেন।',
+    'privacy_note': 'আপনার তথ্য এই phone-এই তালাবদ্ধ থাকে। কোনো account বা internet লাগে না।',
+    'create_profile': 'প্রোফাইল তৈরি করুন',
+    'photo_add': 'ছবি যোগ করুন',
+    'photo_change': 'ছবি বদলান',
+    'photo_hint': 'ঐচ্ছিক · ছবি না দিলে নামের প্রথম অক্ষর দেখাবে',
+    'photo_title': 'ছবি',
+    'photo_take': 'ছবি তুলুন',
+    'photo_gallery': 'Gallery থেকে বেছে নিন',
+    'photo_remove': 'ছবি সরান',
+    'photo_note': 'ছবি ছোট করে এই phone-এর তালাবদ্ধ database-এ রাখা হয়, আর backup-এ সাথে যায়।',
+    'photo_error': 'ছবি নেওয়া গেল না। Camera বা ছবির অনুমতি দেওয়া আছে কিনা দেখুন।',
+    'field_name': 'নাম',
+    'hint_name': 'নাম লিখুন',
+    'field_relationship': 'সম্পর্ক',
+    'hint_select': 'নির্বাচন করুন',
+    'field_gender': 'লিঙ্গ',
+    'gender_male': 'পুরুষ',
+    'gender_female': 'মহিলা',
+    'gender_other': 'অন্যান্য',
+    'field_dob': 'জন্ম তারিখ',
+    'hint_dob': 'তারিখ নির্বাচন করুন',
+    'field_phone': 'মোবাইল নম্বর',
+    'hint_phone': 'যেমন 01712345678 বা +8801712345678',
+    'optional': '(ঐচ্ছিক)',
+    'err_name': 'নাম লিখুন',
+    'err_phone': 'সঠিক মোবাইল নম্বর দিন (৬–১৫ অঙ্ক)',
+    'err_phone_required': 'মোবাইল নম্বর দিন',
+    'err_save': 'সংরক্ষণ করা গেল না। আবার চেষ্টা করুন।',
+    'day': 'দিন',
+    'month': 'মাস',
+    'year': 'বছর',
+    'ok': 'ঠিক আছে',
+    'cancel': 'বাতিল',
+    'rel_self': 'নিজে',
+    'rel_spouse': 'স্বামী/স্ত্রী',
+    'rel_son': 'ছেলে',
+    'rel_daughter': 'মেয়ে',
+    'rel_father': 'বাবা',
+    'rel_mother': 'মা',
+    'rel_brother': 'ভাই',
+    'rel_sister': 'বোন',
+    'rel_grandfather': 'দাদা/নানা',
+    'rel_grandmother': 'দাদি/নানি',
+    'rel_other': 'অন্যান্য',
+    'db_error': 'আপনার তথ্য খোলা যায়নি। App পুরো বন্ধ করে আবার খুলুন।',
   };
 
   static const Map<String, String> _en = {
@@ -119,6 +167,54 @@ class AppStrings {
     'humidity': 'Humidity',
     'rain': 'Rain',
     'aqi_good': 'Good',
+    // Family / first run (D-1b)
+    'welcome_title': 'Welcome to PreWev',
+    'welcome_sub': 'First, create your own profile. You can add family members after this.',
+    'privacy_note': 'Your data stays on this phone, locked with encryption. No account or internet needed.',
+    'create_profile': 'Create my profile',
+    'photo_add': 'Add photo',
+    'photo_change': 'Change photo',
+    'photo_hint': 'Optional · initials show without a photo',
+    'photo_title': 'Photo',
+    'photo_take': 'Take a photo',
+    'photo_gallery': 'Choose from gallery',
+    'photo_remove': 'Remove photo',
+    'photo_note': 'The photo is made smaller and kept in this phone’s locked database. It goes into backups too.',
+    'photo_error': 'Could not get the photo. Check the camera or photo permission.',
+    'field_name': 'Full name',
+    'hint_name': 'Enter full name',
+    'field_relationship': 'Relationship',
+    'hint_select': 'Select',
+    'field_gender': 'Gender',
+    'gender_male': 'Male',
+    'gender_female': 'Female',
+    'gender_other': 'Other',
+    'field_dob': 'Date of birth',
+    'hint_dob': 'Select a date',
+    'field_phone': 'Mobile number',
+    'hint_phone': 'e.g. 01712345678 or +8801712345678',
+    'optional': '(optional)',
+    'err_name': 'Please enter a name',
+    'err_phone': 'Enter a valid mobile number (6–15 digits)',
+    'err_phone_required': 'Please enter a mobile number',
+    'err_save': 'Could not save. Please try again.',
+    'day': 'Day',
+    'month': 'Month',
+    'year': 'Year',
+    'ok': 'OK',
+    'cancel': 'Cancel',
+    'rel_self': 'Self',
+    'rel_spouse': 'Spouse',
+    'rel_son': 'Son',
+    'rel_daughter': 'Daughter',
+    'rel_father': 'Father',
+    'rel_mother': 'Mother',
+    'rel_brother': 'Brother',
+    'rel_sister': 'Sister',
+    'rel_grandfather': 'Grandfather',
+    'rel_grandmother': 'Grandmother',
+    'rel_other': 'Other',
+    'db_error': 'Could not open your data. Please close the app fully and open it again.',
   };
 
   /// Returns the text for [key] in the current language.
@@ -205,4 +301,57 @@ class AppStrings {
 
   /// "AQI ৪২ (ভালো)" / "AQI 42 (Good)". Only the 'good' level is used by the sample.
   String airQuality(int aqi, String levelKey) => 'AQI ${number(aqi)} (${text(levelKey)})';
+
+  /// ================= FAMILY (D-1b) =================
+  String get welcomeTitle => text('welcome_title');
+  String get welcomeSub => text('welcome_sub');
+  String get privacyNote => text('privacy_note');
+  String get createProfile => text('create_profile');
+  String get photoAdd => text('photo_add');
+  String get photoChange => text('photo_change');
+  String get photoHint => text('photo_hint');
+  String get photoTitle => text('photo_title');
+  String get photoTake => text('photo_take');
+  String get photoGallery => text('photo_gallery');
+  String get photoRemove => text('photo_remove');
+  String get photoNote => text('photo_note');
+  String get photoError => text('photo_error');
+  String get fieldName => text('field_name');
+  String get hintName => text('hint_name');
+  String get fieldRelationship => text('field_relationship');
+  String get hintSelect => text('hint_select');
+  String get fieldGender => text('field_gender');
+  String get fieldDob => text('field_dob');
+  String get hintDob => text('hint_dob');
+  String get fieldPhone => text('field_phone');
+  String get hintPhone => text('hint_phone');
+  String get optional => text('optional');
+  String get errName => text('err_name');
+  String get errPhone => text('err_phone');
+  String get errPhoneRequired => text('err_phone_required');
+  String get errSave => text('err_save');
+  String get day => text('day');
+  String get month => text('month');
+  String get year => text('year');
+  String get ok => text('ok');
+  String get cancel => text('cancel');
+  String get dbError => text('db_error');
+
+  /// "পুরুষ" / "Male" for a gender name ('male', 'female', 'other').
+  String gender(String genderName) => text('gender_$genderName');
+
+  /// "ছেলে" / "Son" for a relationship code (see FamilyRelationship).
+  String relationship(String code) => text('rel_$code');
+
+  /// "বয়স: ১০ বছর (নিজে থেকে হিসাব হয়)" / "Age: 10 years (worked out for you)"
+  String ageHelper(int years) {
+    if (language == 'bn') return 'বয়স: ${number(years)} বছর (নিজে থেকে হিসাব হয়)';
+    return years == 1 ? 'Age: 1 year (worked out for you)' : 'Age: $years years (worked out for you)';
+  }
+
+  /// "বয়স: ১০ বছর" / "Age: 10 years"
+  String age(int years) {
+    if (language == 'bn') return 'বয়স: ${number(years)} বছর';
+    return years == 1 ? 'Age: 1 year' : 'Age: $years years';
+  }
 }
