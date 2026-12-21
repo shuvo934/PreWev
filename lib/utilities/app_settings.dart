@@ -20,10 +20,11 @@ class AppSettings extends ChangeNotifier {
   static const String _languageKey = 'language_code';
   static const String _themeKey = 'theme_mode';
 
-  /// 'bn' = Bangla (default), 'en' = English
-  String _languageCode = 'bn';
+  /// 'en' = English (default on first open, D-022), 'bn' = Bangla
+  static const String defaultLanguage = 'en';
+  String _languageCode = defaultLanguage;
 
-  /// light, dark, or system (follow the phone's setting)
+  /// light, dark, or system (follow the phone's setting). Default: system.
   ThemeMode _themeMode = ThemeMode.system;
 
   String get languageCode => _languageCode;
@@ -31,8 +32,8 @@ class AppSettings extends ChangeNotifier {
   bool get isBangla => _languageCode == 'bn';
 
   /// ================= LOAD (called once in main.dart) =================
-  /// Reads the saved choices. If nothing is saved yet, or reading fails,
-  /// the defaults (Bangla, System) are kept and the app still opens.
+  /// Reads the saved choices. If nothing is saved yet (first open), or
+  /// reading fails, the defaults (English, System) are used.
   Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -41,6 +42,8 @@ class AppSettings extends ChangeNotifier {
 
       if (savedLanguage != null && (savedLanguage == 'bn' || savedLanguage == 'en')) {
         _languageCode = savedLanguage;
+      } else {
+        _languageCode = defaultLanguage;
       }
       _themeMode = _themeFromText(savedTheme);
     } catch (_) {
@@ -67,7 +70,7 @@ class AppSettings extends ChangeNotifier {
   /// Puts everything back to the defaults in memory (used by the tests).
   /// It does not change what is saved on the phone.
   void resetToDefaults() {
-    _languageCode = 'bn';
+    _languageCode = defaultLanguage;
     _themeMode = ThemeMode.system;
     notifyListeners();
   }

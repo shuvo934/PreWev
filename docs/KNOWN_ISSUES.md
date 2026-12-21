@@ -6,4 +6,5 @@
 | K-002 | Flutter 3.29.2 পুরনো | নতুন package নাও চলতে পারে | ধাপ C-তে আপগ্রেড (D-015) |
 | K-003 | SolaimanLipi-তে মূলত একটাই weight | মোটা বাংলা heading কৃত্রিম দেখাতে পারে | Step A-তে font তুলনা (D-016) |
 | K-004 | OCR হাতে লেখা বা বাংলা prescription পড়তে পারে না | তথ্য ভুল আসতে পারে | User যাচাই বাধ্যতামূলক (D-014) |
-| K-005 | ভাষা আর theme শুধু memory-তে থাকে | App বন্ধ করে খুললে আবার বাংলা আর System-এ ফিরে যায় | B2b-তে সমাধান (D-021), Owner-এর যাচাই বাকি |
+| K-005 | ভাষা আর theme শুধু memory-তে থাকে | App বন্ধ করে খুললে আবার বাংলা আর System-এ ফিরে যায় | ✅ সমাধান (B2b, D-021) |
+| K-006 | Flutter 3.29.2-এর default NDK 26.3, কিন্তু `shared_preferences_android` চায় 27.0 | Run করার সময় সতর্কবার্তা আসে | ✅ সমাধান: `android/app/build.gradle.kts` লাইন 11-এ `ndkVersion = "27.0.12077973"`। Flutter আপগ্রেডের পর এটা আবার দেখতে হবে |

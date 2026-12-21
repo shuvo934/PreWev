@@ -34,9 +34,27 @@
 - সীমাবদ্ধতা: app বন্ধ করলে ভাষা আর theme আবার default-এ ফিরে যায় (K-005)
 - যাচাই (Owner-এর Mac): `flutter analyze` → No issues found, `flutter test` → +5 All tests passed। Screenshot-এ EN অবস্থায় আজ screen আর Dark অবস্থায় আরও tab দেখা হয়েছে।
 
-## Step B2b — ভাষা ও theme phone-এ সংরক্ষণ ⏳ (2026-12-21, code দেওয়া হয়েছে)
+## Step B2b — ভাষা ও theme phone-এ সংরক্ষণ ✅ (2026-12-21, Owner approved)
 - Package: `shared_preferences` (Owner approved D-021)। Owner নিজে `flutter pub add` চালিয়ে যোগ করবেন, যাতে তাঁর Flutter version-এর সাথে মেলে এমন version নিজে থেকে বাছাই হয়।
 - পরিবর্তন: `lib/utilities/app_settings.dart`: `load()` আর সংরক্ষণ। কিছু ভুল হলে app বন্ধ হবে না, default-এ চলবে।
 - পরিবর্তন: `lib/main.dart`: app খোলার আগে সংরক্ষিত পছন্দ পড়ে নেয়
 - Test: মোট ৮টি (নতুন ৩টি: সংরক্ষণ, পুনরায় পড়া, অজানা মান)
-- যাচাই: Owner-এর Mac-এ run বাকি
+- `shared_preferences` 2.5.3 বাছাই হয়েছে
+- `android/app/build.gradle.kts`-এ `ndkVersion = "27.0.12077973"` (K-006)
+- যাচাই (Owner-এর Mac): analyze → No issues, test → +8 passed, run সফল। EN + Dark বেছে app বন্ধ করে আবার খুললে একই অবস্থায় খোলে।
+
+## Step B3 — আজ screen (approved design, নমুনা তথ্য) ⏳ (2026-12-21, code দেওয়া হয়েছে)
+- যোগ: `lib/models/` (medicine_dose, vaccine_due, prescription_summary, weather_info)
+- যোগ: `lib/mock_data/today_mock_data.dart`: শুধু নমুনা। আসল data এলে মুছে ফেলা হবে।
+- যোগ: `lib/utilities/date_format_helper.dart`: বাংলা ও English তারিখ, সময় (ভোর, সকাল, দুপুর, বিকাল, সন্ধ্যা, রাত), আর কত দিন বাকি
+- যোগ: `lib/widgets/status_badge.dart`: approved অবস্থা badge (icon + লেখা)
+- যোগ: `lib/screens/today/widgets/`: greeting, নমুনা-তথ্যের banner, weather, আজকের ওষুধ, পরবর্তী টিকা, চলমান প্রেসক্রিপশন
+- পরিবর্তন: `today_page.dart`। "খেয়েছি" চাপলে শুধু তখনই dose taken হয় (D-010), তবে শুধু memory-তে।
+- ইচ্ছাকৃতভাবে রাখা হয়নি: "সব দেখুন →" link (যাওয়ার জায়গা এখনো নেই, তাই dead button হতো), profile pill (ধাপ D), সতর্কতা badge
+- Test: মোট ১২টি
+- প্রথম চেষ্টায় Owner-এর Mac-এ `flutter test` → ৪টি fail:
+  1. "আজকের ওষুধ" card-এর শিরোনামের সারি ডানে ৪১px বেরিয়ে গিয়েছিল (overflow)। Test-এর font প্রতিটি অক্ষর চওড়া বাক্সের মতো আঁকে, তাই সেখানে ধরা পড়েছে। কিন্তু phone-এ বড় লেখার setting-এও একই সমস্যা হতে পারত। সমাধান: শিরোনাম `Expanded`-এ, যাতে লম্বা হলে পরের লাইনে যায়।
+  2. নিচের card গুলো (টিকা, প্রেসক্রিপশন, খেয়েছি button) test screen-এর বাইরে ছিল। সমাধান: test-এ আগে scroll করে তারপর খোঁজা (`scrollTodayTo`)।
+- সংশোধিত file: `today_medicines_card.dart`, `test/widget_test.dart` (B3 fix zip)
+- যাচাই (Owner-এর Mac, fix1-এর পর): analyze → No issues, test → +12 passed। Screenshot: English light, বাংলা dark।
+- পরিবর্তন (D-022): প্রথমবার খোলার default ভাষা English। `app_settings.dart` আর test হালনাগাদ (মোট ১৩টি test)। যাচাই বাকি।
