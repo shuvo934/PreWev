@@ -9,9 +9,21 @@ import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/utilities/attachment_picker.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
+import 'package:prewev/utilities/prescription_parser.dart';
 import 'package:prewev/widgets/app_toast.dart';
 import 'package:prewev/widgets/attachment_thumb.dart';
 import 'package:prewev/widgets/form_bits.dart';
+
+/// What a new prescription starts with after the OCR check (ধাপ E-c):
+/// the photo or PDF, the medicines the user confirmed, and a date if one
+/// was read.
+class PrescriptionFormArgs {
+  final PendingAttachment? attachment;
+  final List<MedicineSuggestion> medicines;
+  final DateTime? date;
+
+  const PrescriptionFormArgs({this.attachment, this.medicines = const [], this.date});
+}
 
 /// Prescription details, written by hand (approved design E4).
 ///
@@ -39,6 +51,9 @@ class _TestItem {
 }
 
 class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
+  /// সকাল 8:00, দুপুর 2:00, রাত 10:00 (the same as the medicine form).
+  static const List<DoseTime> _usualTimes = [DoseTime(8, 0), DoseTime(14, 0), DoseTime(22, 0)];
+
   bool _started = false;
   bool _ready = false;
   bool _saving = false;
@@ -49,6 +64,9 @@ class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
   /// A photo or PDF chosen in the "নতুন প্রেসক্রিপশন" sheet, saved together
   /// with the new prescription (ধাপ E-b).
   PendingAttachment? _attachment;
+
+  /// Medicines confirmed on the OCR page, added with the new prescription.
+  List<MedicineSuggestion> _confirmedMedicines = const [];
 
   DateTime _date = dateOnly(DateTime.now());
   final _doctor = TextEditingController();
@@ -71,6 +89,12 @@ class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
     // photo or PDF), or nothing (new, written by hand).
     final argument = ModalRoute.of(context)?.settings.arguments;
     if (argument is PendingAttachment) _attachment = argument;
+    if (argument is PrescriptionFormArgs) {
+      _attachment = argument.attachment;
+      _confirmedMedicines = argument.medicines;
+      final date = argument.date;
+      if (date != null) _date = dateOnly(date);
+    }
     _load(argument is String ? argument : null);
   }
 
@@ -130,6 +154,7 @@ class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
     final attachment = _attachment;
     return [
       if (attachment != null) ...[_attachmentRow(s, colors, attachment), const SizedBox(height: 16)],
+      if (_confirmedMedicines.isNotEmpty) ...[_confirmedMedicinesBox(s, colors), const SizedBox(height: 16)],
       FieldLabel(s.fieldRxDate, required: true),
       _dateBox(s, colors),
       const SizedBox(height: 16),
@@ -187,6 +212,31 @@ class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// The medicines confirmed on the OCR page, shown before saving.
+  Widget _confirmedMedicinesBox(AppStrings s, AppColors colors) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: colors.soft, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s.medsToAddCount(_confirmedMedicines.length), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.text1)),
+          const SizedBox(height: 6),
+          for (final m in _confirmedMedicines)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(
+                '• ${m.name} · ${s.number(PrescriptionParser.patternText(m.pattern!))} · ${m.ongoing ? s.durOngoing : s.daysCount(m.days!)}',
+                style: TextStyle(fontSize: 14, color: colors.text1),
+              ),
+            ),
+          const SizedBox(height: 4),
+          Text(s.medsToAddNote, style: TextStyle(fontSize: 12, height: 1.5, color: colors.text2)),
         ],
       ),
     );
@@ -364,6 +414,26 @@ class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
         final attachment = _attachment;
         if (attachment != null) {
           await store.addFile(created.id, attachment.kind, attachment.bytes, pageCount: attachment.pageCount);
+        }
+        // Confirmed medicines start on the prescription date. Times are the
+        // usual ones (8 AM, 2 PM, 10 PM) for each part of the day in ১+০+১.
+        for (final m in _confirmedMedicines) {
+          final pattern = m.pattern!;
+          await store.addMedicine(
+            prescriptionId: created.id,
+            name: m.name,
+            doseAmount: pattern.reduce((a, b) => a > b ? a : b),
+            doseUnit: m.unit,
+            times: [
+              for (var i = 0; i < 3; i++)
+                if (pattern[i] > 0) _usualTimes[i],
+            ],
+            food: m.food ?? FoodTiming.any,
+            startDate: _date,
+            // "Continue" medicines have no end date (নিয়মিত চলবে).
+            durationKind: m.ongoing ? DurationKind.ongoing : DurationKind.days,
+            durationDays: m.ongoing ? null : m.days,
+          );
         }
         if (!mounted) return;
         showAppToast(context, s.nowAddMeds);

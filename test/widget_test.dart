@@ -9,8 +9,10 @@ import 'package:prewev/models/family_member.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/models/prescription.dart';
 import 'package:prewev/screens/family/member_form_page.dart';
+import 'package:prewev/screens/records/ocr_review_page.dart';
 import 'package:prewev/screens/records/prescription_form_page.dart';
 import 'package:prewev/utilities/attachment_picker.dart';
+import 'package:prewev/utilities/ocr_reader.dart';
 import 'package:prewev/screens/family/widgets/member_form.dart';
 import 'package:prewev/screens/first_run/first_run_page.dart';
 import 'package:prewev/screens/more/more_page.dart';
@@ -939,6 +941,92 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(InteractiveViewer), findsOneWidget); // pinch to zoom
     expect(find.text('Photo'), findsOneWidget);
+  });
+
+  /// ================= E-c: OCR CHECK =================
+  testWidgets('E3: only medicines the user confirms are added', (tester) async {
+    // ML Kit runs only on a phone; the test gives it the text it would read.
+    OcrReader.testReader = (_) async => '''
+1. A Fenac 50mg Tab.
+0+0+1 | After meals [PC ] | By mouth (oral) [PO ] | 7 days
+2. Angenta Tab.
+1+0+1 | After meals [PC ] | By mouth (oral) [PO ] | 10 days
+3. Flamex Syp.
+0+1+0 | After meals [PC ] | By mouth (oral) [PO ] | 15 days
+''';
+    addTearDown(() => OcrReader.testReader = null);
+
+    await openApp(tester);
+    await openRecordsTab(tester);
+    final photo = PendingAttachment(kind: PrescriptionFileKind.image, bytes: Uint8List.fromList(tinyPng));
+    tester.state<NavigatorState>(find.byType(Navigator).first).pushNamed(OcrReviewPage.id, arguments: photo);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Possible medicines found (3)'), findsOneWidget);
+    expect(find.text('A Fenac 50mg'), findsOneWidget);
+    expect(find.text('0+0+1 · After food · 7 days'), findsOneWidget);
+
+    // Confirm the first two; the third stays unconfirmed and is not added.
+    final ocrList = find.descendant(of: find.byKey(const Key('ocr_list')), matching: find.byType(Scrollable)).first;
+    for (var i = 0; i < 2; i++) {
+      // Scroll until the next "Looks right" can really be tapped (not under the bottom bar).
+      await tester.scrollUntilVisible(find.text('Looks right').first, 120, scrollable: ocrList);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Looks right').first);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Continue (2 confirmed)'), findsOneWidget);
+
+    await tester.tap(find.text('Continue (2 confirmed)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Medicines to add (2)'), findsOneWidget);
+    expect(find.text('Photo attached'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('rx_problem')), 'Pain');
+    await tester.tap(find.text('Save and add medicines'));
+    await pumpUntilFound(tester, find.text('Saved. Now add the medicines.'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Medicines (2)'), findsOneWidget);
+    expect(find.text('A Fenac 50mg'), findsOneWidget);
+    expect(find.text('Angenta'), findsOneWidget);
+    expect(find.text('Flamex'), findsNothing);
+    expect(find.text('Day 1 of 7'), findsOneWidget);
+  });
+
+  testWidgets('E3: times are picked with Morning / Noon / Night chips', (tester) async {
+    OcrReader.testReader = (_) async => '''
+1. A Fenac 50mg Tab.
+0+0+1 | After meals [PC ] | 7 days
+''';
+    addTearDown(() => OcrReader.testReader = null);
+
+    await openApp(tester);
+    await openRecordsTab(tester);
+    final photo = PendingAttachment(kind: PrescriptionFileKind.image, bytes: Uint8List.fromList(tinyPng));
+    tester.state<NavigatorState>(find.byType(Navigator).first).pushNamed(OcrReviewPage.id, arguments: photo);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Edit').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Fix medicine details'), findsOneWidget);
+
+    // Night was read from 0+0+1; add Morning, so it becomes 1+0+1.
+    await tester.tap(find.byKey(const Key('suggestion_slot_0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('1+0+1 · After food · 7 days'), findsOneWidget);
+
+    // Turning every time off is not allowed.
+    await tester.tap(find.byTooltip('Edit').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('suggestion_slot_0')));
+    await tester.tap(find.byKey(const Key('suggestion_slot_2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pick at least one time'), findsOneWidget);
   });
 }
 

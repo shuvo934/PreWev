@@ -6,6 +6,7 @@ import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/models/prescription.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/theme/app_colors.dart';
+import 'package:prewev/utilities/attachment_picker.dart';
 import 'package:prewev/utilities/pdf_tools.dart';
 import 'package:prewev/widgets/app_toast.dart';
 import 'package:prewev/widgets/bin_icon.dart';
@@ -15,6 +16,8 @@ import 'package:prewev/widgets/confirm_dialog.dart';
 /// Pinch to zoom; a PDF's pages are swiped left and right.
 ///
 /// Open with: Navigator.pushNamed(context, AttachmentViewerPage.id, arguments: file)
+/// A PendingAttachment (chosen, not saved yet) can be shown too; it has no
+/// delete button.
 class AttachmentViewerPage extends StatefulWidget {
   static const String id = 'attachment_viewer_page';
 
@@ -25,7 +28,10 @@ class AttachmentViewerPage extends StatefulWidget {
 }
 
 class _AttachmentViewerPageState extends State<AttachmentViewerPage> {
-  late PrescriptionFile _file;
+  /// The saved file, or null when showing a PendingAttachment.
+  PrescriptionFile? _file;
+  bool _isPdf = false;
+  int _pageCount = 1;
   Future<Uint8List?>? _bytes;
   int _page = 1;
 
@@ -33,8 +39,18 @@ class _AttachmentViewerPageState extends State<AttachmentViewerPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_bytes != null) return;
-    _file = ModalRoute.of(context)!.settings.arguments as PrescriptionFile;
-    _bytes = PrescriptionScope.of(context).repository.fileBytes(_file.id);
+    final argument = ModalRoute.of(context)!.settings.arguments;
+    if (argument is PendingAttachment) {
+      _isPdf = argument.kind == PrescriptionFileKind.pdf;
+      _pageCount = argument.pageCount;
+      _bytes = Future.value(argument.bytes);
+    } else {
+      final file = argument as PrescriptionFile;
+      _file = file;
+      _isPdf = file.isPdf;
+      _pageCount = file.pageCount;
+      _bytes = PrescriptionScope.of(context).repository.fileBytes(file.id);
+    }
   }
 
   @override
@@ -44,13 +60,14 @@ class _AttachmentViewerPageState extends State<AttachmentViewerPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_file.isPdf ? s.pageOf(_page, _file.pageCount) : s.photoWord),
+        title: Text(_isPdf ? s.pageOf(_page, _pageCount) : s.photoWord),
         actions: [
-          IconButton(
-            tooltip: s.delete,
-            icon: BinIcon(size: 22, color: colors.danger),
-            onPressed: _delete,
-          ),
+          if (_file != null)
+            IconButton(
+              tooltip: s.delete,
+              icon: BinIcon(size: 22, color: colors.danger),
+              onPressed: _delete,
+            ),
         ],
       ),
       body: FutureBuilder<Uint8List?>(
@@ -62,9 +79,9 @@ class _AttachmentViewerPageState extends State<AttachmentViewerPage> {
                 ? const SizedBox.shrink()
                 : const Center(child: CircularProgressIndicator());
           }
-          if (!_file.isPdf) return _zoomable(Image.memory(bytes, fit: BoxFit.contain));
+          if (!_isPdf) return _zoomable(Image.memory(bytes, fit: BoxFit.contain));
           return PageView.builder(
-            itemCount: _file.pageCount,
+            itemCount: _pageCount,
             onPageChanged: (index) => setState(() => _page = index + 1),
             itemBuilder: (context, index) => _PdfPageView(bytes: bytes, pageNumber: index + 1),
           );
@@ -84,7 +101,7 @@ class _AttachmentViewerPageState extends State<AttachmentViewerPage> {
     final yes = await showConfirmDialog(context, title: s.deleteFileTitle, body: s.deleteFileBody, confirmLabel: s.deleteConfirm);
     if (!yes || !mounted) return;
     try {
-      await store.deleteFile(_file.id);
+      await store.deleteFile(_file!.id);
       if (!mounted) return;
       showAppToast(context, s.fileDeleted);
       navigator.pop();

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/screens/records/ocr_review_page.dart';
 import 'package:prewev/screens/records/prescription_form_page.dart';
 import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/utilities/attachment_picker.dart';
@@ -10,8 +11,8 @@ enum _Choice { camera, gallery, pdf, manual }
 
 /// "নতুন প্রেসক্রিপশন" (approved design E2, with PDF added in ধাপ E-b):
 /// ছবি তুলুন · Gallery থেকে · PDF ফাইল থেকে · হাতে লিখুন.
-/// A chosen photo or PDF is kept as it is and shown at the top of the
-/// details form (E4); OCR joins in step E-c.
+/// A chosen photo or PDF is kept as it is, read on the phone (E3, ধাপ E-c),
+/// and then shown at the top of the details form (E4).
 Future<void> showAddPrescriptionSheet(BuildContext context) async {
   final choice = await showModalBottomSheet<_Choice>(
     context: context,
@@ -32,7 +33,8 @@ Future<void> showAddPrescriptionSheet(BuildContext context) async {
   };
   final pending = await pickAttachment(context, source);
   if (pending == null || !context.mounted) return;
-  await Navigator.of(context).pushNamed(PrescriptionFormPage.id, arguments: pending);
+  // Read the text first (E3); that page then opens the details form.
+  await Navigator.of(context).pushNamed(OcrReviewPage.id, arguments: pending);
 }
 
 /// "কোথা থেকে নেবেন?": ছবি তুলুন · Gallery · PDF, for adding a file to a

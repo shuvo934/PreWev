@@ -278,6 +278,29 @@ class AppStrings {
     'photo_word': 'ছবি',
     'pdf_word': 'PDF',
     'choose_source': 'কোথা থেকে নেবেন?',
+
+    // E-c: OCR
+    'ocr_title': 'পড়া লেখা যাচাই',
+    'ocr_reading': 'লেখা পড়া হচ্ছে… phone-এর ভেতরেই, কিছু বাইরে যায় না।',
+    'ocr_warning': 'এগুলো যন্ত্রের অনুমান, নিশ্চিত তথ্য নয়। ছবির সাথে প্রতিটা মিলিয়ে নিন। শুধু আপনি "ঠিক আছে" চাপা ওষুধগুলোই যোগ হবে।',
+    'ocr_found_title': 'পাওয়া সম্ভাব্য ওষুধ',
+    'ocr_none': 'কোনো ওষুধের নাম পাওয়া যায়নি। হাতে লেখা বা বাংলা প্রেসক্রিপশন যন্ত্র পড়তে পারে না। এগিয়ে গিয়ে নিজে লিখে দিন।',
+    'ocr_failed': 'লেখা পড়া যায়নি। এগিয়ে গিয়ে নিজে লিখে দিন।',
+    'ocr_view_original': 'আসল দেখুন',
+    'ocr_check': 'যাচাই করুন',
+    'ocr_doubtful': 'সম্ভবত ভুল পড়া',
+    'ocr_confirmed': 'নিশ্চিত ✓',
+    'ocr_looks_right': 'ঠিক আছে',
+    'ocr_undo': 'বাতিল',
+    'ocr_missing': '?',
+    'ocr_incomplete': 'কিছু তথ্য নেই, ঠিক করুন',
+    'ocr_continue': 'এগিয়ে যান',
+    'ocr_date_found': 'প্রেসক্রিপশনের তারিখ পাওয়া গেছে',
+    'edit_suggestion': 'ওষুধের তথ্য ঠিক করুন',
+    'field_days': 'কত দিন',
+    'err_days': '১ বা তার বেশি দিন লিখুন',
+    'meds_to_add': 'যে ওষুধ যোগ হবে',
+    'meds_to_add_note': 'সময় ধরা হবে সকাল ৮টা, দুপুর ২টা, রাত ১০টা। পরে প্রতিটা ওষুধ খুলে বদলাতে পারবেন।',
     'db_error': 'আপনার তথ্য খোলা যায়নি। App পুরো বন্ধ করে আবার খুলুন।',
   };
 
@@ -534,6 +557,29 @@ class AppStrings {
     'photo_word': 'Photo',
     'pdf_word': 'PDF',
     'choose_source': 'Where from?',
+
+    // E-c: OCR
+    'ocr_title': 'Check what was read',
+    'ocr_reading': 'Reading the text… on this phone; nothing is sent anywhere.',
+    'ocr_warning': 'These are the machine’s guesses, not facts. Compare each with the photo. Only medicines you mark "Looks right" are added.',
+    'ocr_found_title': 'Possible medicines found',
+    'ocr_none': 'No medicine names were found. Handwritten or Bangla prescriptions cannot be read by the machine. Continue and type them yourself.',
+    'ocr_failed': "The text couldn't be read. Continue and type the details yourself.",
+    'ocr_view_original': 'See original',
+    'ocr_check': 'Check this',
+    'ocr_doubtful': 'Possibly misread',
+    'ocr_confirmed': 'Confirmed ✓',
+    'ocr_looks_right': 'Looks right',
+    'ocr_undo': 'Undo',
+    'ocr_missing': '?',
+    'ocr_incomplete': 'Some details missing; fix them',
+    'ocr_continue': 'Continue',
+    'ocr_date_found': 'Prescription date found',
+    'edit_suggestion': 'Fix medicine details',
+    'field_days': 'How many days',
+    'err_days': 'Enter 1 or more days',
+    'meds_to_add': 'Medicines to add',
+    'meds_to_add_note': 'Times are set to 8 AM, 2 PM and 10 PM. You can open each medicine later to change them.',
     'db_error': 'Could not open your data. Please close the app fully and open it again.',
   };
 
@@ -957,4 +1003,36 @@ class AppStrings {
 
   /// "পাতা ২ / ৩" / "Page 2 of 3"
   String pageOf(int page, int total) => language == 'bn' ? 'পাতা ${number(page)} / ${number(total)}' : 'Page $page of $total';
+
+  /// ================= E-c =================
+  String get ocrTitle => text('ocr_title');
+  String get ocrReading => text('ocr_reading');
+  String get ocrWarning => text('ocr_warning');
+  String get ocrFoundTitle => text('ocr_found_title');
+  String get ocrNone => text('ocr_none');
+  String get ocrFailed => text('ocr_failed');
+  String get ocrViewOriginal => text('ocr_view_original');
+  String get ocrCheck => text('ocr_check');
+  String get ocrDoubtful => text('ocr_doubtful');
+  String get ocrConfirmed => text('ocr_confirmed');
+  String get ocrLooksRight => text('ocr_looks_right');
+  String get ocrUndo => text('ocr_undo');
+  String get ocrMissing => text('ocr_missing');
+  String get ocrIncomplete => text('ocr_incomplete');
+  String get ocrContinue => text('ocr_continue');
+  String get ocrDateFound => text('ocr_date_found');
+  String get editSuggestion => text('edit_suggestion');
+  String get fieldDays => text('field_days');
+  String get errDays => text('err_days');
+  String get medsToAdd => text('meds_to_add');
+  String get medsToAddNote => text('meds_to_add_note');
+
+  /// "পাওয়া সম্ভাব্য ওষুধ (৩)"
+  String ocrFoundCount(int n) => '$ocrFoundTitle (${number(n)})';
+
+  /// "এগিয়ে যান (২টি নিশ্চিত)" / "Continue (2 confirmed)"
+  String ocrContinueCount(int n) => language == 'bn' ? 'এগিয়ে যান (${number(n)}টি নিশ্চিত)' : 'Continue ($n confirmed)';
+
+  /// "যে ওষুধ যোগ হবে (২)"
+  String medsToAddCount(int n) => '$medsToAdd (${number(n)})';
 }

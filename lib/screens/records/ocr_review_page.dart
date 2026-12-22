@@ -1,0 +1,499 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/models/medicine.dart';
+import 'package:prewev/screens/records/attachment_viewer_page.dart';
+import 'package:prewev/screens/records/prescription_form_page.dart';
+import 'package:prewev/theme/app_colors.dart';
+import 'package:prewev/utilities/attachment_picker.dart';
+import 'package:prewev/utilities/date_format_helper.dart';
+import 'package:prewev/utilities/ocr_reader.dart';
+import 'package:prewev/utilities/prescription_parser.dart';
+import 'package:prewev/widgets/attachment_thumb.dart';
+import 'package:prewev/widgets/bin_icon.dart';
+import 'package:prewev/widgets/form_bits.dart';
+
+/// "পড়া লেখা যাচাই" (approved design E3, ধাপ E-c).
+///
+/// Reads the photo or PDF on the phone, then shows each possible medicine
+/// with "যাচাই করুন". Only medicines the user marks "ঠিক আছে" go forward;
+/// nothing is saved on this page (spec 8.1).
+///
+/// Open with: Navigator.pushNamed(context, OcrReviewPage.id, arguments: pendingAttachment)
+class OcrReviewPage extends StatefulWidget {
+  static const String id = 'ocr_review_page';
+
+  const OcrReviewPage({super.key});
+
+  @override
+  State<OcrReviewPage> createState() => _OcrReviewPageState();
+}
+
+class _OcrReviewPageState extends State<OcrReviewPage> {
+  late PendingAttachment _attachment;
+  bool _started = false;
+  bool _reading = true;
+  bool _failed = false;
+  List<MedicineSuggestion> _suggestions = [];
+  final Set<MedicineSuggestion> _confirmed = {};
+  DateTime? _date;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _attachment = ModalRoute.of(context)!.settings.arguments as PendingAttachment;
+    _read();
+  }
+
+  Future<void> _read() async {
+    try {
+      final text = await OcrReader.read(_attachment);
+      final parsed = PrescriptionParser.parse(text);
+      _suggestions = parsed.medicines;
+      _date = parsed.date;
+    } catch (_) {
+      _failed = true;
+    }
+    if (mounted) setState(() => _reading = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final colors = AppColors.of(context);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(s.ocrTitle)),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              key: const Key('ocr_list'),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              children: [
+                _originalCard(s, colors),
+                const SizedBox(height: 12),
+                if (_reading) _readingBox(s, colors) else ..._results(s, colors),
+              ],
+            ),
+          ),
+          _continueBar(s, colors),
+        ],
+      ),
+    );
+  }
+
+  /// ================= ORIGINAL =================
+  Widget _originalCard(AppStrings s, AppColors colors) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: colors.border)),
+      child: Row(
+        children: [
+          AttachmentThumb(kind: _attachment.kind, bytes: _attachment.bytes, pageCount: _attachment.pageCount, width: 64, height: 82),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                onPressed: () => Navigator.of(context).pushNamed(AttachmentViewerPage.id, arguments: _attachment),
+                icon: const Icon(Icons.zoom_in_rounded, size: 18),
+                label: Text(s.ocrViewOriginal),
+                style: FilledButton.styleFrom(
+                  backgroundColor: colors.container,
+                  foregroundColor: colors.onContainer,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _readingBox(AppStrings s, AppColors colors) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 32),
+      child: Column(
+        children: [
+          const CircularProgressIndicator(),
+          const SizedBox(height: 16),
+          Text(s.ocrReading, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: colors.text2)),
+        ],
+      ),
+    );
+  }
+
+  /// ================= RESULTS =================
+  List<Widget> _results(AppStrings s, AppColors colors) {
+    if (_failed || _suggestions.isEmpty) {
+      return [_note(colors, _failed ? s.ocrFailed : s.ocrNone, warning: false)];
+    }
+    final date = _date;
+    return [
+      _note(colors, s.ocrWarning, warning: true),
+      if (date != null) ...[
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Icon(Icons.event_available_rounded, size: 18, color: colors.primary),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                '${s.ocrDateFound}: ${DateFormatHelper.formatDate(date, s.language)}',
+                style: TextStyle(fontSize: 13, color: colors.text2),
+              ),
+            ),
+          ],
+        ),
+      ],
+      const SizedBox(height: 14),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
+        child: Text(s.ocrFoundCount(_suggestions.length), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.text1)),
+      ),
+      for (final suggestion in _suggestions) _suggestionRow(s, colors, suggestion),
+    ];
+  }
+
+  /// Yellow warning, or a plain grey note when nothing was found.
+  Widget _note(AppColors colors, String text, {required bool warning}) {
+    final fg = warning ? colors.onAmberContainer : colors.text2;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(color: warning ? colors.amberContainer : colors.surface2, borderRadius: BorderRadius.circular(14)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(warning ? Icons.warning_amber_rounded : Icons.info_outline_rounded, size: 20, color: fg),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 13, height: 1.55, color: fg))),
+        ],
+      ),
+    );
+  }
+
+  /// One possible medicine: status label, name, details, and
+  /// ✏️ fix · 🗑 remove · "ঠিক আছে".
+  Widget _suggestionRow(AppStrings s, AppColors colors, MedicineSuggestion m) {
+    final confirmed = _confirmed.contains(m);
+    final doubtful = m.confidence == SuggestionConfidence.doubtful;
+    final (label, bg, fg, border) = confirmed
+        ? (s.ocrConfirmed, colors.successContainer, colors.onSuccessContainer, colors.border)
+        : doubtful
+            ? (s.ocrDoubtful, colors.dangerContainer, colors.onDangerContainer, colors.danger)
+            : (s.ocrCheck, colors.amberContainer, colors.onAmberContainer, colors.amber);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border, width: confirmed ? 1 : 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+                      child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg)),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(m.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: colors.text1)),
+                    Text(_details(s, m), style: TextStyle(fontSize: 13, color: colors.text2)),
+                    if (!m.isComplete)
+                      Text(s.ocrIncomplete, style: TextStyle(fontSize: 12, color: colors.onAmberContainer)),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: s.edit,
+                icon: Icon(Icons.edit_outlined, color: colors.text2),
+                onPressed: () => _edit(m),
+              ),
+              IconButton(
+                tooltip: s.delete,
+                icon: BinIcon(size: 20, color: colors.danger),
+                onPressed: () => setState(() {
+                  _suggestions.remove(m);
+                  _confirmed.remove(m);
+                }),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: confirmed
+                  ? TextButton(onPressed: () => setState(() => _confirmed.remove(m)), child: Text(s.ocrUndo))
+                  : FilledButton.icon(
+                      onPressed: m.isComplete ? () => setState(() => _confirmed.add(m)) : null,
+                      icon: const Icon(Icons.check_rounded, size: 18),
+                      label: Text(s.ocrLooksRight),
+                      style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// "১+০+১ · খাবারের পরে · ৭ দিন", with "?" where something was not found.
+  String _details(AppStrings s, MedicineSuggestion m) {
+    final pattern = m.pattern;
+    final food = switch (m.food) {
+      FoodTiming.before => s.foodBefore,
+      FoodTiming.after => s.foodAfter,
+      FoodTiming.any => s.foodAny,
+      null => s.ocrMissing,
+    };
+    final days = m.days;
+    return [
+      pattern == null ? s.ocrMissing : s.number(PrescriptionParser.patternText(pattern)),
+      food,
+      m.ongoing ? s.durOngoing : (days == null ? '${s.ocrMissing} ${s.fieldDays}' : s.daysCount(days)),
+    ].join(' · ');
+  }
+
+  Future<void> _edit(MedicineSuggestion m) async {
+    final changed = await showDialog<bool>(context: context, builder: (_) => _EditSuggestionDialog(suggestion: m));
+    if (changed == true && mounted) {
+      setState(() {
+        // A corrected name is the user's own reading now.
+        m.confidence = SuggestionConfidence.check;
+      });
+    }
+  }
+
+  /// ================= CONTINUE =================
+  /// Goes on to the prescription details with only the confirmed medicines.
+  Widget _continueBar(AppStrings s, AppColors colors) {
+    final confirmed = _suggestions.where(_confirmed.contains).toList();
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: colors.border))),
+        child: SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: FilledButton.icon(
+            onPressed: _reading
+                ? null
+                : () => Navigator.of(context).pushReplacementNamed(
+                      PrescriptionFormPage.id,
+                      arguments: PrescriptionFormArgs(attachment: _attachment, medicines: confirmed, date: _date),
+                    ),
+            icon: const Icon(Icons.arrow_forward_rounded),
+            label: Text(confirmed.isEmpty ? s.ocrContinue : s.ocrContinueCount(confirmed.length)),
+            style: FilledButton.styleFrom(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fix one suggestion: name, ১+০+১, before/after food, number of days.
+/// Owns its text controllers (they live as long as the dialog).
+class _EditSuggestionDialog extends StatefulWidget {
+  final MedicineSuggestion suggestion;
+
+  const _EditSuggestionDialog({required this.suggestion});
+
+  @override
+  State<_EditSuggestionDialog> createState() => _EditSuggestionDialogState();
+}
+
+class _EditSuggestionDialogState extends State<_EditSuggestionDialog> {
+  late final _name = TextEditingController(text: widget.suggestion.name);
+
+  /// সকাল · দুপুর · রাত amounts. 0 = not taken at that time. Tapping a chip
+  /// turns it on (1) or off (0). An amount the prescription gave (e.g. ½)
+  /// is kept when the chip stays on.
+  late final List<double> _amounts = List<double>.of(widget.suggestion.pattern ?? const [0, 0, 0]);
+  late final List<double> _readAmounts = List<double>.of(_amounts);
+  late final _days = TextEditingController(text: widget.suggestion.days?.toString() ?? '');
+  late FoodTiming _food = widget.suggestion.food ?? FoodTiming.any;
+
+  /// দিন সংখ্যা, or নিয়মিত চলবে (no end date).
+  late bool _ongoing = widget.suggestion.ongoing;
+  String? _nameError;
+  String? _patternError;
+  String? _daysError;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _days.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final s = AppStrings.of(context);
+    final pattern = List<double>.of(_amounts);
+    final days = int.tryParse(_days.text.trim());
+    setState(() {
+      _nameError = _name.text.trim().isEmpty ? s.errMedName : null;
+      _patternError = !pattern.any((n) => n > 0) ? s.errSlot : null;
+      _daysError = !_ongoing && (days == null || days < 1 || days > 365) ? s.errDays : null;
+    });
+    if (_nameError != null || _patternError != null || _daysError != null) return;
+    final m = widget.suggestion;
+    m.name = _name.text.trim();
+    m.pattern = pattern;
+    m.ongoing = _ongoing;
+    m.days = _ongoing ? null : days;
+    m.food = _food;
+    Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final colors = AppColors.of(context);
+    return AlertDialog(
+      title: Text(s.editSuggestion),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FieldLabel(s.fieldMedName, required: true),
+            TextField(
+              key: const Key('suggestion_name'),
+              controller: _name,
+              decoration: appInputDecoration(colors, s.hintMedName, const Icon(Icons.medication_outlined), error: _nameError),
+            ),
+            const SizedBox(height: 12),
+            FieldLabel(s.fieldWhen, required: true),
+            Row(
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0) const SizedBox(width: 6),
+                  Expanded(
+                    child: _SlotToggle(
+                      key: Key('suggestion_slot_$i'),
+                      label: [s.slotMorning, s.slotNoon, s.slotNight][i],
+                      selected: _amounts[i] > 0,
+                      onTap: () => setState(() {
+                        _patternError = null;
+                        _amounts[i] = _amounts[i] > 0 ? 0 : (_readAmounts[i] > 0 ? _readAmounts[i] : 1);
+                      }),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            if (_patternError != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6, left: 4),
+                child: Text(_patternError!, style: TextStyle(color: colors.danger, fontSize: 12.5)),
+              ),
+            const SizedBox(height: 12),
+            FieldLabel(s.fieldFood),
+            ChoiceRow<FoodTiming>(
+              values: const [FoodTiming.before, FoodTiming.after, FoodTiming.any],
+              labels: [s.foodBeforeShort, s.foodAfterShort, s.foodAny],
+              selected: _food,
+              onChanged: (value) => setState(() => _food = value),
+              height: 40,
+            ),
+            const SizedBox(height: 12),
+            FieldLabel(s.fieldDuration, required: true),
+            ChoiceRow<bool>(
+              values: const [false, true],
+              labels: [s.durDays, s.durOngoing],
+              selected: _ongoing,
+              onChanged: (value) => setState(() => _ongoing = value),
+              height: 40,
+            ),
+            if (!_ongoing) ...[
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('suggestion_days'),
+                controller: _days,
+                keyboardType: TextInputType.number,
+                decoration: appInputDecoration(colors, '7', const Icon(Icons.date_range_outlined), error: _daysError),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(s.cancel)),
+        FilledButton(onPressed: _save, child: Text(s.ok)),
+      ],
+    );
+  }
+}
+
+/// One time-of-day chip in the edit dialog. Several can be on at once.
+class _SlotToggle extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _SlotToggle({super.key, required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? colors.soft : colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: selected ? colors.primary : colors.border, width: selected ? 1.5 : 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 44,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (selected) ...[
+                  Icon(Icons.check_rounded, size: 16, color: colors.primary),
+                  const SizedBox(width: 3),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                      color: selected ? colors.primary : colors.text2,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

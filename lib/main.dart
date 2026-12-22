@@ -10,6 +10,7 @@ import 'package:prewev/screens/first_run/first_run_page.dart';
 import 'package:prewev/screens/main_navigation/main_navigation_page.dart';
 import 'package:prewev/screens/records/attachment_viewer_page.dart';
 import 'package:prewev/screens/records/medicine_form_page.dart';
+import 'package:prewev/screens/records/ocr_review_page.dart';
 import 'package:prewev/screens/records/prescription_detail_page.dart';
 import 'package:prewev/screens/records/prescription_form_page.dart';
 import 'package:prewev/state/family_store.dart';
@@ -107,6 +108,7 @@ class PrewevApp extends StatelessWidget {
                   PrescriptionDetailPage.id: (context) => const PrescriptionDetailPage(),
                   PrescriptionFormPage.id: (context) => const PrescriptionFormPage(),
                   AttachmentViewerPage.id: (context) => const AttachmentViewerPage(),
+                  OcrReviewPage.id: (context) => const OcrReviewPage(),
                 },
               ),
             ),
