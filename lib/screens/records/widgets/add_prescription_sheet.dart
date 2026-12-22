@@ -3,25 +3,61 @@ import 'package:material_ui/material_ui.dart';
 import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/screens/records/prescription_form_page.dart';
 import 'package:prewev/theme/app_colors.dart';
+import 'package:prewev/utilities/attachment_picker.dart';
 
-/// "নতুন প্রেসক্রিপশন" (approved design E2): three equal ways.
-/// ছবি তুলুন and Gallery work from step E-b; until then they say "শীঘ্রই"
-/// and cannot be tapped. হাতে লিখুন opens the details form (E4).
+/// What the user chose in the sheet: a file source, or writing by hand.
+enum _Choice { camera, gallery, pdf, manual }
+
+/// "নতুন প্রেসক্রিপশন" (approved design E2, with PDF added in ধাপ E-b):
+/// ছবি তুলুন · Gallery থেকে · PDF ফাইল থেকে · হাতে লিখুন.
+/// A chosen photo or PDF is kept as it is and shown at the top of the
+/// details form (E4); OCR joins in step E-c.
 Future<void> showAddPrescriptionSheet(BuildContext context) async {
-  final manual = await showModalBottomSheet<bool>(
+  final choice = await showModalBottomSheet<_Choice>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     builder: (_) => const _AddPrescriptionSheet(),
   );
-  if (manual == true && context.mounted) {
+  if (choice == null || !context.mounted) return;
+  if (choice == _Choice.manual) {
     await Navigator.of(context).pushNamed(PrescriptionFormPage.id);
+    return;
   }
+  final source = switch (choice) {
+    _Choice.camera => AttachmentSource.camera,
+    _Choice.gallery => AttachmentSource.gallery,
+    _ => AttachmentSource.pdf,
+  };
+  final pending = await pickAttachment(context, source);
+  if (pending == null || !context.mounted) return;
+  await Navigator.of(context).pushNamed(PrescriptionFormPage.id, arguments: pending);
+}
+
+/// "কোথা থেকে নেবেন?": ছবি তুলুন · Gallery · PDF, for adding a file to a
+/// prescription that already exists. Returns null if closed.
+Future<AttachmentSource?> showAttachmentSourceSheet(BuildContext context) async {
+  final choice = await showModalBottomSheet<_Choice>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (_) => const _AddPrescriptionSheet(filesOnly: true),
+  );
+  return switch (choice) {
+    _Choice.camera => AttachmentSource.camera,
+    _Choice.gallery => AttachmentSource.gallery,
+    _Choice.pdf => AttachmentSource.pdf,
+    _ => null,
+  };
 }
 
 class _AddPrescriptionSheet extends StatelessWidget {
-  const _AddPrescriptionSheet();
+  /// true: only the three file sources (adding a file later).
+  final bool filesOnly;
+
+  const _AddPrescriptionSheet({this.filesOnly = false});
 
   @override
   Widget build(BuildContext context) {
@@ -41,25 +77,25 @@ class _AddPrescriptionSheet extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(s.newPrescription, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: colors.text1)),
-                  const SizedBox(height: 2),
-                  Text(s.addRxSheetSub, style: TextStyle(fontSize: 13, color: colors.text2)),
+                  Text(filesOnly ? s.chooseSource : s.newPrescription, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: colors.text1)),
+                  if (!filesOnly) ...[
+                    const SizedBox(height: 2),
+                    Text(s.addRxSheetSub, style: TextStyle(fontSize: 13, color: colors.text2)),
+                  ],
                 ],
               ),
             ),
             const SizedBox(height: 12),
-            _option(context, Icons.photo_camera_outlined, s.optCamera, s.optCameraSub, soon: true),
+            _option(context, Icons.photo_camera_outlined, s.optCamera, s.optCameraSub, onTap: () => Navigator.of(context).pop(_Choice.camera)),
             const SizedBox(height: 10),
-            _option(context, Icons.image_outlined, s.optGallery, s.optGallerySub, soon: true),
+            _option(context, Icons.image_outlined, s.optGallery, s.optGallerySub, onTap: () => Navigator.of(context).pop(_Choice.gallery)),
             const SizedBox(height: 10),
-            _option(
-              context,
-              Icons.edit_outlined,
-              s.optManual,
-              s.optManualSub,
-              onTap: () => Navigator.of(context).pop(true),
-            ),
+            _option(context, Icons.picture_as_pdf_outlined, s.optPdf, s.optPdfSub, onTap: () => Navigator.of(context).pop(_Choice.pdf)),
             const SizedBox(height: 10),
+            if (!filesOnly) ...[
+              _option(context, Icons.edit_outlined, s.optManual, s.optManualSub, onTap: () => Navigator.of(context).pop(_Choice.manual)),
+              const SizedBox(height: 10),
+            ],
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(s.rxSheetNote, style: TextStyle(fontSize: 12, height: 1.55, color: colors.text2)),

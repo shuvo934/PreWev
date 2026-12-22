@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:sqflite_sqlcipher/sqflite.dart';
 
 import 'package:prewev/models/medicine.dart';
@@ -16,6 +18,10 @@ class PrescriptionRepository {
   static const String _prescriptions = 'prescriptions';
   static const String _medicines = 'medicines';
   static const String _tests = 'prescription_tests';
+  static const String _files = 'prescription_files';
+
+  /// The largest photo or PDF accepted: 15 MB.
+  static const int maxFileBytes = 15 * 1024 * 1024;
 
   /// The longest course accepted in days (10 years), to catch typing mistakes.
   static const int maxCourseDays = 3650;
@@ -258,6 +264,61 @@ class PrescriptionRepository {
   Future<List<PrescriptionTest>> testsOf(String prescriptionId) async {
     final rows = await _db.query(_tests, where: 'prescription_id = ?', whereArgs: [prescriptionId], orderBy: 'created_at ASC');
     return rows.map(PrescriptionTest.fromMap).toList();
+  }
+
+  /// ================= PHOTOS AND PDFs (ধাপ E-b) =================
+
+  /// Saves the original file, unchanged. Throws ArgumentError if it is empty
+  /// or larger than [maxFileBytes].
+  Future<PrescriptionFile> addFile({
+    required String prescriptionId,
+    required PrescriptionFileKind kind,
+    required Uint8List bytes,
+    int pageCount = 1,
+  }) async {
+    if (bytes.isEmpty) throw ArgumentError('The file is empty.');
+    if (bytes.length > maxFileBytes) throw ArgumentError('The file is larger than 15 MB.');
+    if (pageCount < 1) throw ArgumentError('A file has at least one page.');
+    final file = PrescriptionFile(
+      id: IdGenerator.newId(),
+      prescriptionId: prescriptionId,
+      kind: kind,
+      sizeBytes: bytes.length,
+      pageCount: pageCount,
+      createdAt: DateTime.now().toUtc(),
+    );
+    await _db.insert(_files, {
+      'id': file.id,
+      'prescription_id': prescriptionId,
+      'kind': kind.name,
+      'bytes': bytes,
+      'size_bytes': file.sizeBytes,
+      'page_count': pageCount,
+      'created_at': file.createdAt.toIso8601String(),
+    });
+    return file;
+  }
+
+  /// The files of one prescription, without their bytes, oldest first.
+  Future<List<PrescriptionFile>> filesOf(String prescriptionId) async {
+    final rows = await _db.query(
+      _files,
+      columns: ['id', 'prescription_id', 'kind', 'size_bytes', 'page_count', 'created_at'],
+      where: 'prescription_id = ?',
+      whereArgs: [prescriptionId],
+      orderBy: 'created_at ASC',
+    );
+    return rows.map(PrescriptionFile.fromMap).toList();
+  }
+
+  /// The file itself, or null if it was deleted.
+  Future<Uint8List?> fileBytes(String fileId) async {
+    final rows = await _db.query(_files, columns: ['bytes'], where: 'id = ?', whereArgs: [fileId], limit: 1);
+    return rows.isEmpty ? null : rows.first['bytes'] as Uint8List;
+  }
+
+  Future<void> deleteFile(String fileId) async {
+    await _db.delete(_files, where: 'id = ?', whereArgs: [fileId]);
   }
 
   /// ================= CHECKS =================

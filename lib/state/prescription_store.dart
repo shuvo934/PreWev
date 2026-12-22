@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/models/medicine.dart';
@@ -54,6 +56,18 @@ class PrescriptionStore extends ChangeNotifier {
   /// Deletes a record with all its medicines and tests.
   Future<void> deletePrescription(String id) async {
     await repository.deletePrescription(id);
+    notifyListeners();
+  }
+
+  /// ================= PHOTOS AND PDFs =================
+
+  Future<void> addFile(String prescriptionId, PrescriptionFileKind kind, Uint8List bytes, {int pageCount = 1}) async {
+    await repository.addFile(prescriptionId: prescriptionId, kind: kind, bytes: bytes, pageCount: pageCount);
+    notifyListeners();
+  }
+
+  Future<void> deleteFile(String fileId) async {
+    await repository.deleteFile(fileId);
     notifyListeners();
   }
 

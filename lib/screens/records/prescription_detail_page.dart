@@ -1,15 +1,21 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/models/prescription.dart';
+import 'package:prewev/screens/records/attachment_viewer_page.dart';
 import 'package:prewev/screens/records/medicine_form_page.dart';
 import 'package:prewev/screens/records/prescription_form_page.dart';
+import 'package:prewev/screens/records/widgets/add_prescription_sheet.dart';
 import 'package:prewev/screens/records/widgets/record_bits.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/theme/app_colors.dart';
+import 'package:prewev/utilities/attachment_picker.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/widgets/app_toast.dart';
+import 'package:prewev/widgets/attachment_thumb.dart';
 import 'package:prewev/widgets/bin_icon.dart';
 import 'package:prewev/widgets/confirm_dialog.dart';
 import 'package:prewev/widgets/pill_icon.dart';
@@ -20,7 +26,7 @@ import 'package:prewev/widgets/pill_icon.dart';
 ///
 /// Shows each medicine with its OWN progress. "সম্পন্ন করুন" works only
 /// when every medicine has ended (D-009); it is never done automatically.
-/// Tests and results join this page in step E-d, the photo in E-b.
+/// Photos and PDFs are shown at the top (ধাপ E-b); test results come in E-d.
 class PrescriptionDetailPage extends StatelessWidget {
   static const String id = 'prescription_detail_page';
 
@@ -85,17 +91,25 @@ class _Details {
   final Prescription prescription;
   final List<Medicine> medicines;
   final List<PrescriptionTest> tests;
+  final List<PrescriptionFile> files;
+  final Map<String, Uint8List> fileBytes;
   final bool canComplete;
 
-  _Details(this.prescription, this.medicines, this.tests, this.canComplete);
+  _Details(this.prescription, this.medicines, this.tests, this.files, this.fileBytes, this.canComplete);
 
   static Future<_Details?> load(PrescriptionStore store, String id) async {
     final prescription = await store.repository.getPrescription(id);
     if (prescription == null) return null;
     final medicines = await store.repository.medicinesOf(id);
     final tests = await store.repository.testsOf(id);
+    final files = await store.repository.filesOf(id);
+    final fileBytes = <String, Uint8List>{};
+    for (final file in files) {
+      final bytes = await store.repository.fileBytes(file.id);
+      if (bytes != null) fileBytes[file.id] = bytes;
+    }
     final canComplete = await store.repository.canComplete(id);
-    return _Details(prescription, medicines, tests, canComplete);
+    return _Details(prescription, medicines, tests, files, fileBytes, canComplete);
   }
 }
 
@@ -117,6 +131,8 @@ class _DetailsBody extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
               _summaryCard(context, s, p),
+              const SizedBox(height: 16),
+              _filesSection(context, s, p),
               const SizedBox(height: 16),
               _medicinesTitle(context, s, p),
               const SizedBox(height: 8),
@@ -193,6 +209,65 @@ class _DetailsBody extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// ================= PHOTOS AND PDFs =================
+  /// Small pictures; tap to see one full screen. "+ যোগ করুন" adds another.
+  Widget _filesSection(BuildContext context, AppStrings s, Prescription p) {
+    final colors = AppColors.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                details.files.isEmpty ? s.filesSection : '${s.filesSection} (${s.number(details.files.length)})',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.text1),
+              ),
+            ),
+            TextButton.icon(
+              key: const Key('add_file'),
+              onPressed: () => _addFile(context, s, p.id),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: Text(s.addFile),
+            ),
+          ],
+        ),
+        if (details.files.isNotEmpty)
+          SizedBox(
+            height: 96,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: details.files.length,
+              separatorBuilder: (context, index) => const SizedBox(width: 10),
+              itemBuilder: (context, index) {
+                final file = details.files[index];
+                final bytes = details.fileBytes[file.id];
+                if (bytes == null) return const SizedBox.shrink();
+                return GestureDetector(
+                  onTap: () => Navigator.of(context).pushNamed(AttachmentViewerPage.id, arguments: file),
+                  child: AttachmentThumb(kind: file.kind, bytes: bytes, pageCount: file.pageCount),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _addFile(BuildContext context, AppStrings s, String prescriptionId) async {
+    final store = PrescriptionScope.of(context);
+    final source = await showAttachmentSourceSheet(context);
+    if (source == null || !context.mounted) return;
+    final pending = await pickAttachment(context, source);
+    if (pending == null || !context.mounted) return;
+    try {
+      await store.addFile(prescriptionId, pending.kind, pending.bytes, pageCount: pending.pageCount);
+      if (context.mounted) showAppToast(context, s.fileAdded);
+    } catch (_) {
+      if (context.mounted) showAppToast(context, s.errSave, error: true);
+    }
   }
 
   /// "ওষুধ (৩)" and, while active, "+ ওষুধ যোগ করুন".

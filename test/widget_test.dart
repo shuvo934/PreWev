@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,6 +9,8 @@ import 'package:prewev/models/family_member.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/models/prescription.dart';
 import 'package:prewev/screens/family/member_form_page.dart';
+import 'package:prewev/screens/records/prescription_form_page.dart';
+import 'package:prewev/utilities/attachment_picker.dart';
 import 'package:prewev/screens/family/widgets/member_form.dart';
 import 'package:prewev/screens/first_run/first_run_page.dart';
 import 'package:prewev/screens/more/more_page.dart';
@@ -17,6 +21,7 @@ import 'package:prewev/utilities/app_settings.dart';
 import 'package:prewev/utilities/avatar_color_picker.dart';
 import 'package:prewev/utilities/bangla_digits.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
+import 'package:prewev/widgets/attachment_thumb.dart';
 import 'package:prewev/widgets/member_avatar.dart';
 
 import 'helpers/test_store.dart';
@@ -801,7 +806,8 @@ void main() {
     await tester.tap(find.text('New prescription'));
     await tester.pumpAndSettle();
     expect(find.text('Take a photo'), findsOneWidget);
-    expect(find.text('Soon'), findsNWidgets(2)); // photo ways come in E-b
+    expect(find.text('From gallery'), findsOneWidget);
+    expect(find.text('From a PDF file'), findsOneWidget); // ধাপ E-b
     await tester.tap(find.text('Write by hand'));
     await tester.pumpAndSettle();
     expect(find.text('Prescription details'), findsOneWidget);
@@ -910,4 +916,37 @@ void main() {
     expect(find.text('Viral fever'), findsNothing);
     expect(find.text('Cold'), findsOneWidget); // the other record stays
   });
+
+  /// ================= E-b: PHOTOS AND PDFs =================
+  testWidgets('E-b: a chosen photo is saved with the new prescription and opens full screen', (tester) async {
+    await openApp(tester);
+    await openRecordsTab(tester);
+
+    // The camera cannot run in a test, so the form is opened the way the
+    // sheet opens it after a photo was taken.
+    final photo = PendingAttachment(kind: PrescriptionFileKind.image, bytes: Uint8List.fromList(tinyPng));
+    tester.state<NavigatorState>(find.byType(Navigator).first).pushNamed(PrescriptionFormPage.id, arguments: photo);
+    await tester.pumpAndSettle();
+    expect(find.text('Photo attached'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('rx_problem')), 'Fever');
+    await tester.tap(find.text('Save and add medicines'));
+    await pumpUntilFound(tester, find.text('Saved. Now add the medicines.'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Photos and files (1)'), findsOneWidget);
+    await tester.tap(find.byType(AttachmentThumb));
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget); // pinch to zoom
+    expect(find.text('Photo'), findsOneWidget);
+  });
 }
+
+/// A real 1 × 1 pixel PNG, used as a "photo" in tests.
+const List<int> tinyPng = [
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+  0x89, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+  0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
+  0x42, 0x60, 0x82,
+];

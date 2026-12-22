@@ -8,6 +8,7 @@ import 'package:prewev/screens/database_error_page.dart';
 import 'package:prewev/screens/family/member_form_page.dart';
 import 'package:prewev/screens/first_run/first_run_page.dart';
 import 'package:prewev/screens/main_navigation/main_navigation_page.dart';
+import 'package:prewev/screens/records/attachment_viewer_page.dart';
 import 'package:prewev/screens/records/medicine_form_page.dart';
 import 'package:prewev/screens/records/prescription_detail_page.dart';
 import 'package:prewev/screens/records/prescription_form_page.dart';
@@ -105,6 +106,7 @@ class PrewevApp extends StatelessWidget {
                   MedicineFormPage.id: (context) => const MedicineFormPage(),
                   PrescriptionDetailPage.id: (context) => const PrescriptionDetailPage(),
                   PrescriptionFormPage.id: (context) => const PrescriptionFormPage(),
+                  AttachmentViewerPage.id: (context) => const AttachmentViewerPage(),
                 },
               ),
             ),

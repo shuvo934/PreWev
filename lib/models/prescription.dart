@@ -175,3 +175,40 @@ class PrescriptionTest {
     );
   }
 }
+
+/// A photo or PDF of a prescription (ধাপ E-b). The file itself is read
+/// separately (PrescriptionRepository.fileBytes), so lists stay light.
+enum PrescriptionFileKind { image, pdf }
+
+class PrescriptionFile {
+  final String id;
+  final String prescriptionId;
+  final PrescriptionFileKind kind;
+  final int sizeBytes;
+
+  /// Number of pages (1 for a photo).
+  final int pageCount;
+  final DateTime createdAt;
+
+  const PrescriptionFile({
+    required this.id,
+    required this.prescriptionId,
+    required this.kind,
+    required this.sizeBytes,
+    required this.pageCount,
+    required this.createdAt,
+  });
+
+  bool get isPdf => kind == PrescriptionFileKind.pdf;
+
+  factory PrescriptionFile.fromMap(Map<String, Object?> map) {
+    return PrescriptionFile(
+      id: map['id'] as String,
+      prescriptionId: map['prescription_id'] as String,
+      kind: PrescriptionFileKind.values.byName(map['kind'] as String),
+      sizeBytes: map['size_bytes'] as int,
+      pageCount: map['page_count'] as int,
+      createdAt: DateTime.parse(map['created_at'] as String),
+    );
+  }
+}

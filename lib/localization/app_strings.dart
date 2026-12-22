@@ -260,6 +260,24 @@ class AppStrings {
     'ended_section': 'শেষ হয়েছে',
     'no_meds_member': 'এখনো কোনো ওষুধ যোগ করা হয়নি।',
     'reminder_switch_hint': 'ডানের switch: মনে করানো',
+
+    // E-b: photos and PDFs
+    'opt_pdf': 'PDF ফাইল থেকে',
+    'opt_pdf_sub': 'Digital প্রেসক্রিপশন, যেমন WhatsApp বা email-এ পাওয়া PDF',
+    'files_section': 'ছবি ও ফাইল',
+    'add_file': 'যোগ করুন',
+    'attached_photo': 'ছবি সংযুক্ত',
+    'attached_pdf': 'PDF সংযুক্ত',
+    'err_file_big': 'ফাইলটি ১৫ MB-এর বেশি বড়। ছোট ফাইল বেছে নিন।',
+    'err_pdf_open': 'এই PDF খোলা যায়নি। ফাইলটি ঠিক আছে কি না দেখুন।',
+    'err_pick': 'ফাইল নেওয়া যায়নি। আবার চেষ্টা করুন।',
+    'file_added': 'ফাইল যোগ হয়েছে',
+    'delete_file_title': 'এই ছবি বা ফাইল মুছে ফেলবেন?',
+    'delete_file_body': 'শুধু এই ফাইলটি মুছবে। প্রেসক্রিপশনের বাকি তথ্য থাকবে।',
+    'file_deleted': 'ফাইল মুছে ফেলা হয়েছে',
+    'photo_word': 'ছবি',
+    'pdf_word': 'PDF',
+    'choose_source': 'কোথা থেকে নেবেন?',
     'db_error': 'আপনার তথ্য খোলা যায়নি। App পুরো বন্ধ করে আবার খুলুন।',
   };
 
@@ -498,6 +516,24 @@ class AppStrings {
     'ended_section': 'Ended',
     'no_meds_member': 'No medicines added yet.',
     'reminder_switch_hint': 'Switch on the right: reminders',
+
+    // E-b: photos and PDFs
+    'opt_pdf': 'From a PDF file',
+    'opt_pdf_sub': 'A digital prescription, e.g. a PDF from WhatsApp or email',
+    'files_section': 'Photos and files',
+    'add_file': 'Add',
+    'attached_photo': 'Photo attached',
+    'attached_pdf': 'PDF attached',
+    'err_file_big': 'The file is larger than 15 MB. Choose a smaller one.',
+    'err_pdf_open': 'This PDF could not be opened. Check that the file is fine.',
+    'err_pick': "Couldn't get the file. Please try again.",
+    'file_added': 'File added',
+    'delete_file_title': 'Delete this photo or file?',
+    'delete_file_body': 'Only this file is deleted. The rest of the prescription stays.',
+    'file_deleted': 'File deleted',
+    'photo_word': 'Photo',
+    'pdf_word': 'PDF',
+    'choose_source': 'Where from?',
     'db_error': 'Could not open your data. Please close the app fully and open it again.',
   };
 
@@ -892,4 +928,33 @@ class AppStrings {
 
   /// "শেষ হয়েছে (১)" / "Ended (1)"
   String endedCount(int n) => language == 'bn' ? 'শেষ হয়েছে (${number(n)})' : 'Ended ($n)';
+
+  /// ================= E-b =================
+  String get optPdf => text('opt_pdf');
+  String get optPdfSub => text('opt_pdf_sub');
+  String get filesSection => text('files_section');
+  String get addFile => text('add_file');
+  String get attachedPhoto => text('attached_photo');
+  String get attachedPdf => text('attached_pdf');
+  String get errFileBig => text('err_file_big');
+  String get errPdfOpen => text('err_pdf_open');
+  String get errPick => text('err_pick');
+  String get fileAdded => text('file_added');
+  String get deleteFileTitle => text('delete_file_title');
+  String get deleteFileBody => text('delete_file_body');
+  String get fileDeleted => text('file_deleted');
+  String get photoWord => text('photo_word');
+  String get pdfWord => text('pdf_word');
+  String get chooseSource => text('choose_source');
+
+  /// "PDF · ৩ পাতা" / "PDF · 3 pages"
+  String pdfPages(int n) {
+    if (language == 'bn') {
+      return 'PDF · ${number(n)} পাতা';
+    }
+    return n == 1 ? 'PDF · 1 page' : 'PDF · $n pages';
+  }
+
+  /// "পাতা ২ / ৩" / "Page 2 of 3"
+  String pageOf(int page, int total) => language == 'bn' ? 'পাতা ${number(page)} / ${number(total)}' : 'Page $page of $total';
 }

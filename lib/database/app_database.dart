@@ -17,7 +17,7 @@ class AppDatabase {
   static const String fileName = 'prewev.db';
 
   /// Current database version = the highest number in [migrations].
-  static const int version = 4;
+  static const int version = 5;
 
   /// SQL steps for each version. Step N runs once, when a phone moves
   /// from version N-1 to N.
@@ -139,6 +139,24 @@ class AppDatabase {
       )
       ''',
       'CREATE INDEX idx_tests_prescription ON prescription_tests (prescription_id)',
+    ],
+
+    /// ================= VERSION 5: prescription photos and PDFs (ধাপ E-b) =================
+    /// The original file, unchanged, inside the encrypted database (like
+    /// member photos). kind: 'image' or 'pdf'. Deleted with its prescription.
+    5: [
+      '''
+      CREATE TABLE prescription_files (
+        id               TEXT PRIMARY KEY,
+        prescription_id  TEXT NOT NULL REFERENCES prescriptions (id) ON DELETE CASCADE,
+        kind             TEXT NOT NULL,
+        bytes            BLOB NOT NULL,
+        size_bytes       INTEGER NOT NULL,
+        page_count       INTEGER NOT NULL DEFAULT 1,
+        created_at       TEXT NOT NULL
+      )
+      ''',
+      'CREATE INDEX idx_files_prescription ON prescription_files (prescription_id)',
     ],
   };
 

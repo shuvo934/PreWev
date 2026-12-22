@@ -7,8 +7,10 @@ import 'package:prewev/screens/records/prescription_detail_page.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/theme/app_colors.dart';
+import 'package:prewev/utilities/attachment_picker.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/widgets/app_toast.dart';
+import 'package:prewev/widgets/attachment_thumb.dart';
 import 'package:prewev/widgets/form_bits.dart';
 
 /// Prescription details, written by hand (approved design E4).
@@ -44,6 +46,10 @@ class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
   /// The record being edited; null when writing a new prescription.
   Prescription? _editing;
 
+  /// A photo or PDF chosen in the "নতুন প্রেসক্রিপশন" sheet, saved together
+  /// with the new prescription (ধাপ E-b).
+  PendingAttachment? _attachment;
+
   DateTime _date = dateOnly(DateTime.now());
   final _doctor = TextEditingController();
   final _problem = TextEditingController();
@@ -61,8 +67,11 @@ class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    final id = ModalRoute.of(context)?.settings.arguments as String?;
-    _load(id);
+    // Arguments: a prescription id (edit), a PendingAttachment (new, with a
+    // photo or PDF), or nothing (new, written by hand).
+    final argument = ModalRoute.of(context)?.settings.arguments;
+    if (argument is PendingAttachment) _attachment = argument;
+    _load(argument is String ? argument : null);
   }
 
   Future<void> _load(String? id) async {
@@ -118,7 +127,9 @@ class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
   /// ================= FIELDS =================
 
   List<Widget> _prescriptionFields(AppStrings s, AppColors colors) {
+    final attachment = _attachment;
     return [
+      if (attachment != null) ...[_attachmentRow(s, colors, attachment), const SizedBox(height: 16)],
       FieldLabel(s.fieldRxDate, required: true),
       _dateBox(s, colors),
       const SizedBox(height: 16),
@@ -144,6 +155,41 @@ class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
       const SizedBox(height: 16),
       _textField(s, colors, label: s.fieldNotes, hint: s.hintNotes, icon: Icons.sticky_note_2_outlined, controller: _notes, keyName: 'rx_notes', lines: 2),
     ];
+  }
+
+  /// The chosen photo or PDF, shown small so the details can be copied from it.
+  Widget _attachmentRow(AppStrings s, AppColors colors, PendingAttachment a) {
+    final isPdf = a.kind == PrescriptionFileKind.pdf;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: colors.border)),
+      child: Row(
+        children: [
+          AttachmentThumb(kind: a.kind, bytes: a.bytes, pageCount: a.pageCount, width: 60, height: 76),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.check_circle_rounded, size: 18, color: colors.primary),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        isPdf ? s.attachedPdf : s.attachedPhoto,
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.text1),
+                      ),
+                    ),
+                  ],
+                ),
+                if (isPdf) Text(s.pdfPages(a.pageCount), style: TextStyle(fontSize: 13, color: colors.text2)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   /// A "শুধু ওষুধ" record: only the reason.
@@ -314,6 +360,10 @@ class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
         );
         for (final test in _tests) {
           await store.addTest(created.id, test.name);
+        }
+        final attachment = _attachment;
+        if (attachment != null) {
+          await store.addFile(created.id, attachment.kind, attachment.bytes, pageCount: attachment.pageCount);
         }
         if (!mounted) return;
         showAppToast(context, s.nowAddMeds);

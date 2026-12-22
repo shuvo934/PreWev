@@ -187,7 +187,7 @@
 - fix1: `app_strings.dart`-এ `medicineCount` দুবার লেখা হয়ে গিয়েছিল (B3-তে একটা আগে থেকেই ছিল)। নতুনটা মুছে দেওয়া হয়েছে (Owner হাতে করেছেন)।
 - fix2: ওষুধের icon এখন design-এর মতো কাত করা capsule (`widgets/pill_icon.dart`, হাতে আঁকা)। রেকর্ড tab-এর button আর card, বিস্তারিত পাতা আর ওষুধের form-এ ব্যবহার হয় (Owner-এর অনুরোধ)। `appInputDecoration` এখন যেকোনো widget-কে icon হিসেবে নেয়।
 
-## Step E-a3 — নতুন প্রেসক্রিপশন, ওষুধ ভাগ, সম্পাদনা, বন্ধ, মোছা ⏳ (2026-12-22, code দেওয়া হয়েছে)
+## Step E-a3 — নতুন প্রেসক্রিপশন, ওষুধ ভাগ, সম্পাদনা, বন্ধ, মোছা ✅ (2026-12-22)
 - নতুন package নেই, database বদলায়নি
 - যোগ: `screens/records/widgets/add_prescription_sheet.dart` (E2): তিন পথ। "ছবি তুলুন" আর "Gallery থেকে" এখন "শীঘ্রই" লেখা নিয়ে ধূসর থাকে, চালু হবে E-b-তে। "হাতে লিখুন" খোলে E4।
 - যোগ: `screens/records/prescription_form_page.dart` (E4): তারিখ (আজ বা আগের), ডাক্তার, রোগ বা সমস্যা (বাধ্যতামূলক), মতামত/diagnosis, দেওয়া পরীক্ষা (chip দিয়ে যোগ বা মোছা), পরামর্শ, নোট। সংরক্ষণের পরে বিস্তারিত পাতা খোলে, সেখানে ওষুধ যোগ হয় (design-এ ওষুধ এই form-এর ভেতরে দেখানো ছিল; প্রতিটা ওষুধ আলাদা form-এ যোগ করা সহজ আর ভুল কম হয়, তাই এভাবে)। একই form দিয়ে সম্পাদনাও হয়; "শুধু ওষুধ" রেকর্ডে শুধু কারণের ঘর থাকে।
@@ -197,7 +197,17 @@
 - পরিবর্তন: `medicine_form_page.dart`: সম্পাদনার সময় ওপরে মোছা icon (ভুল করে যোগ হলে), আর নিচে "আজ থেকে বন্ধ করুন" (ইতিহাস থেকে যায়; নিয়মিত ওষুধ এভাবেই শেষ হয়)।
 - পরিবর্তন: `records_page.dart` (নতুন প্রেসক্রিপশন button আর ওষুধ ভাগ চালু), `prescription_store.dart`, `main.dart`, `app_strings.dart`
 - Test: widget ৪টি নতুন (হাতে লেখা প্রেসক্রিপশন আর পরীক্ষা, ওষুধ ভাগ আর switch, ওষুধ বন্ধ করা, রেকর্ড সম্পাদনা ও মোছা)। মোট ৭৭টি।
-- যাচাই: Owner-এর Mac-এ run বাকি
+- যাচাই (Owner-এর Mac): fix3-এর পরে analyze পরিষ্কার, +77 passed। Emulator-এ তিন পথের পাতা, পরীক্ষাসহ সম্পাদনা আর ওষুধ ভাগ ঠিক আছে।
 - fix1: পরীক্ষার নাম লেখার dialog বন্ধ হওয়ার animation চলার সময়েই তার text controller মুছে (dispose) ফেলা হচ্ছিল। এতে "TextEditingController was used after being disposed" error আসত, আর পরের ৩টা test-ও ভেঙে যেত। এখন dialog নিজেই নিজের controller রাখে (`_TestNameDialog`), আর dialog পুরো বন্ধ হলে তবেই সেটা মোছে। Phone-এও একই ভুল debug-এ লাল পর্দা দেখাতে পারত।
 - fix2: ওষুধ ভাগে "চলছে (n)"-এর পাশের "ডানের switch: মনে করানো" লেখা ছোট screen-এ জায়গা পাচ্ছিল না (RenderFlex overflow, ৪৪ pixel)। এখন লেখাটা শিরোনামের নিচে আলাদা লাইনে থাকে। Test-এ ওষুধে চাপার আগে সেটা screen-এ এনে নেওয়া হয়।
 - fix3: ওষুধের form একটা scroll হওয়া তালিকা, যার নিচের অংশ screen-এর কাছে না আসা পর্যন্ত তৈরিই হয় না। তাই test "আজ থেকে বন্ধ করুন" button খুঁজে পাচ্ছিল না। এখন test আগে নিচে scroll করে (তালিকায় `medicine_form_list` key)। App-এর আচরণ বদলায়নি।
+
+## Step E-b — প্রেসক্রিপশনের ছবি আর PDF ⏳ (2026-12-22, code দেওয়া হয়েছে)
+- Package (Owner যোগ করেছেন, অনুমোদিত): `file_picker 13.6.3` (PDF বাছাই), `pdfx 2.11.1` (PDF-এর পাতা ছবি হিসেবে আঁকা)। `image_picker` আগে থেকেই আছে।
+- Database v4 → v5: `prescription_files` (আসল ফাইল, কোনো বদল ছাড়া, encrypted database-এ; ধরন image/pdf; পাতার সংখ্যা)। প্রেসক্রিপশন মুছলে ফাইলও মুছে যায়। সর্বোচ্চ ১৫ MB।
+- নতুন প্রেসক্রিপশনের পথ এখন চারটা (D-035): ছবি তুলুন · Gallery থেকে · PDF ফাইল থেকে · হাতে লিখুন। ছবি বা PDF দিলে প্রেসক্রিপশনের তথ্যের form-এর ওপরে ছোট ছবি আর "ছবি/PDF সংযুক্ত" দেখায়, সংরক্ষণের সময় ফাইলও সংরক্ষণ হয়।
+- যোগ: `utilities/attachment_picker.dart` (ক্যামেরা, Gallery, PDF; আসল ফাইল; বড় ফাইল আর ভাঙা PDF আটকানো), `utilities/pdf_tools.dart` (পাতার সংখ্যা, পাতা আঁকা; পরে OCR-ও এটা ব্যবহার করবে), `widgets/attachment_thumb.dart` (ছবি বা PDF-এর প্রথম পাতা, "PDF · ৩ পাতা"), `screens/records/attachment_viewer_page.dart` (পুরো screen, আঙুলে বড় করা, PDF-এর পাতা উল্টানো, মোছা)
+- পরিবর্তন: `add_prescription_sheet.dart`, `prescription_form_page.dart`, `prescription_detail_page.dart` ("ছবি ও ফাইল" অংশ, পরে আরও যোগ করা যায়), `prescription_store.dart`, `prescription_repository.dart`, `prescription.dart` (PrescriptionFile), `app_database.dart`, `main.dart`, `app_strings.dart`
+- OCR এই ধাপে নেই (E-c)।
+- Test: ৩টি নতুন (ফাইল byte-by-byte অপরিবর্তিত থাকা, খালি আর বড় ফাইল আটকানো ও প্রেসক্রিপশনের সাথে মুছে যাওয়া, ছবিসহ প্রেসক্রিপশন সংরক্ষণ আর পুরো screen-এ দেখা)। ক্যামেরা, file chooser আর PDF আঁকা test-এ চলে না, এগুলো phone-এ যাচাই করতে হবে। মোট ৮০টি।
+- যাচাই: Owner-এর Mac-এ run বাকি

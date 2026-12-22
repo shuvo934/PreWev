@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -284,5 +286,35 @@ void main() {
     expect(back.endDate, med.endDate);
     expect(back.food, FoodTiming.after);
     expect(Prescription.fromMap(rx.toMap()).kind, PrescriptionKind.prescription);
+  });
+
+  /// ================= E-b: PHOTOS AND PDFs =================
+  test('E-b: the original file is kept unchanged and listed without its bytes', () async {
+    final rx = await doctorRx(ahsan);
+    final original = Uint8List.fromList(List.generate(5000, (i) => i % 256));
+    final saved = await repo.addFile(prescriptionId: rx.id, kind: PrescriptionFileKind.pdf, bytes: original, pageCount: 3);
+
+    final list = await repo.filesOf(rx.id);
+    expect(list.single.isPdf, isTrue);
+    expect(list.single.pageCount, 3);
+    expect(list.single.sizeBytes, 5000);
+    expect(await repo.fileBytes(saved.id), original); // byte for byte the same
+
+    await repo.deleteFile(saved.id);
+    expect(await repo.filesOf(rx.id), isEmpty);
+  });
+
+  test('E-b: empty and too-large files are refused; files go with their prescription', () async {
+    final rx = await doctorRx(ahsan);
+    await expectLater(() => repo.addFile(prescriptionId: rx.id, kind: PrescriptionFileKind.image, bytes: Uint8List(0)), throwsArgumentError);
+    await expectLater(
+      () => repo.addFile(prescriptionId: rx.id, kind: PrescriptionFileKind.image, bytes: Uint8List(PrescriptionRepository.maxFileBytes + 1)),
+      throwsArgumentError,
+    );
+
+    await repo.addFile(prescriptionId: rx.id, kind: PrescriptionFileKind.image, bytes: Uint8List.fromList([1, 2, 3]));
+    await repo.deletePrescription(rx.id);
+    final left = await db.rawQuery('SELECT COUNT(*) AS n FROM prescription_files');
+    expect(left.first['n'], 0);
   });
 }
