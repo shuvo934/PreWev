@@ -206,6 +206,60 @@ class AppStrings {
     'no_rx_title': 'প্রেসক্রিপশন ছাড়া ওষুধ',
     'prescription_title': 'প্রেসক্রিপশন',
     'no_medicines': 'এখনো কোনো ওষুধ নেই।',
+
+    // E-a3: new prescription, medicines tab, edit and delete
+    'add_rx_sheet_sub': 'যেভাবে সুবিধা, সেভাবে যোগ করুন',
+    'opt_camera': 'ছবি তুলুন',
+    'opt_camera_sub': 'ছাপা প্রেসক্রিপশন থেকে ওষুধের নাম খুঁজে দেওয়ার চেষ্টা করবে',
+    'opt_gallery': 'Gallery থেকে',
+    'opt_gallery_sub': 'আগে তোলা ছবি বেছে নিন',
+    'opt_manual': 'হাতে লিখুন',
+    'opt_manual_sub': 'ছবি ছাড়া, নিজে সব তথ্য লিখুন',
+    'opt_soon': 'শীঘ্রই',
+    'rx_sheet_note': 'আসল ছবি সবসময় অপরিবর্তিত থাকে। যন্ত্রের পড়া লেখা আপনি যাচাই না করা পর্যন্ত কিছুই সংরক্ষণ হয় না।',
+    'rx_form_title': 'প্রেসক্রিপশনের তথ্য',
+    'rx_edit_title': 'তথ্য সম্পাদনা',
+    'field_rx_date': 'তারিখ',
+    'field_doctor': 'ডাক্তার',
+    'hint_doctor': 'ডাক্তারের নাম',
+    'field_problem': 'রোগ বা সমস্যা',
+    'hint_problem': 'যেমন জ্বর, ঠান্ডা',
+    'field_diagnosis': 'ডাক্তারের মতামত / diagnosis',
+    'hint_diagnosis': 'লিখুন',
+    'field_tests': 'দেওয়া পরীক্ষা',
+    'add_test': 'যোগ করুন',
+    'hint_test': 'যেমন CBC',
+    'test_dialog_title': 'পরীক্ষার নাম',
+    'field_advice': 'পরামর্শ',
+    'hint_advice': 'যেমন বিশ্রাম নিন, বেশি পানি খান',
+    'field_notes': 'নোট',
+    'hint_notes': 'নিজের জন্য কিছু লিখে রাখুন',
+    'err_problem': 'রোগ বা সমস্যা লিখুন',
+    'save_and_add_meds': 'সংরক্ষণ করে ওষুধ যোগ করুন',
+    'now_add_meds': 'সংরক্ষণ হয়েছে। এবার ওষুধ যোগ করুন।',
+    'edit': 'সম্পাদনা',
+    'delete': 'মুছুন',
+    'delete_rx_title': 'এই রেকর্ড মুছে ফেলবেন?',
+    'delete_rx_body': 'এর সব ওষুধ আর পরীক্ষাও মুছে যাবে। এটা আর ফেরত আনা যাবে না।',
+    'rx_deleted': 'রেকর্ড মুছে ফেলা হয়েছে',
+    'delete_med_title': 'এই ওষুধ মুছে ফেলবেন?',
+    'delete_med_body': 'ভুল করে যোগ হলে মুছুন। ওষুধ খাওয়া শেষ বা বন্ধ হলে "বন্ধ করুন" ব্যবহার করুন, তাহলে ইতিহাস থেকে যাবে।',
+    'med_deleted': 'ওষুধ মুছে ফেলা হয়েছে',
+    'stop_med': 'আজ থেকে বন্ধ করুন',
+    'stop_med_title': 'এই ওষুধ আজ থেকে বন্ধ করবেন?',
+    'stop_med_body': 'আজ থেকে এর আর কোনো dose দেখাবে না। আগের তথ্য থেকে যাবে।',
+    'med_stopped': 'ওষুধ বন্ধ করা হয়েছে',
+    'stop_confirm': 'বন্ধ করুন',
+    'tests_section': 'পরীক্ষা',
+    'no_result_yet': 'এখনো ফল যোগ হয়নি',
+    'result_soon': 'ফল যোগ করার ব্যবস্থা আসছে পরের ধাপে',
+    'diagnosis_label': 'মতামত',
+    'advice_label': 'পরামর্শ',
+    'notes_label': 'নোট',
+    'running_section': 'চলছে',
+    'ended_section': 'শেষ হয়েছে',
+    'no_meds_member': 'এখনো কোনো ওষুধ যোগ করা হয়নি।',
+    'reminder_switch_hint': 'ডানের switch: মনে করানো',
     'db_error': 'আপনার তথ্য খোলা যায়নি। App পুরো বন্ধ করে আবার খুলুন।',
   };
 
@@ -390,6 +444,60 @@ class AppStrings {
     'no_rx_title': 'Medicines without prescription',
     'prescription_title': 'Prescription',
     'no_medicines': 'No medicines yet.',
+
+    // E-a3: new prescription, medicines tab, edit and delete
+    'add_rx_sheet_sub': 'Add it the way that suits you',
+    'opt_camera': 'Take a photo',
+    'opt_camera_sub': 'Tries to find medicine names on a printed prescription',
+    'opt_gallery': 'From gallery',
+    'opt_gallery_sub': 'Choose a photo you took earlier',
+    'opt_manual': 'Write by hand',
+    'opt_manual_sub': 'No photo; type everything yourself',
+    'opt_soon': 'Soon',
+    'rx_sheet_note': 'The original photo is never changed. Nothing the machine reads is saved until you check it.',
+    'rx_form_title': 'Prescription details',
+    'rx_edit_title': 'Edit details',
+    'field_rx_date': 'Date',
+    'field_doctor': 'Doctor',
+    'hint_doctor': "Doctor's name",
+    'field_problem': 'Illness or problem',
+    'hint_problem': 'e.g. fever, cold',
+    'field_diagnosis': "Doctor's opinion / diagnosis",
+    'hint_diagnosis': 'Write here',
+    'field_tests': 'Tests asked for',
+    'add_test': 'Add',
+    'hint_test': 'e.g. CBC',
+    'test_dialog_title': 'Test name',
+    'field_advice': 'Advice',
+    'hint_advice': 'e.g. rest, drink more water',
+    'field_notes': 'Notes',
+    'hint_notes': 'Anything to remember',
+    'err_problem': 'Enter the illness or problem',
+    'save_and_add_meds': 'Save and add medicines',
+    'now_add_meds': 'Saved. Now add the medicines.',
+    'edit': 'Edit',
+    'delete': 'Delete',
+    'delete_rx_title': 'Delete this record?',
+    'delete_rx_body': 'All its medicines and tests will be deleted too. This cannot be undone.',
+    'rx_deleted': 'Record deleted',
+    'delete_med_title': 'Delete this medicine?',
+    'delete_med_body': 'Delete it if it was added by mistake. If the course is over or stopped, use "Stop" instead so the history stays.',
+    'med_deleted': 'Medicine deleted',
+    'stop_med': 'Stop from today',
+    'stop_med_title': 'Stop this medicine from today?',
+    'stop_med_body': 'No more doses will show from today. Earlier information stays.',
+    'med_stopped': 'Medicine stopped',
+    'stop_confirm': 'Stop',
+    'tests_section': 'Tests',
+    'no_result_yet': 'No result yet',
+    'result_soon': 'Adding results comes in the next step',
+    'diagnosis_label': 'Opinion',
+    'advice_label': 'Advice',
+    'notes_label': 'Notes',
+    'running_section': 'Running',
+    'ended_section': 'Ended',
+    'no_meds_member': 'No medicines added yet.',
+    'reminder_switch_hint': 'Switch on the right: reminders',
     'db_error': 'Could not open your data. Please close the app fully and open it again.',
   };
 
@@ -721,4 +829,67 @@ class AppStrings {
   String completeWait(int days) => language == 'bn'
       ? 'সব ওষুধের মেয়াদ শেষ হলে সম্পন্ন করা যাবে (আর ${number(days)} দিন)'
       : 'Can be marked complete when every medicine has ended ($days more ${days == 1 ? 'day' : 'days'})';
+
+  /// ================= E-a3 =================
+  String get addRxSheetSub => text('add_rx_sheet_sub');
+  String get optCamera => text('opt_camera');
+  String get optCameraSub => text('opt_camera_sub');
+  String get optGallery => text('opt_gallery');
+  String get optGallerySub => text('opt_gallery_sub');
+  String get optManual => text('opt_manual');
+  String get optManualSub => text('opt_manual_sub');
+  String get optSoon => text('opt_soon');
+  String get rxSheetNote => text('rx_sheet_note');
+  String get rxFormTitle => text('rx_form_title');
+  String get rxEditTitle => text('rx_edit_title');
+  String get fieldRxDate => text('field_rx_date');
+  String get fieldDoctor => text('field_doctor');
+  String get hintDoctor => text('hint_doctor');
+  String get fieldProblem => text('field_problem');
+  String get hintProblem => text('hint_problem');
+  String get fieldDiagnosis => text('field_diagnosis');
+  String get hintDiagnosis => text('hint_diagnosis');
+  String get fieldTests => text('field_tests');
+  String get addTest => text('add_test');
+  String get hintTest => text('hint_test');
+  String get testDialogTitle => text('test_dialog_title');
+  String get fieldAdvice => text('field_advice');
+  String get hintAdvice => text('hint_advice');
+  String get fieldNotes => text('field_notes');
+  String get hintNotes => text('hint_notes');
+  String get errProblem => text('err_problem');
+  String get saveAndAddMeds => text('save_and_add_meds');
+  String get nowAddMeds => text('now_add_meds');
+  String get edit => text('edit');
+  String get delete => text('delete');
+  String get deleteRxTitle => text('delete_rx_title');
+  String get deleteRxBody => text('delete_rx_body');
+  String get rxDeleted => text('rx_deleted');
+  String get deleteMedTitle => text('delete_med_title');
+  String get deleteMedBody => text('delete_med_body');
+  String get medDeleted => text('med_deleted');
+  String get stopMed => text('stop_med');
+  String get stopMedTitle => text('stop_med_title');
+  String get stopMedBody => text('stop_med_body');
+  String get medStopped => text('med_stopped');
+  String get stopConfirm => text('stop_confirm');
+  String get testsSection => text('tests_section');
+  String get noResultYet => text('no_result_yet');
+  String get resultSoon => text('result_soon');
+  String get diagnosisLabel => text('diagnosis_label');
+  String get adviceLabel => text('advice_label');
+  String get notesLabel => text('notes_label');
+  String get runningSection => text('running_section');
+  String get endedSection => text('ended_section');
+  String get noMedsMember => text('no_meds_member');
+  String get reminderSwitchHint => text('reminder_switch_hint');
+
+  /// "রাত ১০:০০" style list of dose times: "সকাল ৮:০০, রাত ১০:০০"
+  String doseTimes(List<String> times) => times.join(language == 'bn' ? ', ' : ', ');
+
+  /// "চলছে (৩)" / "Running (3)"
+  String runningCount(int n) => language == 'bn' ? 'চলছে (${number(n)})' : 'Running ($n)';
+
+  /// "শেষ হয়েছে (১)" / "Ended (1)"
+  String endedCount(int n) => language == 'bn' ? 'শেষ হয়েছে (${number(n)})' : 'Ended ($n)';
 }

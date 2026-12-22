@@ -173,7 +173,7 @@
 - Screen-এ এখনো কোনো পরিবর্তন নেই (screen আসবে E-a2-তে)।
 - যাচাই (Owner-এর Mac, 2026-12-22): analyze পরিষ্কার, +68 passed। Emulator-এ `PreWev DB ready (encrypted, v4, members: 2)`।
 
-## Step E-a2 — রেকর্ড tab, শুধু ওষুধ, ওষুধের form, বিস্তারিত ⏳ (2026-12-22, code দেওয়া হয়েছে)
+## Step E-a2 — রেকর্ড tab, শুধু ওষুধ, ওষুধের form, বিস্তারিত ✅ (2026-12-22)
 - নতুন package নেই, database বদলায়নি
 - যোগ: `state/prescription_store.dart`: PrescriptionStore + PrescriptionScope (FamilyStore-এর মতো, package ছাড়া)। প্রতিটা পরিবর্তনের পরে screen নিজে থেকে আবার পড়ে।
 - পরিবর্তন: `screens/records/records_page.dart` (E1): শিরোনাম, "…-এর রেকর্ড", প্রেসক্রিপশন · ওষুধ · টিকা ভাগ, দুটো button, চলমান আর সম্পন্ন card। ওষুধ ভাগ আসবে E-a3-এ, টিকা ধাপ H-এ (এখন "শীঘ্রই" লেখা)। "নতুন প্রেসক্রিপশন" এখন toast-এ "শীঘ্রই আসছে" দেখায় (E-a3)।
@@ -183,6 +183,21 @@
 - যোগ: `screens/records/widgets/record_bits.dart`, `widgets/form_bits.dart`
 - পরিবর্তন: `main.dart` (PrescriptionStore চালু, নতুন দুটো route), `app_strings.dart`, `test/helpers/test_store.dart` (`createTestStores`)
 - Test: widget ৫টি নতুন (খালি রেকর্ড tab, Fexo আর Montair যোগ পুরো flow, ওষুধ চলতে থাকলে সম্পন্ন বন্ধ, শেষ হলে সম্পন্ন করা, বাংলা)। মোট ৭৩টি।
-- যাচাই: Owner-এর Mac-এ run বাকি
+- যাচাই (Owner-এর Mac): fix1-এর পরে analyze পরিষ্কার, +73 passed। Emulator-এ Fexo আর Montair একই "ঠান্ডা" রেকর্ডে যোগ হয়েছে, প্রত্যেকের নিজের অগ্রগতি দেখা গেছে।
 - fix1: `app_strings.dart`-এ `medicineCount` দুবার লেখা হয়ে গিয়েছিল (B3-তে একটা আগে থেকেই ছিল)। নতুনটা মুছে দেওয়া হয়েছে (Owner হাতে করেছেন)।
 - fix2: ওষুধের icon এখন design-এর মতো কাত করা capsule (`widgets/pill_icon.dart`, হাতে আঁকা)। রেকর্ড tab-এর button আর card, বিস্তারিত পাতা আর ওষুধের form-এ ব্যবহার হয় (Owner-এর অনুরোধ)। `appInputDecoration` এখন যেকোনো widget-কে icon হিসেবে নেয়।
+
+## Step E-a3 — নতুন প্রেসক্রিপশন, ওষুধ ভাগ, সম্পাদনা, বন্ধ, মোছা ⏳ (2026-12-22, code দেওয়া হয়েছে)
+- নতুন package নেই, database বদলায়নি
+- যোগ: `screens/records/widgets/add_prescription_sheet.dart` (E2): তিন পথ। "ছবি তুলুন" আর "Gallery থেকে" এখন "শীঘ্রই" লেখা নিয়ে ধূসর থাকে, চালু হবে E-b-তে। "হাতে লিখুন" খোলে E4।
+- যোগ: `screens/records/prescription_form_page.dart` (E4): তারিখ (আজ বা আগের), ডাক্তার, রোগ বা সমস্যা (বাধ্যতামূলক), মতামত/diagnosis, দেওয়া পরীক্ষা (chip দিয়ে যোগ বা মোছা), পরামর্শ, নোট। সংরক্ষণের পরে বিস্তারিত পাতা খোলে, সেখানে ওষুধ যোগ হয় (design-এ ওষুধ এই form-এর ভেতরে দেখানো ছিল; প্রতিটা ওষুধ আলাদা form-এ যোগ করা সহজ আর ভুল কম হয়, তাই এভাবে)। একই form দিয়ে সম্পাদনাও হয়; "শুধু ওষুধ" রেকর্ডে শুধু কারণের ঘর থাকে।
+- যোগ: `screens/records/widgets/medicines_tab.dart` (E9): সদস্যের সব ওষুধ এক তালিকায়, চলছে আর শেষ হয়েছে, প্রতিটার উৎস (প্রেসক্রিপশন বা "প্রেসক্রিপশন ছাড়া"), অগ্রগতি, আর reminder switch।
+- যোগ: `widgets/confirm_dialog.dart`: D4-এর ধাঁচে হ্যাঁ/না প্রশ্ন (লাল: মোছা, সবুজ-নীল: বন্ধ করা)
+- পরিবর্তন: `prescription_detail_page.dart`: ওপরে সম্পাদনা আর মোছা icon, পরীক্ষার তালিকা ("এখনো ফল যোগ হয়নি"; ফল যোগ আসবে E-d-তে), মতামত, পরামর্শ আর নোট।
+- পরিবর্তন: `medicine_form_page.dart`: সম্পাদনার সময় ওপরে মোছা icon (ভুল করে যোগ হলে), আর নিচে "আজ থেকে বন্ধ করুন" (ইতিহাস থেকে যায়; নিয়মিত ওষুধ এভাবেই শেষ হয়)।
+- পরিবর্তন: `records_page.dart` (নতুন প্রেসক্রিপশন button আর ওষুধ ভাগ চালু), `prescription_store.dart`, `main.dart`, `app_strings.dart`
+- Test: widget ৪টি নতুন (হাতে লেখা প্রেসক্রিপশন আর পরীক্ষা, ওষুধ ভাগ আর switch, ওষুধ বন্ধ করা, রেকর্ড সম্পাদনা ও মোছা)। মোট ৭৭টি।
+- যাচাই: Owner-এর Mac-এ run বাকি
+- fix1: পরীক্ষার নাম লেখার dialog বন্ধ হওয়ার animation চলার সময়েই তার text controller মুছে (dispose) ফেলা হচ্ছিল। এতে "TextEditingController was used after being disposed" error আসত, আর পরের ৩টা test-ও ভেঙে যেত। এখন dialog নিজেই নিজের controller রাখে (`_TestNameDialog`), আর dialog পুরো বন্ধ হলে তবেই সেটা মোছে। Phone-এও একই ভুল debug-এ লাল পর্দা দেখাতে পারত।
+- fix2: ওষুধ ভাগে "চলছে (n)"-এর পাশের "ডানের switch: মনে করানো" লেখা ছোট screen-এ জায়গা পাচ্ছিল না (RenderFlex overflow, ৪৪ pixel)। এখন লেখাটা শিরোনামের নিচে আলাদা লাইনে থাকে। Test-এ ওষুধে চাপার আগে সেটা screen-এ এনে নেওয়া হয়।
+- fix3: ওষুধের form একটা scroll হওয়া তালিকা, যার নিচের অংশ screen-এর কাছে না আসা পর্যন্ত তৈরিই হয় না। তাই test "আজ থেকে বন্ধ করুন" button খুঁজে পাচ্ছিল না। এখন test আগে নিচে scroll করে (তালিকায় `medicine_form_list` key)। App-এর আচরণ বদলায়নি।

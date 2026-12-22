@@ -8,6 +8,8 @@ import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/widgets/app_toast.dart';
+import 'package:prewev/widgets/bin_icon.dart';
+import 'package:prewev/widgets/confirm_dialog.dart';
 import 'package:prewev/widgets/form_bits.dart';
 import 'package:prewev/widgets/pill_icon.dart';
 
@@ -115,11 +117,22 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
         : (_args.medicine != null ? s.editMedicineTitle : s.addMedicineTitle);
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        title: Text(title),
+        actions: [
+          if (_args.medicine != null)
+            IconButton(
+              tooltip: s.delete,
+              icon: BinIcon(size: 22, color: colors.danger),
+              onPressed: _saving ? null : _delete,
+            ),
+        ],
+      ),
       body: Column(
         children: [
           Expanded(
             child: ListView(
+              key: const Key('medicine_form_list'),
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
               children: [
                 if (_args.isQuick) ...[_quickNote(context, s), const SizedBox(height: 16)],
@@ -141,6 +154,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                 _durationField(s, colors),
                 const SizedBox(height: 16),
                 _reminderRow(s, colors),
+                if (_canStop) ...[const SizedBox(height: 16), _stopButton(s, colors)],
               ],
             ),
           ),
@@ -530,6 +544,70 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
         ],
       ),
     );
+  }
+
+  /// ================= STOP AND DELETE (editing only) =================
+
+  /// A saved medicine that is still running can be stopped from today.
+  bool get _canStop {
+    final m = _args.medicine;
+    return m != null && m.stoppedOn == null && !m.hasEndedBy(DateTime.now());
+  }
+
+  Widget _stopButton(AppStrings s, AppColors colors) {
+    return SizedBox(
+      height: 48,
+      child: OutlinedButton.icon(
+        key: const Key('stop_medicine'),
+        onPressed: _saving ? null : _stop,
+        icon: const Icon(Icons.pause_circle_outline_rounded),
+        label: Text(s.stopMed),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: colors.text1,
+          side: BorderSide(color: colors.border, width: 1.5),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _stop() async {
+    final s = AppStrings.of(context);
+    final store = PrescriptionScope.of(context);
+    final navigator = Navigator.of(context);
+    final yes = await showConfirmDialog(
+      context,
+      title: s.stopMedTitle,
+      body: s.stopMedBody,
+      confirmLabel: s.stopConfirm,
+      danger: false,
+    );
+    if (!yes || !mounted) return;
+    try {
+      await store.stopMedicine(_args.medicine!.id);
+      if (!mounted) return;
+      showAppToast(context, s.medStopped);
+      navigator.pop();
+    } catch (_) {
+      if (mounted) showAppToast(context, s.errSave, error: true);
+    }
+  }
+
+  Future<void> _delete() async {
+    final s = AppStrings.of(context);
+    final store = PrescriptionScope.of(context);
+    final navigator = Navigator.of(context);
+    final yes = await showConfirmDialog(context, title: s.deleteMedTitle, body: s.deleteMedBody, confirmLabel: s.deleteConfirm);
+    if (!yes || !mounted) return;
+    try {
+      await store.deleteMedicine(_args.medicine!.id);
+      if (!mounted) return;
+      showAppToast(context, s.medDeleted);
+      navigator.pop();
+    } catch (_) {
+      if (mounted) showAppToast(context, s.errDelete, error: true);
+    }
   }
 
   /// ================= SAVE =================

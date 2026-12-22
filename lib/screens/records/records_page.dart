@@ -5,12 +5,13 @@ import 'package:prewev/models/medicine.dart';
 import 'package:prewev/models/prescription.dart';
 import 'package:prewev/screens/records/medicine_form_page.dart';
 import 'package:prewev/screens/records/prescription_detail_page.dart';
+import 'package:prewev/screens/records/widgets/add_prescription_sheet.dart';
+import 'package:prewev/screens/records/widgets/medicines_tab.dart';
 import 'package:prewev/screens/records/widgets/record_bits.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
-import 'package:prewev/widgets/app_toast.dart';
 import 'package:prewev/widgets/coming_soon_view.dart';
 import 'package:prewev/widgets/member_photo_avatar.dart';
 import 'package:prewev/widgets/pill_icon.dart';
@@ -54,7 +55,7 @@ class _RecordsPageState extends State<RecordsPage> {
                   ? const SizedBox.shrink()
                   : switch (_section) {
                       0 => _PrescriptionList(memberId: member.id),
-                      1 => ComingSoonView(icon: Icons.medication_outlined, message: s.medicinesSoon),
+                      1 => MedicinesTab(memberId: member.id),
                       _ => ComingSoonView(icon: Icons.vaccines_outlined, message: s.vaccinesSoon),
                     },
             ),
@@ -213,8 +214,7 @@ class _PrescriptionList extends StatelessWidget {
           child: SizedBox(
             height: 48,
             child: FilledButton.icon(
-              // Writing a full prescription by hand comes in step E-a3.
-              onPressed: () => showAppToast(context, s.comingSoon),
+              onPressed: () => showAddPrescriptionSheet(context),
               icon: const Icon(Icons.add_rounded),
               label: FittedBox(child: Text(s.newPrescription)),
               style: FilledButton.styleFrom(shape: shape, textStyle: text, padding: const EdgeInsets.symmetric(horizontal: 12)),

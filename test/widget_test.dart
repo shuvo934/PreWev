@@ -71,6 +71,46 @@ Future<void> openRecordsTab(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Adds, for the primary account, a doctor's prescription "Fever" whose
+/// 3-day medicine ended a week ago, and a "শুধু ওষুধ" record "Cold" with
+/// Fexo running from today.
+Future<void> addSampleRecords(WidgetTester tester, String memberId) async {
+  final tenDaysAgo = DateTime.now().subtract(const Duration(days: 10));
+  await tester.runAsync(() async {
+    final rx = await testPrescriptions.addPrescription(
+      memberId: memberId,
+      kind: PrescriptionKind.prescription,
+      title: 'Fever',
+      prescribedOn: tenDaysAgo,
+      doctorName: 'Dr. Samia Rahman',
+    );
+    await testPrescriptions.addMedicine(
+      prescriptionId: rx.id,
+      name: 'Napa 500mg',
+      doseAmount: 1,
+      doseUnit: DoseUnit.tablet,
+      times: const [DoseTime(8, 0)],
+      food: FoodTiming.after,
+      startDate: tenDaysAgo,
+      durationKind: DurationKind.days,
+      durationDays: 3,
+    );
+    await testPrescriptions.addQuickMedicine(
+      memberId: memberId,
+      reason: 'Cold',
+      name: 'Fexo 120mg',
+      doseAmount: 1,
+      doseUnit: DoseUnit.tablet,
+      times: const [DoseTime(22, 0)],
+      food: FoodTiming.after,
+      startDate: DateTime.now(),
+      durationKind: DurationKind.days,
+      durationDays: 5,
+    );
+  });
+  await tester.pumpAndSettle();
+}
+
 /// Opens the Family tab.
 Future<void> openFamilyTab(WidgetTester tester) async {
   await tester.tap(navLabel('Family'));
@@ -751,5 +791,123 @@ void main() {
     expect(find.text('প্রেসক্রিপশন'), findsOneWidget);
     expect(find.text('শুধু ওষুধ'), findsOneWidget);
     expect(find.text('আহসান-এর রেকর্ড'), findsOneWidget);
+  });
+
+  /// ================= E-a3: NEW PRESCRIPTION, MEDICINES TAB, EDIT, STOP, DELETE =================
+  testWidgets('E2 + E4: a prescription written by hand, with a test', (tester) async {
+    await openApp(tester);
+    await openRecordsTab(tester);
+
+    await tester.tap(find.text('New prescription'));
+    await tester.pumpAndSettle();
+    expect(find.text('Take a photo'), findsOneWidget);
+    expect(find.text('Soon'), findsNWidgets(2)); // photo ways come in E-b
+    await tester.tap(find.text('Write by hand'));
+    await tester.pumpAndSettle();
+    expect(find.text('Prescription details'), findsOneWidget);
+
+    // রোগ বা সমস্যা is required.
+    await tester.tap(find.text('Save and add medicines'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter the illness or problem'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('rx_doctor')), 'Dr. Samia Rahman');
+    await tester.enterText(find.byKey(const Key('rx_problem')), 'Fever and cough');
+    await tester.ensureVisible(find.byKey(const Key('add_test')));
+    await tester.tap(find.byKey(const Key('add_test')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('test_name')), 'CBC');
+    await tester.tap(find.widgetWithText(FilledButton, 'OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('CBC'), findsOneWidget);
+
+    await tester.tap(find.text('Save and add medicines'));
+    await pumpUntilFound(tester, find.text('Saved. Now add the medicines.'));
+    await tester.pumpAndSettle();
+
+    // The details page opens, ready for medicines.
+    expect(find.text('Fever and cough'), findsOneWidget);
+    expect(find.text('Dr. Samia Rahman'), findsOneWidget);
+    expect(find.text('Medicines (0)'), findsOneWidget);
+    expect(find.text('Tests (1)'), findsOneWidget);
+    expect(find.text('No result yet'), findsOneWidget);
+  });
+
+  testWidgets('E9: the Medicines section lists every medicine; the switch saves', (tester) async {
+    final family = await openApp(tester);
+    await addSampleRecords(tester, family.primary!.id);
+    await openRecordsTab(tester);
+
+    await tester.tap(find.text('Medicines'));
+    await tester.pumpAndSettle();
+    expect(find.text('Running (1)'), findsOneWidget);
+    expect(find.text('Ended (1)'), findsOneWidget);
+    expect(find.text('Fexo 120mg'), findsOneWidget);
+    expect(find.text('Napa 500mg'), findsOneWidget);
+    expect(find.text('No prescription · Cold'), findsOneWidget);
+    expect(find.text('Fever · Dr. Samia Rahman'), findsOneWidget);
+
+    await tester.tap(find.byType(Switch)); // only the running one has a switch
+    await tester.pumpAndSettle();
+    final meds = await tester.runAsync(() => testPrescriptions.repository.medicinesForMember(family.primary!.id));
+    expect(meds!.firstWhere((m) => m.name == 'Fexo 120mg').reminderOn, isFalse);
+  });
+
+  testWidgets('E5: a running medicine can be stopped from today', (tester) async {
+    final family = await openApp(tester);
+    await addSampleRecords(tester, family.primary!.id);
+    await openRecordsTab(tester);
+    await tester.tap(find.text('Medicines'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Fexo 120mg'));
+    await tester.tap(find.text('Fexo 120mg'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit medicine'), findsOneWidget);
+    // The form is a scrolling list that builds lower parts only when they
+    // come near the screen, so scroll down until the Stop button exists.
+    final formList = find.descendant(of: find.byKey(const Key('medicine_form_list')), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.byKey(const Key('stop_medicine')), 200, scrollable: formList);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('stop_medicine')));
+    await tester.pumpAndSettle();
+    expect(find.text('Stop this medicine from today?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Stop'));
+    await pumpUntilFound(tester, find.text('Medicine stopped'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ended (2)'), findsOneWidget);
+    final meds = await tester.runAsync(() => testPrescriptions.repository.activeMedicinesOn(family.primary!.id, DateTime.now()));
+    expect(meds, isEmpty);
+  });
+
+  testWidgets('E6: a record can be edited and deleted', (tester) async {
+    final family = await openApp(tester);
+    await addSampleRecords(tester, family.primary!.id);
+    await openRecordsTab(tester);
+
+    await tester.tap(find.text('Fever'));
+    await tester.pumpAndSettle();
+
+    // Edit
+    await tester.tap(find.byTooltip('Edit'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit details'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('rx_problem')), 'Viral fever');
+    await tester.tap(find.text('Save'));
+    await pumpUntilFound(tester, find.text('Changes saved'));
+    await tester.pumpAndSettle();
+    expect(find.text('Viral fever'), findsOneWidget);
+
+    // Delete
+    await tester.tap(find.byTooltip('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete this record?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await pumpUntilFound(tester, find.text('Record deleted'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Viral fever'), findsNothing);
+    expect(find.text('Cold'), findsOneWidget); // the other record stays
   });
 }

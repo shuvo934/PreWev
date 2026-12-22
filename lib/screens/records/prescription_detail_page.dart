@@ -4,11 +4,14 @@ import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/models/prescription.dart';
 import 'package:prewev/screens/records/medicine_form_page.dart';
+import 'package:prewev/screens/records/prescription_form_page.dart';
 import 'package:prewev/screens/records/widgets/record_bits.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/widgets/app_toast.dart';
+import 'package:prewev/widgets/bin_icon.dart';
+import 'package:prewev/widgets/confirm_dialog.dart';
 import 'package:prewev/widgets/pill_icon.dart';
 
 /// One prescription (or "শুধু ওষুধ" record) in full (approved design E6).
@@ -35,7 +38,23 @@ class PrescriptionDetailPage extends StatelessWidget {
       builder: (context, snapshot) {
         final details = snapshot.data;
         return Scaffold(
-          appBar: AppBar(title: Text(s.prescriptionTitle)),
+          appBar: AppBar(
+            title: Text(s.prescriptionTitle),
+            actions: [
+              if (details != null) ...[
+                IconButton(
+                  tooltip: s.edit,
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => Navigator.of(context).pushNamed(PrescriptionFormPage.id, arguments: details.prescription.id),
+                ),
+                IconButton(
+                  tooltip: s.delete,
+                  icon: BinIcon(size: 22, color: AppColors.of(context).danger),
+                  onPressed: () => _delete(context, s, details.prescription.id),
+                ),
+              ],
+            ],
+          ),
           body: details == null
               ? (snapshot.connectionState == ConnectionState.done ? const SizedBox.shrink() : const Center(child: CircularProgressIndicator()))
               : _DetailsBody(details: details),
@@ -45,20 +64,38 @@ class PrescriptionDetailPage extends StatelessWidget {
   }
 }
 
+/// Asks first, then deletes the record with its medicines and tests.
+Future<void> _delete(BuildContext context, AppStrings s, String id) async {
+  final store = PrescriptionScope.of(context);
+  final navigator = Navigator.of(context);
+  final yes = await showConfirmDialog(context, title: s.deleteRxTitle, body: s.deleteRxBody, confirmLabel: s.deleteConfirm);
+  if (!yes || !context.mounted) return;
+  try {
+    await store.deletePrescription(id);
+    if (!context.mounted) return;
+    showAppToast(context, s.rxDeleted);
+    navigator.pop();
+  } catch (_) {
+    if (context.mounted) showAppToast(context, s.errDelete, error: true);
+  }
+}
+
 /// Everything the page shows, read together.
 class _Details {
   final Prescription prescription;
   final List<Medicine> medicines;
+  final List<PrescriptionTest> tests;
   final bool canComplete;
 
-  _Details(this.prescription, this.medicines, this.canComplete);
+  _Details(this.prescription, this.medicines, this.tests, this.canComplete);
 
   static Future<_Details?> load(PrescriptionStore store, String id) async {
     final prescription = await store.repository.getPrescription(id);
     if (prescription == null) return null;
     final medicines = await store.repository.medicinesOf(id);
+    final tests = await store.repository.testsOf(id);
     final canComplete = await store.repository.canComplete(id);
-    return _Details(prescription, medicines, canComplete);
+    return _Details(prescription, medicines, tests, canComplete);
   }
 }
 
@@ -85,6 +122,11 @@ class _DetailsBody extends StatelessWidget {
               const SizedBox(height: 8),
               if (details.medicines.isEmpty) _emptyText(context, s),
               for (final medicine in details.medicines) _medicineCard(context, s, medicine, today),
+              if (details.tests.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                _testsSection(context, s),
+              ],
+              ..._notesSection(context, s, p),
             ],
           ),
         ),
@@ -100,7 +142,6 @@ class _DetailsBody extends StatelessWidget {
     final lines = [
       if (p.doctorName != null) p.doctorName!,
       DateFormatHelper.formatDate(p.prescribedOn ?? p.createdAt.toLocal(), s.language),
-      if (p.diagnosis != null) p.diagnosis!,
     ];
 
     return Container(
@@ -237,6 +278,83 @@ class _DetailsBody extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// ================= TESTS =================
+  /// The tests the doctor asked for. Adding results comes in step E-d.
+  Widget _testsSection(BuildContext context, AppStrings s) {
+    final colors = AppColors.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
+          child: Text(
+            '${s.testsSection} (${s.number(details.tests.length)})',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.text1),
+          ),
+        ),
+        for (final test in details.tests)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: colors.border),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(color: colors.container, borderRadius: BorderRadius.circular(10)),
+                  child: Icon(Icons.science_outlined, size: 20, color: colors.onContainer),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(test.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.text1)),
+                      Text(
+                        test.hasResult ? test.resultText! : s.noResultYet,
+                        style: TextStyle(fontSize: 12, color: colors.text2),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// মতামত, পরামর্শ and নোট, when written.
+  List<Widget> _notesSection(BuildContext context, AppStrings s, Prescription p) {
+    final colors = AppColors.of(context);
+    final items = [
+      if (p.kind == PrescriptionKind.prescription && p.diagnosis != null) (s.diagnosisLabel, p.diagnosis!),
+      if (p.advice != null) (s.adviceLabel, p.advice!),
+      if (p.notes != null) (s.notesLabel, p.notes!),
+    ];
+    return [
+      for (final (label, text) in items)
+        Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(color: colors.soft, borderRadius: BorderRadius.circular(14)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.onContainer)),
+              const SizedBox(height: 2),
+              Text(text, style: TextStyle(fontSize: 14, height: 1.5, color: colors.text1)),
+            ],
+          ),
+        ),
+    ];
   }
 
   /// ================= COMPLETE (D-009) =================

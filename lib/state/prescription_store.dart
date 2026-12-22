@@ -45,6 +45,30 @@ class PrescriptionStore extends ChangeNotifier {
     return prescription;
   }
 
+  Future<Prescription> updatePrescription(Prescription prescription) async {
+    final saved = await repository.updatePrescription(prescription);
+    notifyListeners();
+    return saved;
+  }
+
+  /// Deletes a record with all its medicines and tests.
+  Future<void> deletePrescription(String id) async {
+    await repository.deletePrescription(id);
+    notifyListeners();
+  }
+
+  /// ================= TESTS =================
+
+  Future<void> addTest(String prescriptionId, String name) async {
+    await repository.addTest(prescriptionId: prescriptionId, name: name);
+    notifyListeners();
+  }
+
+  Future<void> deleteTest(String testId) async {
+    await repository.deleteTest(testId);
+    notifyListeners();
+  }
+
   /// Marks it Complete; throws StateError while a medicine is running.
   Future<Prescription> complete(String prescriptionId) async {
     final done = await repository.complete(prescriptionId);
@@ -88,6 +112,18 @@ class PrescriptionStore extends ChangeNotifier {
     final saved = await repository.updateMedicine(medicine);
     notifyListeners();
     return saved;
+  }
+
+  /// The user stops a medicine from today (also how an ongoing one ends).
+  Future<void> stopMedicine(String medicineId) async {
+    await repository.stopMedicine(medicineId, on: DateTime.now());
+    notifyListeners();
+  }
+
+  /// Deletes a medicine added by mistake.
+  Future<void> deleteMedicine(String medicineId) async {
+    await repository.deleteMedicine(medicineId);
+    notifyListeners();
   }
 
   /// "শুধু ওষুধ" (D-034): creates the no-prescription record and its first
