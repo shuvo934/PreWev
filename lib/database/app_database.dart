@@ -17,7 +17,7 @@ class AppDatabase {
   static const String fileName = 'prewev.db';
 
   /// Current database version = the highest number in [migrations].
-  static const int version = 3;
+  static const int version = 4;
 
   /// SQL steps for each version. Step N runs once, when a phone moves
   /// from version N-1 to N.
@@ -71,6 +71,74 @@ class AppDatabase {
                     OR (earlier.created_at = family_members.created_at AND earlier.id < family_members.id)))
       ) % 10
       ''',
+    ],
+
+    /// ================= VERSION 4: prescriptions (ধাপ E-a) =================
+    /// Every record belongs to one member (D-013). Deleting a member deletes
+    /// their prescriptions, and a prescription takes its medicines and tests
+    /// with it (ON DELETE CASCADE).
+    4: [
+      // kind: 'prescription' (from a doctor) or 'no_prescription' (D-034,
+      // "শুধু ওষুধ"). status: 'active' or 'complete' (never set by itself).
+      '''
+      CREATE TABLE prescriptions (
+        id             TEXT PRIMARY KEY,
+        member_id      TEXT NOT NULL REFERENCES family_members (id) ON DELETE CASCADE,
+        kind           TEXT NOT NULL,
+        title          TEXT,
+        prescribed_on  TEXT,
+        doctor_name    TEXT,
+        diagnosis      TEXT,
+        advice         TEXT,
+        notes          TEXT,
+        status         TEXT NOT NULL DEFAULT 'active',
+        completed_at   TEXT,
+        created_at     TEXT NOT NULL,
+        updated_at     TEXT NOT NULL
+      )
+      ''',
+      'CREATE INDEX idx_prescriptions_member ON prescriptions (member_id)',
+      // Each medicine has its own start and end (spec 8.4).
+      // times: dose times of a day, e.g. "08:00,22:00".
+      // duration_kind: 'days', 'end_date' or 'ongoing' (no end date).
+      // stopped_on: the day the user stopped it early (or an ongoing one).
+      '''
+      CREATE TABLE medicines (
+        id               TEXT PRIMARY KEY,
+        prescription_id  TEXT NOT NULL REFERENCES prescriptions (id) ON DELETE CASCADE,
+        member_id        TEXT NOT NULL REFERENCES family_members (id) ON DELETE CASCADE,
+        name             TEXT NOT NULL,
+        dose_amount      REAL NOT NULL,
+        dose_unit        TEXT NOT NULL,
+        times            TEXT NOT NULL,
+        food             TEXT NOT NULL DEFAULT 'any',
+        start_date       TEXT NOT NULL,
+        duration_kind    TEXT NOT NULL,
+        duration_days    INTEGER,
+        end_date         TEXT,
+        stopped_on       TEXT,
+        instructions     TEXT,
+        reminder_on      INTEGER NOT NULL DEFAULT 1,
+        created_at       TEXT NOT NULL,
+        updated_at       TEXT NOT NULL
+      )
+      ''',
+      'CREATE INDEX idx_medicines_member ON medicines (member_id)',
+      'CREATE INDEX idx_medicines_prescription ON medicines (prescription_id)',
+      // Tests the doctor asked for, and their results added later (spec 8.6).
+      '''
+      CREATE TABLE prescription_tests (
+        id               TEXT PRIMARY KEY,
+        prescription_id  TEXT NOT NULL REFERENCES prescriptions (id) ON DELETE CASCADE,
+        name             TEXT NOT NULL,
+        result_date      TEXT,
+        result_text      TEXT,
+        notes            TEXT,
+        created_at       TEXT NOT NULL,
+        updated_at       TEXT NOT NULL
+      )
+      ''',
+      'CREATE INDEX idx_tests_prescription ON prescription_tests (prescription_id)',
     ],
   };
 

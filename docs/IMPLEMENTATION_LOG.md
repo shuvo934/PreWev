@@ -147,7 +147,7 @@
 - fix1: ইংরেজি অক্ষরের নামের পরে "-কে" (যেমন "Mahvisha-কে"), বাংলা নামের পরে সরাসরি "কে"। `app_strings.dart`-এ `_withKe`।
 - fix2: bin icon এখন D4 design-এর মতো (`widgets/bin_icon.dart`, হাতে আঁকা)। Flutter-এর নিজের delete icon দেখতে আলাদা, তাই design-এর ২৪×২৪ রেখাগুলো দিয়ে নিজেই আঁকা হয়েছে। AppBar আর dialog দুই জায়গাতেই এটা ব্যবহার হয়। `app_strings.dart`-এর সব `if` এখন `{ }` দিয়ে লেখা।
 
-## Step D-3 — সদস্য বাছাই (D5 + profile sheet) ⏳ (2026-12-21, code দেওয়া হয়েছে)
+## Step D-3 — সদস্য বাছাই (D5 + profile sheet) ✅ (2026-12-21)
 - নতুন package নেই, database বদলায়নি (বাছাই মনে রাখার ব্যবস্থা D-1a-তেই তৈরি)
 - যোগ: `widgets/profile_pill.dart`: আজ screen-এর ওপরে ডানে বাছাই করা সদস্যের ছবি বা অক্ষর আর ▾। অন্য কেউ বাছাই থাকলে বৃত্তের চারপাশের রেখা সেই সদস্যের রঙে হয়।
 - যোগ: `widgets/profile_sheet.dart`: "কার তথ্য দেখবেন?" নিচ থেকে ওঠা পাতা। সবার তালিকা (প্রধানের পাশে "প্রধান · আপনি"), বাছাই করা জনের চারপাশে সবুজ-নীল রেখা আর ✓, নিচে "পরিবার ব্যবস্থাপনা" (পরিবার tab খোলে)।
@@ -155,4 +155,34 @@
 - পরিবর্তন: `today_page.dart` (header-এ profile pill; শুভেচ্ছায় এখন প্রধান account-এর আসল নাম, "মো."-এর মতো উপাধি বাদ দিয়ে; ছোট screen-এ logo একটু ছোট হয়, button বাইরে চলে যায় না), `main_navigation_page.dart` (পরিবার tab খোলার ব্যবস্থা), `greeting_section.dart`, `family_member.dart` (`firstName`), `app_strings.dart`
 - মনে রাখার কথা: আজ screen-এর ওষুধ, টিকা আর আবহাওয়ার card এখনো নমুনা data দেখায় (নমুনা banner আছে)। সদস্য অনুযায়ী আসল data আসবে ধাপ G-তে।
 - Test: ৪টি নতুন (বাছাই আর নোটিশ, নিজের তথ্যে ফেরা, শুভেচ্ছা প্রধানের নামেই থাকে, পরিবার ব্যবস্থাপনা button, বাংলা নোটিশ)। মোট ৫৫টি।
+- যাচাই (Owner-এর Mac): analyze পরিষ্কার, +55 passed। Emulator-এ pill, অন্য রঙের রেখা, নীল নোটিশ আর শুভেচ্ছা ঠিক আছে।
+- fix1: pill-এর ভেতরের ফাঁকা জায়গা একটু বাড়ানো হয়েছে, `EdgeInsets.fromLTRB(3, 3, 4, 3)` থেকে `(5, 5, 8, 5)` (Owner-এর অনুরোধ, হাতে বদল)।
+
+**ধাপ D (পরিবার) সম্পূর্ণ ✅** — D-1a, D-1b, D-1c, D-1c-2, D-2, D-3
+
+## ধাপ E — প্রেসক্রিপশন: design ✅ (2026-12-21)
+- Canvas পাতা "ধাপ E — প্রেসক্রিপশন": E1–E9 অনুমোদিত (তালিকা, তিন পথ, OCR যাচাই, তথ্য, ওষুধ, বিস্তারিত, পরীক্ষার ফল, শুধু ওষুধ, ওষুধ tab)।
+- Owner-এর মতামত: "নিয়মিত চলবে" মেয়াদ আর E8-এর পরামর্শ-নোট দুটোই থাকছে (design perfect বলেছেন)।
+
+## Step E-a1 — প্রেসক্রিপশনের data ✅ (2026-12-21)
+- নতুন package নেই। Database v3 → v4।
+- v4: `prescriptions` (সদস্য, ধরন: প্রেসক্রিপশন বা শুধু ওষুধ, রোগ, তারিখ, ডাক্তার, diagnosis, পরামর্শ, নোট, অবস্থা), `medicines` (প্রতিটার নিজের শুরু, মেয়াদ: দিন / শেষ তারিখ / নিয়মিত, সময়গুলো, খাবারের আগে বা পরে, reminder, বন্ধের দিন), `prescription_tests` (পরীক্ষা আর পরে যোগ করা ফল)। সদস্য মুছলে সব মুছে যায় (CASCADE)।
+- যোগ: `models/medicine.dart` (Medicine, DoseTime, ১+০+১ pattern, কোন দিন চলছে, কবে শেষ), `models/prescription.dart` (Prescription, PrescriptionTest), `repositories/prescription_repository.dart`
+- নিয়ম: ওষুধের সদস্য সবসময় তার প্রেসক্রিপশন থেকে নেওয়া হয় (D-013)। কোনো ওষুধ চলতে থাকলে "সম্পন্ন" করা যায় না, আর নিজে থেকে কখনো সম্পন্ন হয় না (D-009)। সম্পন্ন প্রেসক্রিপশনে নতুন ওষুধ যোগ করা যায় না।
+- Test: `test/prescription_test.dart`-এ ১৩টি (spec-এর A ৩ দিন / B ৭ দিন উদাহরণ হুবহু, শেষ তারিখ, নিয়মিত ওষুধ বন্ধ করা, সম্পন্ন করার নিয়ম, শুধু ওষুধ, সদস্যের data আলাদা থাকা, সদস্য মুছলে সব মুছে যাওয়া, ভুল তথ্য আটকানো, পরীক্ষার ফল, v3→v4 upgrade)। মোট ৬৮টি।
+- Screen-এ এখনো কোনো পরিবর্তন নেই (screen আসবে E-a2-তে)।
+- যাচাই (Owner-এর Mac, 2026-12-22): analyze পরিষ্কার, +68 passed। Emulator-এ `PreWev DB ready (encrypted, v4, members: 2)`।
+
+## Step E-a2 — রেকর্ড tab, শুধু ওষুধ, ওষুধের form, বিস্তারিত ⏳ (2026-12-22, code দেওয়া হয়েছে)
+- নতুন package নেই, database বদলায়নি
+- যোগ: `state/prescription_store.dart`: PrescriptionStore + PrescriptionScope (FamilyStore-এর মতো, package ছাড়া)। প্রতিটা পরিবর্তনের পরে screen নিজে থেকে আবার পড়ে।
+- পরিবর্তন: `screens/records/records_page.dart` (E1): শিরোনাম, "…-এর রেকর্ড", প্রেসক্রিপশন · ওষুধ · টিকা ভাগ, দুটো button, চলমান আর সম্পন্ন card। ওষুধ ভাগ আসবে E-a3-এ, টিকা ধাপ H-এ (এখন "শীঘ্রই" লেখা)। "নতুন প্রেসক্রিপশন" এখন toast-এ "শীঘ্রই আসছে" দেখায় (E-a3)।
+- যোগ: `screens/records/medicine_form_page.dart` (E5 + E8): নাম, কারণ (শুধু ওষুধে), মাত্রা (½ করে বাড়ে-কমে) আর একক, সকাল · দুপুর · রাত (প্রতিটার নিজের সময়, পাশে ১+০+১), খাবারের আগে বা পরে, শুরুর তারিখ, কত দিন (দিন / শেষ তারিখ / নিয়মিত), reminder switch (চালু হবে ধাপ F-এ)। সময় নিজে থেকে বাছা থাকে না, ব্যবহারকারীকেই বাছতে হয়।
+- শুধু ওষুধ: record আর প্রথম ওষুধ একসাথে তৈরি হয়। তারপর সেই record-এর বিস্তারিত পাতা খোলে, যেখান থেকে একই record-এ আরও ওষুধ যোগ করা যায় (Fexo → Montair)।
+- যোগ: `screens/records/prescription_detail_page.dart` (E6): সারাংশ, প্রতিটা ওষুধের নিজের অগ্রগতি ("৫ দিনের ১ম দিন" / "শেষ হয়েছে …" / "নিয়মিত · শুরু …"), ওষুধে চাপলে সম্পাদনা, "সম্পন্ন করুন" (সব ওষুধ শেষ হলে তবেই চালু হয়, কারণ আর কত দিন বাকি তা লেখা থাকে)। ছবি আসবে E-b-তে, পরীক্ষা E-d-তে।
+- যোগ: `screens/records/widgets/record_bits.dart`, `widgets/form_bits.dart`
+- পরিবর্তন: `main.dart` (PrescriptionStore চালু, নতুন দুটো route), `app_strings.dart`, `test/helpers/test_store.dart` (`createTestStores`)
+- Test: widget ৫টি নতুন (খালি রেকর্ড tab, Fexo আর Montair যোগ পুরো flow, ওষুধ চলতে থাকলে সম্পন্ন বন্ধ, শেষ হলে সম্পন্ন করা, বাংলা)। মোট ৭৩টি।
 - যাচাই: Owner-এর Mac-এ run বাকি
+- fix1: `app_strings.dart`-এ `medicineCount` দুবার লেখা হয়ে গিয়েছিল (B3-তে একটা আগে থেকেই ছিল)। নতুনটা মুছে দেওয়া হয়েছে (Owner হাতে করেছেন)।
+- fix2: ওষুধের icon এখন design-এর মতো কাত করা capsule (`widgets/pill_icon.dart`, হাতে আঁকা)। রেকর্ড tab-এর button আর card, বিস্তারিত পাতা আর ওষুধের form-এ ব্যবহার হয় (Owner-এর অনুরোধ)। `appInputDecoration` এখন যেকোনো widget-কে icon হিসেবে নেয়।

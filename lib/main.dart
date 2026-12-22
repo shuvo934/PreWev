@@ -3,11 +3,15 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/database/app_database.dart';
 import 'package:prewev/repositories/family_member_repository.dart';
+import 'package:prewev/repositories/prescription_repository.dart';
 import 'package:prewev/screens/database_error_page.dart';
 import 'package:prewev/screens/family/member_form_page.dart';
 import 'package:prewev/screens/first_run/first_run_page.dart';
 import 'package:prewev/screens/main_navigation/main_navigation_page.dart';
+import 'package:prewev/screens/records/medicine_form_page.dart';
+import 'package:prewev/screens/records/prescription_detail_page.dart';
 import 'package:prewev/state/family_store.dart';
+import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/theme/app_theme.dart';
 import 'package:prewev/utilities/app_settings.dart';
 
@@ -35,6 +39,7 @@ Future<void> _openDatabase() async {
     final store = FamilyStore(FamilyMemberRepository(db));
     await store.load();
     FamilyStore.instance = store;
+    PrescriptionStore.instance = PrescriptionStore(PrescriptionRepository(db));
     if (kDebugMode) {
       debugPrint('PreWev DB ready (encrypted, v${AppDatabase.version}, members: ${store.members.length})');
     }
@@ -50,22 +55,27 @@ class PrewevApp extends StatelessWidget {
   /// used); tests pass their own store with a test database.
   final FamilyStore? familyStore;
 
-  const PrewevApp({super.key, this.familyStore});
+  /// Prescriptions and medicines; like [familyStore], tests pass their own.
+  final PrescriptionStore? prescriptionStore;
+
+  const PrewevApp({super.key, this.familyStore, this.prescriptionStore});
 
   @override
   Widget build(BuildContext context) {
     final settings = AppSettings.instance;
     final store = familyStore ?? FamilyStore.instance;
+    final prescriptions = prescriptionStore ?? PrescriptionStore.instance;
 
     // AppSettingsScope lets every screen read the language and theme,
-    // FamilyScope lets every screen read the family.
+    // FamilyScope lets every screen read the family, PrescriptionScope the
+    // prescriptions and medicines.
     // ListenableBuilder rebuilds MaterialApp when the theme changes.
     return AppSettingsScope(
       settings: settings,
       child: ListenableBuilder(
         listenable: settings,
         builder: (context, _) {
-          if (store == null) {
+          if (store == null || prescriptions == null) {
             return MaterialApp(
               title: 'PreWev',
               debugShowCheckedModeBanner: false,
@@ -77,19 +87,24 @@ class PrewevApp extends StatelessWidget {
           }
           return FamilyScope(
             store: store,
-            child: MaterialApp(
-              title: 'PreWev',
-              debugShowCheckedModeBanner: false,
-              theme: AppTheme.light,
-              darkTheme: AppTheme.dark,
-              themeMode: settings.themeMode,
-              // First start: create the primary profile. Later: the main app.
-              initialRoute: store.hasPrimary ? MainNavigationPage.id : FirstRunPage.id,
-              routes: {
-                MainNavigationPage.id: (context) => const MainNavigationPage(),
-                FirstRunPage.id: (context) => const FirstRunPage(),
-                MemberFormPage.id: (context) => const MemberFormPage(),
-              },
+            child: PrescriptionScope(
+              store: prescriptions,
+              child: MaterialApp(
+                title: 'PreWev',
+                debugShowCheckedModeBanner: false,
+                theme: AppTheme.light,
+                darkTheme: AppTheme.dark,
+                themeMode: settings.themeMode,
+                // First start: create the primary profile. Later: the main app.
+                initialRoute: store.hasPrimary ? MainNavigationPage.id : FirstRunPage.id,
+                routes: {
+                  MainNavigationPage.id: (context) => const MainNavigationPage(),
+                  FirstRunPage.id: (context) => const FirstRunPage(),
+                  MemberFormPage.id: (context) => const MemberFormPage(),
+                  MedicineFormPage.id: (context) => const MedicineFormPage(),
+                  PrescriptionDetailPage.id: (context) => const PrescriptionDetailPage(),
+                },
+              ),
             ),
           );
         },

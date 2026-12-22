@@ -147,6 +147,65 @@ class AppStrings {
     'manage_family': 'পরিবার ব্যবস্থাপনা',
     'close': 'বন্ধ করুন',
     'my_info': 'নিজের তথ্য',
+
+    // E-a2: records tab, medicines, prescription details
+    'seg_prescriptions': 'প্রেসক্রিপশন',
+    'seg_medicines': 'ওষুধ',
+    'seg_vaccines': 'টিকা',
+    'new_prescription': 'নতুন প্রেসক্রিপশন',
+    'only_medicine': 'শুধু ওষুধ',
+    'status_active': 'সক্রিয়',
+    'status_complete': 'সম্পন্ন',
+    'no_rx_chip': 'প্রেসক্রিপশন ছাড়া',
+    'no_records': 'এখনো কোনো প্রেসক্রিপশন বা ওষুধ যোগ করা হয়নি। ওপরের button দিয়ে শুরু করুন।',
+    'medicines_soon': 'সব চলমান ওষুধের তালিকা এখানে আসবে পরের ধাপে।',
+    'vaccines_soon': 'টিকার রেকর্ড এখানে আসবে পরের ধাপে।',
+    'add_medicine_title': 'ওষুধ যোগ করুন',
+    'quick_title': 'শুধু ওষুধ যোগ করুন',
+    'edit_medicine_title': 'ওষুধ সম্পাদনা',
+    'quick_note': 'প্রেসক্রিপশন ছাড়া ওষুধ। ডাক্তার, তারিখ বা ছবি লাগবে না। নিজে থেকে ওষুধ খাওয়ার আগে সন্দেহ থাকলে ডাক্তার বা ফার্মাসিস্টের পরামর্শ নিন।',
+    'field_med_name': 'ওষুধের নাম',
+    'hint_med_name': 'যেমন Napa 500mg',
+    'field_reason': 'কেন খাচ্ছেন',
+    'hint_reason': 'যেমন ঠান্ডা, মাথাব্যথা',
+    'field_dose': 'প্রতিবার কতটুকু',
+    'unit_tablet': 'ট্যাবলেট',
+    'unit_spoon': 'চামচ',
+    'unit_other': 'অন্য',
+    'field_when': 'দিনে কখন',
+    'slot_morning': 'সকাল',
+    'slot_noon': 'দুপুর',
+    'slot_night': 'রাত',
+    'field_food': 'খাবারের আগে না পরে',
+    'food_before': 'খাবারের আগে',
+    'food_after': 'খাবারের পরে',
+    'food_any': 'যেকোনো সময়',
+    'food_before_short': 'আগে',
+    'food_after_short': 'পরে',
+    'field_duration': 'কত দিন',
+    'dur_days': 'দিন সংখ্যা',
+    'dur_end': 'শেষ তারিখ',
+    'dur_ongoing': 'নিয়মিত চলবে',
+    'starts': 'শুরু',
+    'today_word': 'আজ',
+    'no_end': 'শেষ তারিখ নেই',
+    'pick_end': 'শেষ তারিখ বাছুন',
+    'reminder_label': 'সময়মতো মনে করিয়ে দিন',
+    'reminder_later': 'Reminder চালু হবে পরের ধাপে (F)',
+    'save_medicine': 'ওষুধ সংরক্ষণ করুন',
+    'err_med_name': 'ওষুধের নাম লিখুন',
+    'err_slot': 'অন্তত একটা সময় বাছুন',
+    'medicine_saved': 'ওষুধ সংরক্ষণ হয়েছে',
+    'add_more_medicine': 'ওষুধ যোগ করুন',
+    'med_running': 'চলছে',
+    'med_ended': 'শেষ',
+    'med_not_started': 'শুরু হয়নি',
+    'complete_btn': 'সম্পন্ন করুন',
+    'completed_msg': 'সম্পন্ন হিসেবে রাখা হয়েছে',
+    'complete_wait_ongoing': 'নিয়মিত ওষুধ বন্ধ না করা পর্যন্ত সম্পন্ন করা যাবে না',
+    'no_rx_title': 'প্রেসক্রিপশন ছাড়া ওষুধ',
+    'prescription_title': 'প্রেসক্রিপশন',
+    'no_medicines': 'এখনো কোনো ওষুধ নেই।',
     'db_error': 'আপনার তথ্য খোলা যায়নি। App পুরো বন্ধ করে আবার খুলুন।',
   };
 
@@ -272,6 +331,65 @@ class AppStrings {
     'manage_family': 'Manage family',
     'close': 'Close',
     'my_info': 'My info',
+
+    // E-a2: records tab, medicines, prescription details
+    'seg_prescriptions': 'Prescriptions',
+    'seg_medicines': 'Medicines',
+    'seg_vaccines': 'Vaccines',
+    'new_prescription': 'New prescription',
+    'only_medicine': 'Medicine only',
+    'status_active': 'Active',
+    'status_complete': 'Complete',
+    'no_rx_chip': 'No prescription',
+    'no_records': 'No prescriptions or medicines yet. Use a button above to start.',
+    'medicines_soon': 'A list of all current medicines will come here in the next step.',
+    'vaccines_soon': 'Vaccine records will come here in a later step.',
+    'add_medicine_title': 'Add medicine',
+    'quick_title': 'Add medicine only',
+    'edit_medicine_title': 'Edit medicine',
+    'quick_note': 'A medicine without a prescription. No doctor, date or photo needed. If you are unsure about taking a medicine on your own, ask a doctor or pharmacist.',
+    'field_med_name': 'Medicine name',
+    'hint_med_name': 'e.g. Napa 500mg',
+    'field_reason': 'Why you take it',
+    'hint_reason': 'e.g. cold, headache',
+    'field_dose': 'Each dose',
+    'unit_tablet': 'Tablet',
+    'unit_spoon': 'Spoon',
+    'unit_other': 'Other',
+    'field_when': 'When in the day',
+    'slot_morning': 'Morning',
+    'slot_noon': 'Noon',
+    'slot_night': 'Night',
+    'field_food': 'Before or after food',
+    'food_before': 'Before food',
+    'food_after': 'After food',
+    'food_any': 'Any time',
+    'food_before_short': 'Before',
+    'food_after_short': 'After',
+    'field_duration': 'How long',
+    'dur_days': 'Days',
+    'dur_end': 'End date',
+    'dur_ongoing': 'Ongoing',
+    'starts': 'Starts',
+    'today_word': 'today',
+    'no_end': 'No end date',
+    'pick_end': 'Pick end date',
+    'reminder_label': 'Remind me on time',
+    'reminder_later': 'Reminders start in a later step (F)',
+    'save_medicine': 'Save medicine',
+    'err_med_name': 'Enter the medicine name',
+    'err_slot': 'Pick at least one time',
+    'medicine_saved': 'Medicine saved',
+    'add_more_medicine': 'Add medicine',
+    'med_running': 'Running',
+    'med_ended': 'Ended',
+    'med_not_started': 'Not started',
+    'complete_btn': 'Mark complete',
+    'completed_msg': 'Marked as complete',
+    'complete_wait_ongoing': 'Stop the ongoing medicine before marking this complete',
+    'no_rx_title': 'Medicines without prescription',
+    'prescription_title': 'Prescription',
+    'no_medicines': 'No medicines yet.',
     'db_error': 'Could not open your data. Please close the app fully and open it again.',
   };
 
@@ -496,4 +614,111 @@ class AppStrings {
     }
     return (before: 'Viewing ', after: "'s information ($relation)");
   }
+
+  /// ================= E-a2: RECORDS =================
+  String get segPrescriptions => text('seg_prescriptions');
+  String get segMedicines => text('seg_medicines');
+  String get segVaccines => text('seg_vaccines');
+  String get newPrescription => text('new_prescription');
+  String get onlyMedicine => text('only_medicine');
+  String get statusActive => text('status_active');
+  String get statusComplete => text('status_complete');
+  String get noRxChip => text('no_rx_chip');
+  String get noRecords => text('no_records');
+  String get medicinesSoon => text('medicines_soon');
+  String get vaccinesSoon => text('vaccines_soon');
+  String get addMedicineTitle => text('add_medicine_title');
+  String get quickTitle => text('quick_title');
+  String get editMedicineTitle => text('edit_medicine_title');
+  String get quickNote => text('quick_note');
+  String get fieldMedName => text('field_med_name');
+  String get hintMedName => text('hint_med_name');
+  String get fieldReason => text('field_reason');
+  String get hintReason => text('hint_reason');
+  String get fieldDose => text('field_dose');
+  String get unitTablet => text('unit_tablet');
+  String get unitSpoon => text('unit_spoon');
+  String get unitOther => text('unit_other');
+  String get fieldWhen => text('field_when');
+  String get slotMorning => text('slot_morning');
+  String get slotNoon => text('slot_noon');
+  String get slotNight => text('slot_night');
+  String get fieldFood => text('field_food');
+  String get foodBefore => text('food_before');
+  String get foodAfter => text('food_after');
+  String get foodAny => text('food_any');
+  String get foodBeforeShort => text('food_before_short');
+  String get foodAfterShort => text('food_after_short');
+  String get fieldDuration => text('field_duration');
+  String get durDays => text('dur_days');
+  String get durEnd => text('dur_end');
+  String get durOngoing => text('dur_ongoing');
+  String get starts => text('starts');
+  String get todayWord => text('today_word');
+  String get noEnd => text('no_end');
+  String get pickEnd => text('pick_end');
+  String get reminderLabel => text('reminder_label');
+  String get reminderLater => text('reminder_later');
+  String get saveMedicine => text('save_medicine');
+  String get errMedName => text('err_med_name');
+  String get errSlot => text('err_slot');
+  String get medicineSaved => text('medicine_saved');
+  String get addMoreMedicine => text('add_more_medicine');
+  String get medRunning => text('med_running');
+  String get medEnded => text('med_ended');
+  String get medNotStarted => text('med_not_started');
+  String get completeBtn => text('complete_btn');
+  String get completedMsg => text('completed_msg');
+  String get completeWaitOngoing => text('complete_wait_ongoing');
+  String get noRxTitle => text('no_rx_title');
+  String get prescriptionTitle => text('prescription_title');
+  String get noMedicines => text('no_medicines');
+
+  /// "আহসান-এর রেকর্ড" / "Ahsan's records"
+  String memberRecords(String name) => language == 'bn' ? '$name-এর রেকর্ড' : "$name's records";
+
+  /// "চলমান (২)" / "Active (2)"
+  String activeCount(int n) => language == 'bn' ? 'চলমান (${number(n)})' : 'Active ($n)';
+
+  /// "সম্পন্ন (১)" / "Complete (1)"
+  String completeCount(int n) => language == 'bn' ? 'সম্পন্ন (${number(n)})' : 'Complete ($n)';
+
+  /// "ওষুধ (৩)" / "Medicines (3)"
+  String medicinesCount(int n) => language == 'bn' ? 'ওষুধ (${number(n)})' : 'Medicines ($n)';
+
+  /// "৫ দিন" / "5 days"
+  String daysCount(int n) {
+    if (language == 'bn') {
+      return '${number(n)} দিন';
+    }
+    return n == 1 ? '1 day' : '$n days';
+  }
+
+  /// "৭ দিনের ৪র্থ দিন" / "Day 4 of 7"
+  String dayOf(int day, int total) {
+    if (language == 'bn') {
+      return '${number(total)} দিনের ${banglaOrdinal(day)} দিন';
+    }
+    return 'Day $day of $total';
+  }
+
+  /// ১ম, ২য়, ৩য়, ৪র্থ, ৫ম, ৬ষ্ঠ, then ৭তম, ৮তম …
+  String banglaOrdinal(int n) {
+    const special = {1: '১ম', 2: '২য়', 3: '৩য়', 4: '৪র্থ', 5: '৫ম', 6: '৬ষ্ঠ'};
+    return special[n] ?? '${number(n)}তম';
+  }
+
+  /// "শেষ ২৫ ডিসেম্বর, ২০২৬" / "Ends 25 Dec, 2026"
+  String endsOn(String date) => language == 'bn' ? 'শেষ $date' : 'Ends $date';
+
+  /// "শেষ হয়েছে ২০ ডিসেম্বর" / "Ended 20 Dec"
+  String endedOn(String date) => language == 'bn' ? 'শেষ হয়েছে $date' : 'Ended $date';
+
+  /// "নিয়মিত · শুরু …" / "Ongoing · since …"
+  String ongoingSince(String date) => language == 'bn' ? 'নিয়মিত · শুরু $date' : 'Ongoing · since $date';
+
+  /// "সব ওষুধের মেয়াদ শেষ হলে সম্পন্ন করা যাবে (আর ১০ দিন)"
+  String completeWait(int days) => language == 'bn'
+      ? 'সব ওষুধের মেয়াদ শেষ হলে সম্পন্ন করা যাবে (আর ${number(days)} দিন)'
+      : 'Can be marked complete when every medicine has ended ($days more ${days == 1 ? 'day' : 'days'})';
 }

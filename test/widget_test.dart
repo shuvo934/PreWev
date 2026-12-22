@@ -4,11 +4,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:prewev/main.dart';
 import 'package:prewev/models/family_member.dart';
+import 'package:prewev/models/medicine.dart';
+import 'package:prewev/models/prescription.dart';
 import 'package:prewev/screens/family/member_form_page.dart';
 import 'package:prewev/screens/family/widgets/member_form.dart';
 import 'package:prewev/screens/first_run/first_run_page.dart';
 import 'package:prewev/screens/more/more_page.dart';
 import 'package:prewev/state/family_store.dart';
+import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/screens/today/today_page.dart';
 import 'package:prewev/utilities/app_settings.dart';
 import 'package:prewev/utilities/avatar_color_picker.dart';
@@ -30,11 +33,15 @@ Future<FamilyStore> openApp(WidgetTester tester, {bool bangla = false, bool with
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
   if (bangla) await AppSettings.instance.setLanguage('bn');
-  final store = await tester.runAsync(() => createTestStore(withPrimary: withPrimary));
-  await tester.pumpWidget(PrewevApp(familyStore: store));
+  final stores = await tester.runAsync(() => createTestStores(withPrimary: withPrimary));
+  testPrescriptions = stores!.prescriptions;
+  await tester.pumpWidget(PrewevApp(familyStore: stores.family, prescriptionStore: stores.prescriptions));
   await tester.pumpAndSettle();
-  return store!;
+  return stores.family;
 }
+
+/// The prescriptions of the app opened last by [openApp].
+late PrescriptionStore testPrescriptions;
 
 /// Pumps small steps until [finder] shows (up to 3 seconds). Used for the
 /// toast, which pumpAndSettle would let fade away before we can look.
@@ -56,6 +63,12 @@ Future<FamilyStore> openAppWithSon(WidgetTester tester, {bool bangla = false, St
       ));
   await tester.pumpAndSettle();
   return store;
+}
+
+/// Opens the Records tab.
+Future<void> openRecordsTab(WidgetTester tester) async {
+  await tester.tap(navLabel('Records'));
+  await tester.pumpAndSettle();
 }
 
 /// Opens the Family tab.
@@ -594,5 +607,149 @@ void main() {
 
     expect(find.text('রাফি ইসলাম-এর তথ্য দেখছেন (ছেলে)', findRichText: true), findsOneWidget);
     expect(find.text('নিজের তথ্য'), findsOneWidget);
+  });
+
+  /// ================= E-a2: RECORDS, MEDICINE ONLY, DETAILS =================
+  testWidgets('E1: the Records tab starts empty with its two buttons', (tester) async {
+    await openApp(tester);
+    await openRecordsTab(tester);
+
+    expect(find.text('No prescriptions or medicines yet. Use a button above to start.'), findsOneWidget);
+    expect(find.text('New prescription'), findsOneWidget);
+    expect(find.text('Medicine only'), findsOneWidget);
+    expect(find.text("আহসান's records"), findsOneWidget);
+  });
+
+  testWidgets('E8: adding Fexo and Montair without a prescription', (tester) async {
+    final family = await openApp(tester);
+    await openRecordsTab(tester);
+
+    await tester.tap(find.text('Medicine only'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add medicine only'), findsOneWidget);
+
+    // Nothing filled: two clear messages, nothing saved.
+    await tester.tap(find.text('Save medicine'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter the medicine name'), findsOneWidget);
+    expect(find.text('Pick at least one time'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('medicine_name')), 'Fexo 120mg');
+    await tester.enterText(find.byKey(const Key('medicine_reason')), 'Cold');
+    await tester.ensureVisible(find.byKey(const Key('slot_2')));
+    await tester.tap(find.byKey(const Key('slot_2'))); // রাত
+    await tester.pumpAndSettle();
+    expect(find.text('0+0+1'), findsOneWidget);
+
+    await tester.tap(find.text('Save medicine'));
+    await pumpUntilFound(tester, find.text('Medicine saved'));
+    await tester.pumpAndSettle();
+
+    // The new record opens, with Fexo and its own 5-day course.
+    expect(find.text('Cold'), findsOneWidget);
+    expect(find.text('No prescription'), findsOneWidget);
+    expect(find.text('Fexo 120mg'), findsOneWidget);
+    expect(find.text('0+0+1 · Any time'), findsOneWidget);
+    expect(find.text('Day 1 of 5'), findsOneWidget);
+
+    // Montair goes into the same record.
+    await tester.tap(find.text('Add medicine'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('medicine_name')), 'Montair 10mg');
+    await tester.ensureVisible(find.byKey(const Key('slot_2')));
+    await tester.tap(find.byKey(const Key('slot_2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save medicine'));
+    await pumpUntilFound(tester, find.text('Medicine saved'));
+    await tester.pumpAndSettle();
+    expect(find.text('Medicines (2)'), findsOneWidget);
+
+    // Back on the list: one card with both names.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Fexo 120mg · Montair 10mg'), findsOneWidget);
+    expect(find.text('Active (1)'), findsOneWidget);
+
+    final records = await tester.runAsync(() => testPrescriptions.repository.prescriptionsOf(family.primary!.id));
+    expect(records!.single.kind, PrescriptionKind.noPrescription);
+  });
+
+  testWidgets('E6: Mark complete stays off while a medicine is running', (tester) async {
+    final family = await openApp(tester);
+    final memberId = family.primary!.id;
+    await tester.runAsync(() async {
+      final rx = await testPrescriptions.addPrescription(
+        memberId: memberId,
+        kind: PrescriptionKind.prescription,
+        title: 'Fever',
+        prescribedOn: DateTime.now(),
+        doctorName: 'Dr. Samia Rahman',
+      );
+      await testPrescriptions.addMedicine(
+        prescriptionId: rx.id,
+        name: 'Napa 500mg',
+        doseAmount: 1,
+        doseUnit: DoseUnit.tablet,
+        times: const [DoseTime(8, 0)],
+        food: FoodTiming.after,
+        startDate: DateTime.now(),
+        durationKind: DurationKind.days,
+        durationDays: 3,
+      );
+    });
+    await openRecordsTab(tester);
+    await tester.tap(find.text('Fever'));
+    await tester.pumpAndSettle();
+
+    final button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Mark complete'));
+    expect(button.onPressed, isNull);
+    expect(find.text('Can be marked complete when every medicine has ended (3 more days)'), findsOneWidget);
+    expect(find.text('Day 1 of 3'), findsOneWidget);
+  });
+
+  testWidgets('E6: a finished course can be marked complete by the user', (tester) async {
+    final family = await openApp(tester);
+    final memberId = family.primary!.id;
+    final tenDaysAgo = DateTime.now().subtract(const Duration(days: 10));
+    await tester.runAsync(() async {
+      final rx = await testPrescriptions.addPrescription(
+        memberId: memberId,
+        kind: PrescriptionKind.prescription,
+        title: 'Stomach upset',
+        prescribedOn: tenDaysAgo,
+      );
+      await testPrescriptions.addMedicine(
+        prescriptionId: rx.id,
+        name: 'Flagyl 400mg',
+        doseAmount: 1,
+        doseUnit: DoseUnit.tablet,
+        times: const [DoseTime(8, 0), DoseTime(20, 0)],
+        food: FoodTiming.after,
+        startDate: tenDaysAgo,
+        durationKind: DurationKind.days,
+        durationDays: 5,
+      );
+    });
+    await openRecordsTab(tester);
+    await tester.tap(find.text('Stomach upset'));
+    await tester.pumpAndSettle();
+
+    // Still Active: nothing completes by itself.
+    expect(find.text('Active'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Mark complete'));
+    await pumpUntilFound(tester, find.text('Marked as complete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Complete'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Mark complete'), findsNothing);
+  });
+
+  testWidgets('E1: the Records tab in Bangla', (tester) async {
+    await openApp(tester, bangla: true);
+    await tester.tap(navLabel('রেকর্ড'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('প্রেসক্রিপশন'), findsOneWidget);
+    expect(find.text('শুধু ওষুধ'), findsOneWidget);
+    expect(find.text('আহসান-এর রেকর্ড'), findsOneWidget);
   });
 }
