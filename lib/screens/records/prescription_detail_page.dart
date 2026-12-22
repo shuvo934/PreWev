@@ -8,6 +8,7 @@ import 'package:prewev/models/prescription.dart';
 import 'package:prewev/screens/records/attachment_viewer_page.dart';
 import 'package:prewev/screens/records/medicine_form_page.dart';
 import 'package:prewev/screens/records/prescription_form_page.dart';
+import 'package:prewev/screens/records/test_result_page.dart';
 import 'package:prewev/screens/records/widgets/add_prescription_sheet.dart';
 import 'package:prewev/screens/records/widgets/record_bits.dart';
 import 'package:prewev/state/prescription_store.dart';
@@ -26,7 +27,7 @@ import 'package:prewev/widgets/pill_icon.dart';
 ///
 /// Shows each medicine with its OWN progress. "সম্পন্ন করুন" works only
 /// when every medicine has ended (D-009); it is never done automatically.
-/// Photos and PDFs are shown at the top (ধাপ E-b); test results come in E-d.
+/// Photos and PDFs are shown at the top (ধাপ E-b); test results open E7 (ধাপ E-d).
 class PrescriptionDetailPage extends StatelessWidget {
   static const String id = 'prescription_detail_page';
 
@@ -51,7 +52,11 @@ class PrescriptionDetailPage extends StatelessWidget {
                 IconButton(
                   tooltip: s.edit,
                   icon: const Icon(Icons.edit_outlined),
-                  onPressed: () => Navigator.of(context).pushNamed(PrescriptionFormPage.id, arguments: details.prescription.id),
+                  onPressed:
+                      () => Navigator.of(context).pushNamed(
+                        PrescriptionFormPage.id,
+                        arguments: details.prescription.id,
+                      ),
                 ),
                 IconButton(
                   tooltip: s.delete,
@@ -61,9 +66,12 @@ class PrescriptionDetailPage extends StatelessWidget {
               ],
             ],
           ),
-          body: details == null
-              ? (snapshot.connectionState == ConnectionState.done ? const SizedBox.shrink() : const Center(child: CircularProgressIndicator()))
-              : _DetailsBody(details: details),
+          body:
+              details == null
+                  ? (snapshot.connectionState == ConnectionState.done
+                      ? const SizedBox.shrink()
+                      : const Center(child: CircularProgressIndicator()))
+                  : _DetailsBody(details: details),
         );
       },
     );
@@ -74,7 +82,12 @@ class PrescriptionDetailPage extends StatelessWidget {
 Future<void> _delete(BuildContext context, AppStrings s, String id) async {
   final store = PrescriptionScope.of(context);
   final navigator = Navigator.of(context);
-  final yes = await showConfirmDialog(context, title: s.deleteRxTitle, body: s.deleteRxBody, confirmLabel: s.deleteConfirm);
+  final yes = await showConfirmDialog(
+    context,
+    title: s.deleteRxTitle,
+    body: s.deleteRxBody,
+    confirmLabel: s.deleteConfirm,
+  );
   if (!yes || !context.mounted) return;
   try {
     await store.deletePrescription(id);
@@ -95,7 +108,14 @@ class _Details {
   final Map<String, Uint8List> fileBytes;
   final bool canComplete;
 
-  _Details(this.prescription, this.medicines, this.tests, this.files, this.fileBytes, this.canComplete);
+  _Details(
+    this.prescription,
+    this.medicines,
+    this.tests,
+    this.files,
+    this.fileBytes,
+    this.canComplete,
+  );
 
   static Future<_Details?> load(PrescriptionStore store, String id) async {
     final prescription = await store.repository.getPrescription(id);
@@ -109,7 +129,14 @@ class _Details {
       if (bytes != null) fileBytes[file.id] = bytes;
     }
     final canComplete = await store.repository.canComplete(id);
-    return _Details(prescription, medicines, tests, files, fileBytes, canComplete);
+    return _Details(
+      prescription,
+      medicines,
+      tests,
+      files,
+      fileBytes,
+      canComplete,
+    );
   }
 }
 
@@ -137,7 +164,8 @@ class _DetailsBody extends StatelessWidget {
               _medicinesTitle(context, s, p),
               const SizedBox(height: 8),
               if (details.medicines.isEmpty) _emptyText(context, s),
-              for (final medicine in details.medicines) _medicineCard(context, s, medicine, today),
+              for (final medicine in details.medicines)
+                _medicineCard(context, s, medicine, today),
               if (details.tests.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 _testsSection(context, s),
@@ -157,7 +185,10 @@ class _DetailsBody extends StatelessWidget {
     final noRx = p.kind == PrescriptionKind.noPrescription;
     final lines = [
       if (p.doctorName != null) p.doctorName!,
-      DateFormatHelper.formatDate(p.prescribedOn ?? p.createdAt.toLocal(), s.language),
+      DateFormatHelper.formatDate(
+        p.prescribedOn ?? p.createdAt.toLocal(),
+        s.language,
+      ),
     ];
 
     return Container(
@@ -177,9 +208,17 @@ class _DetailsBody extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
             ),
             child: Center(
-              child: noRx
-                  ? PillIcon(size: 28, color: NoRxColors.foreground(context))
-                  : Icon(Icons.description_outlined, size: 28, color: colors.onContainer),
+              child:
+                  noRx
+                      ? PillIcon(
+                        size: 28,
+                        color: NoRxColors.foreground(context),
+                      )
+                      : Icon(
+                        Icons.description_outlined,
+                        size: 28,
+                        color: colors.onContainer,
+                      ),
             ),
           ),
           const SizedBox(width: 14),
@@ -192,17 +231,38 @@ class _DetailsBody extends StatelessWidget {
                   runSpacing: 4,
                   children: [
                     p.isActive
-                        ? SmallChip(text: s.statusActive, background: colors.container, foreground: colors.onContainer)
-                        : SmallChip(text: s.statusComplete, background: colors.surface2, foreground: colors.text2),
-                    if (noRx) SmallChip(text: s.noRxChip, background: NoRxColors.background(context), foreground: NoRxColors.foreground(context)),
+                        ? SmallChip(
+                          text: s.statusActive,
+                          background: colors.container,
+                          foreground: colors.onContainer,
+                        )
+                        : SmallChip(
+                          text: s.statusComplete,
+                          background: colors.surface2,
+                          foreground: colors.text2,
+                        ),
+                    if (noRx)
+                      SmallChip(
+                        text: s.noRxChip,
+                        background: NoRxColors.background(context),
+                        foreground: NoRxColors.foreground(context),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
                   p.title ?? (noRx ? s.noRxTitle : s.prescriptionTitle),
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: colors.text1),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: colors.text1,
+                  ),
                 ),
-                for (final line in lines) Text(line, style: TextStyle(fontSize: 13, color: colors.text2)),
+                for (final line in lines)
+                  Text(
+                    line,
+                    style: TextStyle(fontSize: 13, color: colors.text2),
+                  ),
               ],
             ),
           ),
@@ -222,8 +282,14 @@ class _DetailsBody extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                details.files.isEmpty ? s.filesSection : '${s.filesSection} (${s.number(details.files.length)})',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.text1),
+                details.files.isEmpty
+                    ? s.filesSection
+                    : '${s.filesSection} (${s.number(details.files.length)})',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: colors.text1,
+                ),
               ),
             ),
             TextButton.icon(
@@ -246,8 +312,15 @@ class _DetailsBody extends StatelessWidget {
                 final bytes = details.fileBytes[file.id];
                 if (bytes == null) return const SizedBox.shrink();
                 return GestureDetector(
-                  onTap: () => Navigator.of(context).pushNamed(AttachmentViewerPage.id, arguments: file),
-                  child: AttachmentThumb(kind: file.kind, bytes: bytes, pageCount: file.pageCount),
+                  onTap:
+                      () => Navigator.of(
+                        context,
+                      ).pushNamed(AttachmentViewerPage.id, arguments: file),
+                  child: AttachmentThumb(
+                    kind: file.kind,
+                    bytes: bytes,
+                    pageCount: file.pageCount,
+                  ),
                 );
               },
             ),
@@ -256,14 +329,23 @@ class _DetailsBody extends StatelessWidget {
     );
   }
 
-  Future<void> _addFile(BuildContext context, AppStrings s, String prescriptionId) async {
+  Future<void> _addFile(
+    BuildContext context,
+    AppStrings s,
+    String prescriptionId,
+  ) async {
     final store = PrescriptionScope.of(context);
     final source = await showAttachmentSourceSheet(context);
     if (source == null || !context.mounted) return;
     final pending = await pickAttachment(context, source);
     if (pending == null || !context.mounted) return;
     try {
-      await store.addFile(prescriptionId, pending.kind, pending.bytes, pageCount: pending.pageCount);
+      await store.addFile(
+        prescriptionId,
+        pending.kind,
+        pending.bytes,
+        pageCount: pending.pageCount,
+      );
       if (context.mounted) showAppToast(context, s.fileAdded);
     } catch (_) {
       if (context.mounted) showAppToast(context, s.errSave, error: true);
@@ -278,12 +360,20 @@ class _DetailsBody extends StatelessWidget {
         Expanded(
           child: Text(
             s.medicinesCount(details.medicines.length),
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.text1),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: colors.text1,
+            ),
           ),
         ),
         if (p.isActive)
           TextButton.icon(
-            onPressed: () => Navigator.of(context).pushNamed(MedicineFormPage.id, arguments: MedicineFormArgs.add(p.id)),
+            onPressed:
+                () => Navigator.of(context).pushNamed(
+                  MedicineFormPage.id,
+                  arguments: MedicineFormArgs.add(p.id),
+                ),
             icon: const Icon(Icons.add_rounded, size: 18),
             label: Text(s.addMoreMedicine),
           ),
@@ -295,13 +385,21 @@ class _DetailsBody extends StatelessWidget {
     final colors = AppColors.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-      child: Text(s.noMedicines, style: TextStyle(fontSize: 14, color: colors.text2)),
+      child: Text(
+        s.noMedicines,
+        style: TextStyle(fontSize: 14, color: colors.text2),
+      ),
     );
   }
 
   /// ================= ONE MEDICINE =================
   /// Name, ১+০+১ · খাবারের পরে, its own progress. Tap to edit.
-  Widget _medicineCard(BuildContext context, AppStrings s, Medicine m, DateTime today) {
+  Widget _medicineCard(
+    BuildContext context,
+    AppStrings s,
+    Medicine m,
+    DateTime today,
+  ) {
     final colors = AppColors.of(context);
     final ended = m.hasEndedBy(today);
     return Padding(
@@ -310,12 +408,19 @@ class _DetailsBody extends StatelessWidget {
         opacity: ended ? 0.75 : 1,
         child: Material(
           color: ended ? colors.background : colors.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: colors.border)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: colors.border),
+          ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: details.prescription.isActive
-                ? () => Navigator.of(context).pushNamed(MedicineFormPage.id, arguments: MedicineFormArgs.edit(m))
-                : null,
+            onTap:
+                details.prescription.isActive
+                    ? () => Navigator.of(context).pushNamed(
+                      MedicineFormPage.id,
+                      arguments: MedicineFormArgs.edit(m),
+                    )
+                    : null,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -326,22 +431,51 @@ class _DetailsBody extends StatelessWidget {
                       Container(
                         width: 38,
                         height: 38,
-                        decoration: BoxDecoration(color: NoRxColors.background(context), borderRadius: BorderRadius.circular(10)),
-                        child: Center(child: PillIcon(size: 20, color: NoRxColors.foreground(context))),
+                        decoration: BoxDecoration(
+                          color: NoRxColors.background(context),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Center(
+                          child: PillIcon(
+                            size: 20,
+                            color: NoRxColors.foreground(context),
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(m.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.text1)),
-                            Text(medicineSummary(s, m), style: TextStyle(fontSize: 12, color: colors.text2)),
+                            Text(
+                              m.name,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: colors.text1,
+                              ),
+                            ),
+                            Text(
+                              medicineSummary(s, m),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: colors.text2,
+                              ),
+                            ),
                           ],
                         ),
                       ),
                       ended
-                          ? SmallChip(text: s.medEnded, background: colors.surface2, foreground: colors.text2)
-                          : SmallChip(text: s.medRunning, background: colors.container, foreground: colors.onContainer),
+                          ? SmallChip(
+                            text: s.medEnded,
+                            background: colors.surface2,
+                            foreground: colors.text2,
+                          )
+                          : SmallChip(
+                            text: s.medRunning,
+                            background: colors.container,
+                            foreground: colors.onContainer,
+                          ),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -356,7 +490,8 @@ class _DetailsBody extends StatelessWidget {
   }
 
   /// ================= TESTS =================
-  /// The tests the doctor asked for. Adding results comes in step E-d.
+  /// The tests the doctor asked for. "ফল যোগ করুন" opens E7; a test with a
+  /// result shows its date and result, and opens E7 to see or change it.
   Widget _testsSection(BuildContext context, AppStrings s) {
     final colors = AppColors.of(context);
     return Column(
@@ -366,51 +501,129 @@ class _DetailsBody extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
           child: Text(
             '${s.testsSection} (${s.number(details.tests.length)})',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.text1),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: colors.text1,
+            ),
           ),
         ),
-        for (final test in details.tests)
-          Container(
-            margin: const EdgeInsets.only(bottom: 8),
+        for (final test in details.tests) _testRow(context, s, colors, test),
+      ],
+    );
+  }
+
+  Widget _testRow(
+    BuildContext context,
+    AppStrings s,
+    AppColors colors,
+    PrescriptionTest test,
+  ) {
+    void open() =>
+        Navigator.of(context).pushNamed(TestResultPage.id, arguments: test.id);
+    final date = test.resultDate;
+    final subtitle =
+        !test.hasResult
+            ? s.noResultYet
+            : [
+              if (date != null) DateFormatHelper.formatDate(date, s.language),
+              test.resultText!,
+            ].join(' · ');
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: colors.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: open,
+          child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: colors.border),
-            ),
             child: Row(
               children: [
                 Container(
                   width: 36,
                   height: 36,
-                  decoration: BoxDecoration(color: colors.container, borderRadius: BorderRadius.circular(10)),
-                  child: Icon(Icons.science_outlined, size: 20, color: colors.onContainer),
+                  decoration: BoxDecoration(
+                    color: colors.container,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    Icons.science_outlined,
+                    size: 20,
+                    color: colors.onContainer,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(test.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.text1)),
                       Text(
-                        test.hasResult ? test.resultText! : s.noResultYet,
+                        test.name,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: colors.text1,
+                        ),
+                      ),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 12, color: colors.text2),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
+                if (test.hasResult)
+                  SmallChip(
+                    text: '${s.hasResultLabel} ✓',
+                    background: colors.successContainer,
+                    foreground: colors.onSuccessContainer,
+                  )
+                else
+                  FilledButton.tonal(
+                    key: Key('add_result_${test.name}'),
+                    onPressed: open,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.container,
+                      foregroundColor: colors.onContainer,
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    child: Text(s.addResult),
+                  ),
               ],
             ),
           ),
-      ],
+        ),
+      ),
     );
   }
 
   /// মতামত, পরামর্শ and নোট, when written.
-  List<Widget> _notesSection(BuildContext context, AppStrings s, Prescription p) {
+  List<Widget> _notesSection(
+    BuildContext context,
+    AppStrings s,
+    Prescription p,
+  ) {
     final colors = AppColors.of(context);
     final items = [
-      if (p.kind == PrescriptionKind.prescription && p.diagnosis != null) (s.diagnosisLabel, p.diagnosis!),
+      if (p.kind == PrescriptionKind.prescription && p.diagnosis != null)
+        (s.diagnosisLabel, p.diagnosis!),
       if (p.advice != null) (s.adviceLabel, p.advice!),
       if (p.notes != null) (s.notesLabel, p.notes!),
     ];
@@ -419,13 +632,30 @@ class _DetailsBody extends StatelessWidget {
         Container(
           margin: const EdgeInsets.only(top: 8),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(color: colors.soft, borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(
+            color: colors.soft,
+            borderRadius: BorderRadius.circular(14),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.onContainer)),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: colors.onContainer,
+                ),
+              ),
               const SizedBox(height: 2),
-              Text(text, style: TextStyle(fontSize: 14, height: 1.5, color: colors.text1)),
+              Text(
+                text,
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.5,
+                  color: colors.text1,
+                ),
+              ),
             ],
           ),
         ),
@@ -439,11 +669,14 @@ class _DetailsBody extends StatelessWidget {
     final can = details.canComplete;
     String? reason;
     if (!can) {
-      final running = details.medicines.where((m) => !m.hasEndedBy(today)).toList();
+      final running =
+          details.medicines.where((m) => !m.hasEndedBy(today)).toList();
       if (running.any((m) => m.endDate == null)) {
         reason = s.completeWaitOngoing;
       } else {
-        final lastEnd = running.map((m) => m.endDate!).reduce((a, b) => a.isAfter(b) ? a : b);
+        final lastEnd = running
+            .map((m) => m.endDate!)
+            .reduce((a, b) => a.isAfter(b) ? a : b);
         reason = s.completeWait(lastEnd.difference(dateOnly(today)).inDays + 1);
       }
     }
@@ -452,7 +685,9 @@ class _DetailsBody extends StatelessWidget {
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-        decoration: BoxDecoration(border: Border(top: BorderSide(color: colors.border))),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: colors.border)),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -462,15 +697,24 @@ class _DetailsBody extends StatelessWidget {
               child: FilledButton(
                 onPressed: can ? () => _complete(context, s) : null,
                 style: FilledButton.styleFrom(
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 child: Text(s.completeBtn),
               ),
             ),
             if (reason != null) ...[
               const SizedBox(height: 6),
-              Text(reason, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: colors.text2)),
+              Text(
+                reason,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: colors.text2),
+              ),
             ],
           ],
         ),

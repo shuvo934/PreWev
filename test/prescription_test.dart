@@ -266,12 +266,12 @@ void main() {
     final cbc = await repo.addTest(prescriptionId: rx.id, name: 'CBC');
     expect(cbc.hasResult, isFalse);
 
-    await repo.saveTestResult(cbc.id, date: day(2), result: 'Hb 12.5 g/dL');
+    await repo.saveTestResult(cbc.id, date: day(1), result: 'Hb 12.5 g/dL');
     var saved = (await repo.testsOf(rx.id)).single;
     expect(saved.hasResult, isTrue);
-    expect(saved.resultDate, day(2));
+    expect(saved.resultDate, day(1));
 
-    await repo.saveTestResult(cbc.id, date: day(3), result: 'Hb 13.0 g/dL', notes: 'আবার করানো');
+    await repo.saveTestResult(cbc.id, date: day(2), result: 'Hb 13.0 g/dL', notes: 'আবার করানো');
     saved = (await repo.testsOf(rx.id)).single;
     expect(saved.resultText, 'Hb 13.0 g/dL');
     expect(saved.notes, 'আবার করানো');
@@ -316,5 +316,34 @@ void main() {
     await repo.deletePrescription(rx.id);
     final left = await db.rawQuery('SELECT COUNT(*) AS n FROM prescription_files');
     expect(left.first['n'], 0);
+  });
+
+  /// ================= E-d: TEST RESULTS =================
+  test('E-d: report photos belong to their test, apart from the prescription files', () async {
+    final rx = await doctorRx(ahsan);
+    final xray = await repo.addTest(prescriptionId: rx.id, name: 'Chest X-ray');
+    await repo.addFile(prescriptionId: rx.id, kind: PrescriptionFileKind.image, bytes: Uint8List.fromList([1, 2, 3]));
+    await repo.addFile(prescriptionId: rx.id, testId: xray.id, kind: PrescriptionFileKind.image, bytes: Uint8List.fromList([4, 5, 6]));
+
+    expect((await repo.filesOf(rx.id)).length, 1); // the prescription's own photo only
+    final reports = await repo.filesOfTest(xray.id);
+    expect(reports.single.testId, xray.id);
+    expect(await repo.fileBytes(reports.single.id), [4, 5, 6]);
+
+    // Deleting the test deletes its report photos, not the prescription photo.
+    await repo.deleteTest(xray.id);
+    expect(await repo.filesOfTest(xray.id), isEmpty);
+    expect((await repo.filesOf(rx.id)).length, 1);
+  });
+
+  test('E-d: a result needs text and cannot be dated in the future', () async {
+    final rx = await doctorRx(ahsan);
+    final cbc = await repo.addTest(prescriptionId: rx.id, name: 'CBC');
+    await expectLater(() => repo.saveTestResult(cbc.id, date: DateTime.now(), result: '  '), throwsArgumentError);
+    await expectLater(
+      () => repo.saveTestResult(cbc.id, date: DateTime.now().add(const Duration(days: 1)), result: 'Normal'),
+      throwsArgumentError,
+    );
+    expect((await repo.getTest(cbc.id))!.hasResult, isFalse);
   });
 }

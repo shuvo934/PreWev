@@ -243,6 +243,7 @@ class PrescriptionRepository {
   /// Saves (or changes) a test's result.
   Future<void> saveTestResult(String testId, {required DateTime date, required String result, String? notes}) async {
     if (result.trim().isEmpty) throw ArgumentError('Result is required.');
+    if (dateOnly(date).isAfter(dateOnly(DateTime.now()))) throw ArgumentError('Test date cannot be in the future.');
     final changed = await _db.update(
       _tests,
       {
@@ -255,6 +256,11 @@ class PrescriptionRepository {
       whereArgs: [testId],
     );
     if (changed == 0) throw StateError('Test not found.');
+  }
+
+  Future<PrescriptionTest?> getTest(String testId) async {
+    final rows = await _db.query(_tests, where: 'id = ?', whereArgs: [testId], limit: 1);
+    return rows.isEmpty ? null : PrescriptionTest.fromMap(rows.first);
   }
 
   Future<void> deleteTest(String testId) async {
@@ -275,6 +281,7 @@ class PrescriptionRepository {
     required PrescriptionFileKind kind,
     required Uint8List bytes,
     int pageCount = 1,
+    String? testId,
   }) async {
     if (bytes.isEmpty) throw ArgumentError('The file is empty.');
     if (bytes.length > maxFileBytes) throw ArgumentError('The file is larger than 15 MB.');
@@ -282,6 +289,7 @@ class PrescriptionRepository {
     final file = PrescriptionFile(
       id: IdGenerator.newId(),
       prescriptionId: prescriptionId,
+      testId: testId,
       kind: kind,
       sizeBytes: bytes.length,
       pageCount: pageCount,
@@ -290,6 +298,7 @@ class PrescriptionRepository {
     await _db.insert(_files, {
       'id': file.id,
       'prescription_id': prescriptionId,
+      'test_id': testId,
       'kind': kind.name,
       'bytes': bytes,
       'size_bytes': file.sizeBytes,
@@ -299,15 +308,23 @@ class PrescriptionRepository {
     return file;
   }
 
-  /// The files of one prescription, without their bytes, oldest first.
+  static const List<String> _fileColumns = ['id', 'prescription_id', 'test_id', 'kind', 'size_bytes', 'page_count', 'created_at'];
+
+  /// The prescription's own files (not test reports), without their bytes, oldest first.
   Future<List<PrescriptionFile>> filesOf(String prescriptionId) async {
     final rows = await _db.query(
       _files,
-      columns: ['id', 'prescription_id', 'kind', 'size_bytes', 'page_count', 'created_at'],
-      where: 'prescription_id = ?',
+      columns: _fileColumns,
+      where: 'prescription_id = ? AND test_id IS NULL',
       whereArgs: [prescriptionId],
       orderBy: 'created_at ASC',
     );
+    return rows.map(PrescriptionFile.fromMap).toList();
+  }
+
+  /// One test's report photos, without their bytes, oldest first (ধাপ E-d).
+  Future<List<PrescriptionFile>> filesOfTest(String testId) async {
+    final rows = await _db.query(_files, columns: _fileColumns, where: 'test_id = ?', whereArgs: [testId], orderBy: 'created_at ASC');
     return rows.map(PrescriptionFile.fromMap).toList();
   }
 

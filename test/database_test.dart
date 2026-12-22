@@ -267,6 +267,25 @@ void main() {
     await old.close();
   });
 
+  test('E-d: a version-5 database upgrades to version 6 with test report photos', () async {
+    final old = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 5,
+        singleInstance: false,
+        onConfigure: AppDatabase.onConfigure,
+        onCreate: (database, _) => AppDatabase.runMigrations(database, 0, 5),
+      ),
+    );
+    Future<List<Object?>> columns() async =>
+        (await old.rawQuery('PRAGMA table_info(prescription_files)')).map((row) => row['name']).toList();
+    expect(await columns(), isNot(contains('test_id')));
+
+    await AppDatabase.onUpgrade(old, 5, 6);
+    expect(await columns(), contains('test_id'));
+    await old.close();
+  });
+
   test('D1: primary account needs a valid mobile number; members may skip it', () async {
     expect(
       () => repository.add(

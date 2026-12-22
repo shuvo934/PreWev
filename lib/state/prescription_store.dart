@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/models/prescription.dart';
 import 'package:prewev/repositories/prescription_repository.dart';
+import 'package:prewev/utilities/attachment_picker.dart';
 
 /// App-wide access to prescriptions and medicines (ধাপ E).
 ///
@@ -76,6 +77,31 @@ class PrescriptionStore extends ChangeNotifier {
   Future<void> addTest(String prescriptionId, String name) async {
     await repository.addTest(prescriptionId: prescriptionId, name: name);
     notifyListeners();
+  }
+
+  /// Saves the result (ধাপ E-d) and any new report photos together.
+  Future<void> saveTestResult(
+    PrescriptionTest test, {
+    required DateTime date,
+    required String result,
+    String? notes,
+    List<PendingAttachment> newPhotos = const [],
+  }) async {
+    try {
+      await repository.saveTestResult(test.id, date: date, result: result, notes: notes);
+      for (final photo in newPhotos) {
+        await repository.addFile(
+          prescriptionId: test.prescriptionId,
+          testId: test.id,
+          kind: photo.kind,
+          bytes: photo.bytes,
+          pageCount: photo.pageCount,
+        );
+      }
+    } finally {
+      // Even if a photo failed, what was saved shows up on screen.
+      notifyListeners();
+    }
   }
 
   Future<void> deleteTest(String testId) async {

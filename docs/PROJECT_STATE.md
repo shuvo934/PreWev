@@ -26,7 +26,7 @@
 - **সম্পন্ন:** E-a2 — রেকর্ড tab, শুধু ওষুধ, ওষুধের form, বিস্তারিত ✅
 - **সম্পন্ন:** E-a3 — নতুন প্রেসক্রিপশন (হাতে লেখা), ওষুধ ভাগ, সম্পাদনা, বন্ধ, মোছা ✅
 - **সম্পন্ন:** E-b — ছবি আর PDF সংযুক্ত করা, database v5 ✅
-- **এখন চলছে:** E-c — OCR আর যাচাইয়ের পাতা (code দেওয়া হয়েছে, Owner-এর run বাকি)
+- **এখন চলছে:** E-d — পরীক্ষার ফল (E7), DB v6 (code দেওয়া হয়েছে, Owner-এর run বাকি)। E-c ✅ (+89, PDMS PDF-এ ৫টা ওষুধ ঠিকভাবে পড়া গেছে)
 - প্রথমবার খোলার default: English + System theme (D-022)
 - App-এ এখনো Flutter-এর default counter app। কোনো PreWev code লেখা হয়নি।
 
@@ -46,7 +46,7 @@
 | B | B1 shell → B2 ভাষা ও theme → B3 আজ screen (mock data) | ✅ সম্পন্ন (B1, B2, B2b, B3) |
 | C | C1 Flutter আপগ্রেড → C2 local database-এর ভিত্তি | ✅ সম্পন্ন (C1, C2) |
 | D | D-1a data → D-1b প্রথমবার + form → D-1c তালিকা → D-2 মোছা → D-3 সদস্য বাছাই | ✅ সম্পূর্ণ |
-| E | Prescription: E-a1 data → E-a2 হাতে লেখা screen → E-b ছবি → E-c OCR → E-d পরীক্ষা | ⏳ E-a3 চলছে (design, E-a1, E-a2 ✅) |
+| E | Prescription: E-a1 data → E-a2 হাতে লেখা screen → E-b ছবি → E-c OCR → E-d পরীক্ষা | ⏳ E-d চলছে (design, E-a1–E-a3, E-b, E-c ✅) |
 | F | প্রতি ওষুধের মেয়াদ আর reminder | — |
 | G | Today dashboard (real data) | — |
 | H | টিকা (আমার টিকা, dose history, reminder, তথ্যভাণ্ডার) | — |

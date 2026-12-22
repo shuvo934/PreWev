@@ -10,6 +10,7 @@ import 'package:prewev/models/medicine.dart';
 import 'package:prewev/models/prescription.dart';
 import 'package:prewev/screens/family/member_form_page.dart';
 import 'package:prewev/screens/records/ocr_review_page.dart';
+import 'package:prewev/screens/records/prescription_detail_page.dart';
 import 'package:prewev/screens/records/prescription_form_page.dart';
 import 'package:prewev/utilities/attachment_picker.dart';
 import 'package:prewev/utilities/ocr_reader.dart';
@@ -1027,6 +1028,49 @@ void main() {
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(find.text('Pick at least one time'), findsOneWidget);
+  });
+
+  /// ================= E-d: TEST RESULTS =================
+  testWidgets('E7: a test result is written by hand and shows on the prescription', (tester) async {
+    final family = await openApp(tester);
+    late Prescription rx;
+    await tester.runAsync(() async {
+      rx = await testPrescriptions.addPrescription(
+        memberId: family.primary!.id,
+        kind: PrescriptionKind.prescription,
+        title: 'Cough',
+        prescribedOn: DateTime.now(),
+        doctorName: 'Dr. Samia Rahman',
+      );
+      await testPrescriptions.addTest(rx.id, 'Chest X-ray');
+    });
+    tester.state<NavigatorState>(find.byType(Navigator).first).pushNamed(PrescriptionDetailPage.id, arguments: rx.id);
+    await tester.pumpAndSettle();
+
+    expect(find.text('No result yet'), findsOneWidget);
+    final addResult = find.byKey(const Key('add_result_Chest X-ray'));
+    await tester.ensureVisible(addResult);
+    await tester.pumpAndSettle();
+    await tester.tap(addResult);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Test result'), findsOneWidget);
+    expect(find.text('Cough · Dr. Samia Rahman'), findsOneWidget);
+
+    // A result is required.
+    await tester.tap(find.text('Save result'));
+    await tester.pumpAndSettle();
+    expect(find.text('Write the result'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('test_result')), 'Lungs normal');
+    await tester.tap(find.text('Save result'));
+    await pumpUntilFound(tester, find.text('Result saved'));
+    await tester.pumpAndSettle();
+
+    // Back on the prescription: the result and its date, no button any more.
+    expect(find.text('Has result ✓'), findsOneWidget);
+    expect(find.textContaining('Lungs normal'), findsOneWidget);
+    expect(find.byKey(const Key('add_result_Chest X-ray')), findsNothing);
   });
 }
 

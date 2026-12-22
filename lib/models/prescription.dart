@@ -183,6 +183,9 @@ enum PrescriptionFileKind { image, pdf }
 class PrescriptionFile {
   final String id;
   final String prescriptionId;
+
+  /// Set for a test report photo (ধাপ E-d); null for a prescription file.
+  final String? testId;
   final PrescriptionFileKind kind;
   final int sizeBytes;
 
@@ -193,6 +196,7 @@ class PrescriptionFile {
   const PrescriptionFile({
     required this.id,
     required this.prescriptionId,
+    this.testId,
     required this.kind,
     required this.sizeBytes,
     required this.pageCount,
@@ -205,6 +209,7 @@ class PrescriptionFile {
     return PrescriptionFile(
       id: map['id'] as String,
       prescriptionId: map['prescription_id'] as String,
+      testId: map['test_id'] as String?,
       kind: PrescriptionFileKind.values.byName(map['kind'] as String),
       sizeBytes: map['size_bytes'] as int,
       pageCount: map['page_count'] as int,

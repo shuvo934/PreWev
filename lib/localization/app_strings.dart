@@ -252,7 +252,17 @@ class AppStrings {
     'stop_confirm': 'বন্ধ করুন',
     'tests_section': 'পরীক্ষা',
     'no_result_yet': 'এখনো ফল যোগ হয়নি',
-    'result_soon': 'ফল যোগ করার ব্যবস্থা আসছে পরের ধাপে',
+    'test_result_title': 'পরীক্ষার ফল',
+    'field_test_date': 'পরীক্ষার তারিখ',
+    'field_result': 'ফল',
+    'hint_result': 'যেমন: ফুসফুস স্বাভাবিক',
+    'err_result': 'ফল লিখুন',
+    'field_report_photos': 'রিপোর্টের ছবি',
+    'hint_test_notes': 'যেমন ডাক্তারকে দেখাতে হবে',
+    'save_result': 'ফল সংরক্ষণ করুন',
+    'result_saved': 'ফল সংরক্ষণ হয়েছে',
+    'add_result': 'ফল যোগ করুন',
+    'has_result': 'ফল আছে',
     'diagnosis_label': 'মতামত',
     'advice_label': 'পরামর্শ',
     'notes_label': 'নোট',
@@ -531,7 +541,17 @@ class AppStrings {
     'stop_confirm': 'Stop',
     'tests_section': 'Tests',
     'no_result_yet': 'No result yet',
-    'result_soon': 'Adding results comes in the next step',
+    'test_result_title': 'Test result',
+    'field_test_date': 'Test date',
+    'field_result': 'Result',
+    'hint_result': 'e.g. Lungs look normal',
+    'err_result': 'Write the result',
+    'field_report_photos': 'Report photos',
+    'hint_test_notes': 'e.g. Show it to the doctor',
+    'save_result': 'Save result',
+    'result_saved': 'Result saved',
+    'add_result': 'Add result',
+    'has_result': 'Has result',
     'diagnosis_label': 'Opinion',
     'advice_label': 'Advice',
     'notes_label': 'Notes',
@@ -957,7 +977,17 @@ class AppStrings {
   String get stopConfirm => text('stop_confirm');
   String get testsSection => text('tests_section');
   String get noResultYet => text('no_result_yet');
-  String get resultSoon => text('result_soon');
+  String get testResultTitle => text('test_result_title');
+  String get fieldTestDate => text('field_test_date');
+  String get fieldResult => text('field_result');
+  String get hintResult => text('hint_result');
+  String get errResult => text('err_result');
+  String get fieldReportPhotos => text('field_report_photos');
+  String get hintTestNotes => text('hint_test_notes');
+  String get saveResult => text('save_result');
+  String get resultSaved => text('result_saved');
+  String get addResult => text('add_result');
+  String get hasResultLabel => text('has_result');
   String get diagnosisLabel => text('diagnosis_label');
   String get adviceLabel => text('advice_label');
   String get notesLabel => text('notes_label');
