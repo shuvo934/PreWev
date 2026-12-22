@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/screens/more/reminder_settings_page.dart';
 import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/utilities/app_info.dart';
 import 'package:prewev/utilities/app_settings.dart';
@@ -31,6 +32,8 @@ class MorePage extends StatelessWidget {
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.text3),
             ),
           ),
+          _reminderCard(context),
+          const SizedBox(height: 12),
           _languageCard(context),
           const SizedBox(height: 12),
           _themeCard(context),
@@ -39,6 +42,30 @@ class MorePage extends StatelessWidget {
           const SizedBox(height: 16),
           _laterNote(context),
         ],
+      ),
+    );
+  }
+
+  /// ================= MEDICINE REMINDERS (ধাপ F) =================
+  Widget _reminderCard(BuildContext context) {
+    final s = AppStrings.of(context);
+    final colors = AppColors.of(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: const Key('open_reminder_settings'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => Navigator.of(context).pushNamed(ReminderSettingsPage.id),
+        child: AppCard(
+          child: Row(
+            children: [
+              _settingIcon(context, Icons.alarm_rounded),
+              const SizedBox(width: 12),
+              Expanded(child: _titleAndSubtitle(context, s.remTitle, s.remSub)),
+              Icon(Icons.chevron_right_rounded, color: colors.text3),
+            ],
+          ),
+        ),
       ),
     );
   }

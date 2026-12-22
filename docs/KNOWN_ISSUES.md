@@ -29,3 +29,7 @@
 - ML Kit-এর iOS অংশ Apple Silicon Mac-এর iPhone simulator-এ সরাসরি না চলার সমস্যা পরিচিত। iOS যাচাইয়ের ধাপে আসল iPhone-এ বা প্রয়োজনীয় setting দিয়ে চালাতে হতে পারে। Android-এ এর প্রভাব নেই।
 ## OCR শুধু ছাপা ইংরেজি পড়ে (E-c)
 - হাতে লেখা আর বাংলা প্রেসক্রিপশন থেকে প্রায় কিছুই পাওয়া যাবে না; তখন হাতে লিখতে হবে। হাতের লেখার জন্য AI (E-c2) D-035 অনুযায়ী পরে, ঐচ্ছিক।
+
+- (F-a) Play Store-এ দেওয়ার আগে merged manifest দেখতে হবে: `alarm` package নিজে USE_EXACT_ALARM যোগ করে কিনা। আমরা শুধু SCHEDULE_EXACT_ALARM চাই (ব্যবহারকারী নিজে চালু করেন)।
+- (F-a) "Lock screen-এ পুরো পর্দা" অনুমতির অবস্থা Android থেকে সহজে পড়া যায় না, তাই শুধু "Settings খুলুন" বোতাম। Battery saver ছাড় আর Xiaomi/Oppo/Vivo Autostart নির্দেশনা F-c-তে।
+- (F-a) iPhone-এ `alarm` package-এর সীমাবদ্ধতা (restart বা জোর করে বন্ধ করলে না বাজতে পারে, সাউন্ড/পুরো পর্দা সীমিত) — iOS ধাপে আলাদা পরিকল্পনা।

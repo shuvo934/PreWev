@@ -48,7 +48,7 @@ class AppStrings {
     'theme_dark': 'ডার্ক',
     'theme_system': 'সিস্টেম',
     'version_title': 'অ্যাপ সংস্করণ',
-    'more_later': 'Notification, Privacy, Backup আর টিকা তথ্যভাণ্ডার পরের ধাপে আসবে।',
+    'more_later': 'Privacy, Backup আর টিকা তথ্যভাণ্ডার পরের ধাপে আসবে।',
     // Today screen
     'greet_morning': 'শুভ সকাল',
     'greet_noon': 'শুভ দুপুর',
@@ -312,6 +312,40 @@ class AppStrings {
     'meds_to_add': 'যে ওষুধ যোগ হবে',
     'meds_to_add_note': 'সময় ধরা হবে সকাল ৮টা, দুপুর ২টা, রাত ১০টা। পরে প্রতিটা ওষুধ খুলে বদলাতে পারবেন।',
     'db_error': 'আপনার তথ্য খোলা যায়নি। App পুরো বন্ধ করে আবার খুলুন।',
+    'rem_title': 'ওষুধের reminder',
+    'rem_sub': 'Alarm, সাউন্ড ও অনুমতি',
+    'rem_intro': 'এই ধাপে শুধু পরীক্ষা alarm। আপনার phone-এ ঠিক মিনিটে বাজছে কিনা দেখে নিন, তারপর ওষুধের আসল reminder যোগ হবে।',
+    'rem_perms': 'অনুমতি',
+    'rem_perm_notif': 'Notification',
+    'rem_perm_notif_sub': 'Reminder দেখানোর অনুমতি',
+    'rem_perm_exact': 'ঠিক সময়ে alarm',
+    'rem_perm_exact_sub': 'না থাকলে কয়েক মিনিট দেরিতে বাজতে পারে',
+    'rem_perm_full': 'Lock screen-এ পুরো পর্দা',
+    'rem_perm_full_sub': 'Phone lock থাকলে alarm-এর পর্দা খুলবে',
+    'rem_on': 'চালু ✓',
+    'rem_turn_on': 'চালু করুন',
+    'rem_open_settings': 'Settings খুলুন',
+    'rem_sound': 'Alarm সাউন্ড',
+    'rem_sound_now': 'এখন যে সাউন্ড বাজবে',
+    'rem_sound_default': 'Phone-এর alarm সাউন্ড',
+    'rem_sound_default_sub': 'ডিফল্ট · phone-এ যেটা alarm হিসেবে বাছা',
+    'rem_sound_picked_sub': 'আপনার phone থেকে বাছা',
+    'rem_sound_pick': 'Phone থেকে সাউন্ড বাছুন',
+    'rem_sound_other': 'অন্য সাউন্ড বাছুন',
+    'rem_sound_reset': 'ডিফল্টে ফিরুন',
+    'rem_try': 'পরীক্ষা',
+    'rem_vibrate': 'সাথে কাঁপুনি',
+    'rem_vibrate_sub': 'সাউন্ডের সাথে phone কাঁপবে',
+    'rem_sound_note': 'বাছা ফাইলের একটা কপি app-এর ভেতরে রাখা হয়, তাই আসল ফাইল মুছে গেলেও alarm বাজবে। আওয়াজ phone-এর Alarm volume অনুযায়ী।',
+    'rem_test_alarm': 'পরীক্ষা করুন: ১ মিনিট পরে alarm',
+    'rem_test_set': 'Alarm বাজবে {time}-এ। এখন app বন্ধ করে phone lock করে রাখুন।',
+    'rem_test_title': 'PreWev পরীক্ষা alarm',
+    'rem_test_body': 'এটা পরীক্ষা। ঠিক সময়ে বাজলে reminder ঠিকমতো কাজ করবে।',
+    'rem_stop': 'বন্ধ করুন',
+    'rem_sound_saved': 'সাউন্ড বাছা হয়েছে',
+    'rem_sound_big': 'ফাইলটা ২০ MB-এর বড়',
+    'rem_err': 'Alarm বসানো গেল না। আবার চেষ্টা করুন।',
+    'rem_preview_title': 'সাউন্ড পরীক্ষা',
   };
 
   static const Map<String, String> _en = {
@@ -337,7 +371,7 @@ class AppStrings {
     'theme_dark': 'Dark',
     'theme_system': 'System',
     'version_title': 'App version',
-    'more_later': 'Notifications, Privacy, Backup and the vaccine library come in later steps.',
+    'more_later': 'Privacy, Backup and the vaccine library come in later steps.',
     // Today screen
     'greet_morning': 'Good morning',
     'greet_noon': 'Good afternoon',
@@ -601,6 +635,40 @@ class AppStrings {
     'meds_to_add': 'Medicines to add',
     'meds_to_add_note': 'Times are set to 8 AM, 2 PM and 10 PM. You can open each medicine later to change them.',
     'db_error': 'Could not open your data. Please close the app fully and open it again.',
+    'rem_title': 'Medicine reminders',
+    'rem_sub': 'Alarm, sound and permissions',
+    'rem_intro': 'For now this is a test alarm only. Check that it rings on the exact minute on your phone; real medicine reminders come next.',
+    'rem_perms': 'Permissions',
+    'rem_perm_notif': 'Notifications',
+    'rem_perm_notif_sub': 'Allowed to show reminders',
+    'rem_perm_exact': 'Exact-time alarms',
+    'rem_perm_exact_sub': 'Without it, alarms may ring a few minutes late',
+    'rem_perm_full': 'Full screen on lock screen',
+    'rem_perm_full_sub': 'Shows the alarm screen when the phone is locked',
+    'rem_on': 'On ✓',
+    'rem_turn_on': 'Turn on',
+    'rem_open_settings': 'Open settings',
+    'rem_sound': 'Alarm sound',
+    'rem_sound_now': 'Sound that will play',
+    'rem_sound_default': 'Phone’s alarm sound',
+    'rem_sound_default_sub': 'Default · the alarm sound set on the phone',
+    'rem_sound_picked_sub': 'Chosen from your phone',
+    'rem_sound_pick': 'Choose from phone',
+    'rem_sound_other': 'Choose another',
+    'rem_sound_reset': 'Back to default',
+    'rem_try': 'Test',
+    'rem_vibrate': 'Vibrate too',
+    'rem_vibrate_sub': 'The phone vibrates with the sound',
+    'rem_sound_note': 'A copy of the chosen file is kept inside the app, so the alarm still rings if the original is deleted. Loudness follows the phone’s Alarm volume.',
+    'rem_test_alarm': 'Test: alarm in 1 minute',
+    'rem_test_set': 'The alarm will ring at {time}. Close the app and lock the phone now.',
+    'rem_test_title': 'PreWev test alarm',
+    'rem_test_body': 'This is a test. If it rings on time, reminders will work.',
+    'rem_stop': 'Stop',
+    'rem_sound_saved': 'Sound chosen',
+    'rem_sound_big': 'The file is larger than 20 MB',
+    'rem_err': 'Could not set the alarm. Please try again.',
+    'rem_preview_title': 'Sound test',
   };
 
   /// Returns the text for [key] in the current language.
@@ -988,6 +1056,40 @@ class AppStrings {
   String get resultSaved => text('result_saved');
   String get addResult => text('add_result');
   String get hasResultLabel => text('has_result');
+  String get remTitle => text('rem_title');
+  String get remSub => text('rem_sub');
+  String get remIntro => text('rem_intro');
+  String get remPerms => text('rem_perms');
+  String get remPermNotif => text('rem_perm_notif');
+  String get remPermNotifSub => text('rem_perm_notif_sub');
+  String get remPermExact => text('rem_perm_exact');
+  String get remPermExactSub => text('rem_perm_exact_sub');
+  String get remPermFull => text('rem_perm_full');
+  String get remPermFullSub => text('rem_perm_full_sub');
+  String get remOn => text('rem_on');
+  String get remTurnOn => text('rem_turn_on');
+  String get remOpenSettings => text('rem_open_settings');
+  String get remSound => text('rem_sound');
+  String get remSoundNow => text('rem_sound_now');
+  String get remSoundDefault => text('rem_sound_default');
+  String get remSoundDefaultSub => text('rem_sound_default_sub');
+  String get remSoundPickedSub => text('rem_sound_picked_sub');
+  String get remSoundPick => text('rem_sound_pick');
+  String get remSoundOther => text('rem_sound_other');
+  String get remSoundReset => text('rem_sound_reset');
+  String get remTry => text('rem_try');
+  String get remVibrate => text('rem_vibrate');
+  String get remVibrateSub => text('rem_vibrate_sub');
+  String get remSoundNote => text('rem_sound_note');
+  String get remTestAlarm => text('rem_test_alarm');
+  String get remTestTitle => text('rem_test_title');
+  String get remTestBody => text('rem_test_body');
+  String get remStop => text('rem_stop');
+  String get remSoundSaved => text('rem_sound_saved');
+  String get remSoundBig => text('rem_sound_big');
+  String get remErr => text('rem_err');
+  String get remPreviewTitle => text('rem_preview_title');
+  String remTestSet(String time) => text('rem_test_set').replaceAll('{time}', time);
   String get diagnosisLabel => text('diagnosis_label');
   String get adviceLabel => text('advice_label');
   String get notesLabel => text('notes_label');

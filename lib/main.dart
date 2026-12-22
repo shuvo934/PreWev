@@ -2,12 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/database/app_database.dart';
+import 'package:prewev/reminders/alarm_service.dart';
+import 'package:prewev/reminders/alarm_sound_settings.dart';
 import 'package:prewev/repositories/family_member_repository.dart';
 import 'package:prewev/repositories/prescription_repository.dart';
 import 'package:prewev/screens/database_error_page.dart';
 import 'package:prewev/screens/family/member_form_page.dart';
 import 'package:prewev/screens/first_run/first_run_page.dart';
 import 'package:prewev/screens/main_navigation/main_navigation_page.dart';
+import 'package:prewev/screens/more/reminder_settings_page.dart';
 import 'package:prewev/screens/records/attachment_viewer_page.dart';
 import 'package:prewev/screens/records/medicine_form_page.dart';
 import 'package:prewev/screens/records/ocr_review_page.dart';
@@ -29,6 +32,10 @@ Future<void> main() async {
 
   // Open the encrypted database and load the family (D-1b).
   await _openDatabase();
+
+  // Alarms (ধাপ F-a): the chosen sound, then the alarm package.
+  await AlarmSoundSettings.instance.load();
+  await AlarmService.init();
 
   runApp(const PrewevApp());
 }
@@ -111,6 +118,7 @@ class PrewevApp extends StatelessWidget {
                   AttachmentViewerPage.id: (context) => const AttachmentViewerPage(),
                   OcrReviewPage.id: (context) => const OcrReviewPage(),
                   TestResultPage.id: (context) => const TestResultPage(),
+                  ReminderSettingsPage.id: (context) => const ReminderSettingsPage(),
                 },
               ),
             ),

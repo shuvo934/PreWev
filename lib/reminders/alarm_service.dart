@@ -1,0 +1,83 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:alarm/alarm.dart';
+import 'package:flutter/foundation.dart';
+
+import 'package:prewev/reminders/alarm_sound_settings.dart';
+
+/// Rings alarms with the `alarm` package (ধাপ F-a).
+///
+/// It uses Android's "alarm clock" mode, which Doze and battery savers do
+/// not delay, plays the chosen sound in a loop and vibrates until stopped.
+/// In F-a only the test alarm and the sound test are here; medicine
+/// alarms come in F-b.
+class AlarmService {
+  AlarmService._();
+
+  /// Fixed ids, far away from the medicine alarm ids of F-b.
+  static const int testAlarmId = 900001;
+  static const int previewAlarmId = 900002;
+
+  /// Called once in main.dart. A failure only turns alarms off; the app opens.
+  static Future<void> init() async {
+    try {
+      await Alarm.init();
+    } catch (error) {
+      if (kDebugMode) debugPrint('PreWev alarm could not start: $error');
+    }
+  }
+
+  static AlarmSettings _settings({
+    required int id,
+    required DateTime at,
+    required String title,
+    required String body,
+    required String stopLabel,
+  }) {
+    final sound = AlarmSoundSettings.instance;
+    return AlarmSettings(
+      id: id,
+      dateTime: at,
+      // null = the phone's own alarm sound.
+      assetAudioPath: sound.soundPath,
+      loopAudio: true,
+      vibrate: sound.vibrate,
+      warningNotificationOnKill: Platform.isIOS,
+      androidFullScreenIntent: true,
+      // volume null = the phone's alarm volume; starts soft, grows in 3 seconds.
+      volumeSettings: VolumeSettings.fade(volume: null, fadeDuration: const Duration(seconds: 3)),
+      notificationSettings: NotificationSettings(title: title, body: body, stopButton: stopLabel),
+    );
+  }
+
+  /// The F3/F5 "পরীক্ষা alarm": rings [delay] from now, even if the app is
+  /// closed and the phone locked. Returns the time it will ring.
+  static Future<DateTime> scheduleTest({
+    required String title,
+    required String body,
+    required String stopLabel,
+    Duration delay = const Duration(minutes: 1),
+  }) async {
+    final now = DateTime.now();
+    // Ring at the start of a minute, like a real reminder (e.g. 10:01:00).
+    final at = DateTime(now.year, now.month, now.day, now.hour, now.minute).add(delay);
+    await Alarm.set(alarmSettings: _settings(id: testAlarmId, at: at, title: title, body: body, stopLabel: stopLabel));
+    return at;
+  }
+
+  /// F7 "পরীক্ষা": plays the chosen sound for a few seconds, then stops.
+  static Future<void> previewSound({required String title, required String stopLabel}) async {
+    await Alarm.stop(previewAlarmId);
+    await Alarm.set(
+      alarmSettings: _settings(
+        id: previewAlarmId,
+        at: DateTime.now().add(const Duration(seconds: 1)),
+        title: title,
+        body: '',
+        stopLabel: stopLabel,
+      ),
+    );
+    Timer(const Duration(seconds: 6), () => Alarm.stop(previewAlarmId));
+  }
+}

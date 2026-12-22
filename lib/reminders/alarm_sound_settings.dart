@@ -1,0 +1,108 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Which sound the alarm plays, and whether the phone vibrates
+/// (approved design F7, ধাপ F-a).
+///
+/// No file chosen = the phone's own alarm sound. A chosen file is COPIED
+/// into the app's private folder, so the alarm still rings if the original
+/// song is deleted from the phone.
+class AlarmSoundSettings extends ChangeNotifier {
+  static final AlarmSoundSettings instance = AlarmSoundSettings._();
+
+  AlarmSoundSettings._();
+
+  /// Saved names on the phone. Do not change them.
+  static const String _pathKey = 'alarm_sound_path';
+  static const String _nameKey = 'alarm_sound_name';
+  static const String _vibrateKey = 'alarm_vibrate';
+
+  /// Larger files are refused (an alarm sound does not need more).
+  static const int maxBytes = 20 * 1024 * 1024;
+
+  String? _path;
+  String? _name;
+  bool _vibrate = true;
+
+  /// The copied file, or null for the phone's alarm sound.
+  String? get soundPath => _path;
+
+  /// The file name as the user chose it (shown on screen).
+  String? get soundName => _name;
+  bool get vibrate => _vibrate;
+
+  Future<void> load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final path = prefs.getString(_pathKey);
+      // If the copy is gone (for example after clearing app data), fall back.
+      _path = path != null && File(path).existsSync() ? path : null;
+      _name = _path == null ? null : prefs.getString(_nameKey);
+      _vibrate = prefs.getBool(_vibrateKey) ?? true;
+    } catch (_) {
+      _path = null;
+      _name = null;
+      _vibrate = true;
+    }
+    notifyListeners();
+  }
+
+  /// Opens the phone's file manager / music list. Returns:
+  /// null = nothing chosen, true = saved, false = file too large.
+  Future<bool?> pickFromPhone() async {
+    final file = await FilePicker.pickFile(type: FileType.audio);
+    if (file == null) return null;
+    final bytes = await file.readAsBytes();
+    if (bytes.isEmpty) return null;
+    if (bytes.length > maxBytes) return false;
+
+    final folder = await _soundFolder();
+    // Only one chosen sound is kept.
+    for (final old in folder.listSync()) {
+      old.deleteSync();
+    }
+    final safeName = file.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    final copy = File('${folder.path}/$safeName');
+    await copy.writeAsBytes(bytes, flush: true);
+
+    _path = copy.path;
+    _name = file.name;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_pathKey, _path!);
+    await prefs.setString(_nameKey, _name!);
+    notifyListeners();
+    return true;
+  }
+
+  /// Back to the phone's own alarm sound.
+  Future<void> useDefault() async {
+    final folder = await _soundFolder();
+    for (final old in folder.listSync()) {
+      old.deleteSync();
+    }
+    _path = null;
+    _name = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_pathKey);
+    await prefs.remove(_nameKey);
+    notifyListeners();
+  }
+
+  Future<void> setVibrate(bool value) async {
+    _vibrate = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_vibrateKey, value);
+  }
+
+  static Future<Directory> _soundFolder() async {
+    final base = await getApplicationSupportDirectory();
+    final folder = Directory('${base.path}/alarm_sound');
+    if (!folder.existsSync()) folder.createSync(recursive: true);
+    return folder;
+  }
+}

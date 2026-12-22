@@ -226,9 +226,18 @@
 - fix3 (Owner-এর অনুরোধ): ✏️ dialog-এ "১+০+১" লেখার ঘর বাদ, তার বদলে সকাল · দুপুর · রাত — একাধিক বাছাই করা যায় এমন chip (সময় লাগে না)। কোনোটা না বাছলে "অন্তত একটা সময় বাছুন"। প্রেসক্রিপশনে ½ এর মতো মাত্রা থাকলে তা রাখা হয়। পুরোনো field_pattern/err_pattern string মুছে ফেলা হয়েছে। Widget test ১টি নতুন (মোট ৮৯টি)।
 - ✅ Owner-এর Mac-এ: fix3-এর আগে `+87`, analyze পরিষ্কার; phone-এ PDMS PDF থেকে ৫টা ওষুধ পড়া গেছে, সংরক্ষণের পরে প্রত্যেকটার নিজের মেয়াদ দেখা গেছে। হাতে লেখা প্রেসক্রিপশনের পরীক্ষা পরে।
 
-## Step E-d — পরীক্ষার ফল (E7) ⏳ (2026-12-22, code দেওয়া হয়েছে)
+## Step E-d — পরীক্ষার ফল (E7) ✅ (2026-12-22)
 - নতুন: `lib/screens/records/test_result_page.dart` (route `TestResultPage.id`, argument = test id)। পরীক্ষার নাম আর কোন প্রেসক্রিপশনের, তারিখ (আজ বা আগে), ফল (লিখতে হবে), রিপোর্টের ছবি (ঐচ্ছিক, একাধিক, ক্যামেরা/Gallery/PDF), নোট। "ফল সংরক্ষণ করুন" চাপলে তবেই সব সংরক্ষণ হয়।
 - বিস্তারিত পাতা (E6): ফল না থাকলে "ফল যোগ করুন" বোতাম; থাকলে "তারিখ · ফল" আর "ফল আছে ✓"। সারিতে চাপলে E7 খোলে, আগের ফল বদলানো যায়।
 - DB v6: `prescription_files.test_id` (NULL = প্রেসক্রিপশনের নিজের ফাইল)। পরীক্ষা মুছলে তার রিপোর্টের ছবিও মুছে যায়। `filesOf` এখন শুধু প্রেসক্রিপশনের ফাইল দেয়; নতুন `filesOfTest`, `getTest`।
 - Repository: ভবিষ্যতের তারিখে ফল দেওয়া যায় না। Store: `saveTestResult(test, date, result, notes, newPhotos)`।
 - পুরনো `result_soon` string মুছে নতুন ১১টা string। Test: repository ২টা, migration ১টা, widget ১টা (মোট ৯৩টি আশা)। আগের E-a test-এর তারিখ আজ/অতীতে সরানো হয়েছে (নইলে নতুন "ভবিষ্যৎ নয়" নিয়মে fail করত)।
+- ✅ Owner-এর phone-এ: v6 upgrade, CBC-তে ফল সংরক্ষণ, "ফল আছে ✓" দেখা গেছে। "ফল যোগ করুন" বোতামের রং theme-এর tonal (গাঢ় teal + কালো লেখা) থেকে design-এর container/onContainer করা হয়েছে (Owner হাতে দুই লাইন বদলেছেন)।
+
+## Step F-a — পরীক্ষা alarm, সাউন্ড, অনুমতি ⏳ (2026-12-22, code দেওয়া হয়েছে)
+- Design F1–F7 Owner অনুমোদিত (F7: সাউন্ড phone থেকে বাছাই)।
+- Package (Owner অনুমোদিত): `alarm` (alarm বাজানো: Android alarm-clock mode, loop, কাঁপুনি, পুরো পর্দা), `flutter_local_notifications` (এখন শুধু অনুমতি চাওয়া; F-b-তে আগাম notification), `path_provider` (বাছা সাউন্ডের কপি রাখার জায়গা)। `timezone`/`flutter_timezone` F-b-তে।
+- নতুন: `lib/reminders/alarm_service.dart` (init, scheduleTest, previewSound), `alarm_sound_settings.dart` (ডিফল্ট বা phone-এর ফাইল, কপি app-এর ভেতরে, কাঁপুনি), `reminder_permissions.dart`; `lib/screens/more/reminder_settings_page.dart` (অনুমতি, সাউন্ড কার্ড + পরীক্ষা, কাঁপুনি, "পরীক্ষা করুন: ১ মিনিট পরে alarm")।
+- আরও tab-এ "ওষুধের reminder" কার্ড। main.dart-এ সাউন্ড সেটিং load আর Alarm.init।
+- Android: desugaring, multiDex, manifest-এ অনুমতি (SCHEDULE_EXACT_ALARM, USE_FULL_SCREEN_INTENT, POST_NOTIFICATIONS, …)। USE_EXACT_ALARM ইচ্ছা করে দেওয়া হয়নি (Play নীতি)।
+- Widget test ১টি নতুন (মোট ৯৪টি আশা)। আসল বাজা শুধু phone-এ পরীক্ষা করা যায়।
