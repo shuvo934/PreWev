@@ -5,6 +5,7 @@ import 'package:prewev/database/app_database.dart';
 import 'package:prewev/reminders/alarm_ringing.dart';
 import 'package:prewev/reminders/alarm_service.dart';
 import 'package:prewev/reminders/alarm_sound_settings.dart';
+import 'package:prewev/reminders/reminder_notices.dart';
 import 'package:prewev/reminders/reminder_sync.dart';
 import 'package:prewev/repositories/family_member_repository.dart';
 import 'package:prewev/repositories/prescription_repository.dart';
@@ -48,6 +49,8 @@ Future<void> main() async {
     ReminderSync.instance.start(family, prescriptions);
     AlarmRinging.listen(appNavigatorKey);
   }
+  // After ReminderSync, so a tapped "আজ বন্ধ" button can update the alarms.
+  await ReminderNotices.init();
 
   runApp(const PrewevApp());
 }

@@ -45,6 +45,7 @@ dependencies:
   alarm: ^5.15.0
   flutter_local_notifications: ^23.2.0
   path_provider: ^2.1.7
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:

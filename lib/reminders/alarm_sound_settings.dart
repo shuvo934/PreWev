@@ -21,6 +21,10 @@ class AlarmSoundSettings extends ChangeNotifier {
   static const String _nameKey = 'alarm_sound_name';
   static const String _vibrateKey = 'alarm_vibrate';
   static const String _snoozeKey = 'alarm_snooze_minutes';
+  static const String _earlyKey = 'alarm_early_minutes';
+
+  /// Early notice choices (F5/F6). 0 = off. Default 15.
+  static const List<int> earlyChoices = [0, 10, 15, 30];
 
   /// Snooze choices in minutes (F5). Default 10.
   static const List<int> snoozeChoices = [5, 10, 15, 30];
@@ -32,6 +36,7 @@ class AlarmSoundSettings extends ChangeNotifier {
   String? _name;
   bool _vibrate = true;
   int _snoozeMinutes = 10;
+  int _earlyMinutes = 15;
 
   /// The copied file, or null for the phone's alarm sound.
   String? get soundPath => _path;
@@ -40,6 +45,7 @@ class AlarmSoundSettings extends ChangeNotifier {
   String? get soundName => _name;
   bool get vibrate => _vibrate;
   int get snoozeMinutes => _snoozeMinutes;
+  int get earlyMinutes => _earlyMinutes;
 
   Future<void> load() async {
     try {
@@ -51,6 +57,8 @@ class AlarmSoundSettings extends ChangeNotifier {
       _vibrate = prefs.getBool(_vibrateKey) ?? true;
       final snooze = prefs.getInt(_snoozeKey) ?? 10;
       _snoozeMinutes = snoozeChoices.contains(snooze) ? snooze : 10;
+      final early = prefs.getInt(_earlyKey) ?? 15;
+      _earlyMinutes = earlyChoices.contains(early) ? early : 15;
     } catch (_) {
       _path = null;
       _name = null;
@@ -113,6 +121,14 @@ class AlarmSoundSettings extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_snoozeKey, minutes);
+  }
+
+  Future<void> setEarlyMinutes(int minutes) async {
+    if (!earlyChoices.contains(minutes)) return;
+    _earlyMinutes = minutes;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_earlyKey, minutes);
   }
 
   static Future<Directory> _soundFolder() async {

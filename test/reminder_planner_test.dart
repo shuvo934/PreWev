@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:prewev/models/family_member.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/reminders/reminder_planner.dart';
+import 'package:prewev/reminders/reminder_skips.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 
@@ -109,5 +111,46 @@ void main() {
     };
     final slot = ReminderPlanner.slotAt(at(0, 22), family.members, medicines);
     expect(slot.entries.single.medicine.name, 'Fexo 120mg');
+  });
+
+  test('F6: "turn off today" skips only that minute, for the medicines due then', () async {
+    await quick(me, 'Fexo 120mg', const [DoseTime(22, 0)]);
+    await quick(son, 'A Fenac 25mg', const [DoseTime(22, 0)]);
+    final medicines = {
+      for (final m in family.members) m.id: await prescriptions.repository.medicinesForMember(m.id),
+    };
+    final ids = [for (final list in medicines.values) ...list.map((m) => m.id)];
+
+    // Both were due tonight at 10 and the alarm was turned off.
+    final skipped = ReminderPlanner.plan(
+      members: family.members,
+      medicines: medicines,
+      now: morning,
+      skips: {at(0, 22): ids.toSet()},
+    );
+    expect(skipped.any((slot) => slot.at == at(0, 22)), isFalse); // not tonight
+    expect(skipped.first.at, at(1, 22)); // tomorrow rings as usual
+
+    // A medicine added to 10 pm later still rings alone tonight.
+    await quick(son, 'New syrup', const [DoseTime(22, 0)]);
+    final fresh = {
+      for (final m in family.members) m.id: await prescriptions.repository.medicinesForMember(m.id),
+    };
+    final tonight = ReminderPlanner.plan(
+      members: family.members,
+      medicines: fresh,
+      now: morning,
+      skips: {at(0, 22): ids.toSet()},
+    ).first;
+    expect(tonight.at, at(0, 22));
+    expect(tonight.entries.single.medicine.name, 'New syrup');
+  });
+
+  test('F6: skips are saved and "undo" removes them', () async {
+    SharedPreferences.setMockInitialValues({});
+    await ReminderSkips.add(at(0, 22), ['a', 'b']);
+    expect((await ReminderSkips.load())[at(0, 22)], {'a', 'b'});
+    await ReminderSkips.remove(at(0, 22));
+    expect(await ReminderSkips.load(), isEmpty);
   });
 }

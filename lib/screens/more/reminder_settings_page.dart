@@ -116,6 +116,12 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
                   builder: (context, _) => _snoozeChoices(s, colors),
                 ),
                 const SizedBox(height: 16),
+                _sectionTitle(colors, s.remEarlyLabel),
+                ListenableBuilder(
+                  listenable: AlarmSoundSettings.instance,
+                  builder: (context, _) => _earlyChoices(s, colors),
+                ),
+                const SizedBox(height: 16),
                 _sectionTitle(colors, s.remSound),
                 ListenableBuilder(
                   listenable: AlarmSoundSettings.instance,
@@ -216,6 +222,34 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
         ),
         const SizedBox(height: 6),
         Text(s.remSnoozeHint(sound.snoozeMinutes), style: TextStyle(fontSize: 12, color: colors.text2)),
+      ],
+    );
+  }
+
+  /// F5: early notice before each alarm (F6). 0 = off.
+  Widget _earlyChoices(AppStrings s, AppColors colors) {
+    final sound = AlarmSoundSettings.instance;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            for (final minutes in AlarmSoundSettings.earlyChoices) ...[
+              if (minutes != AlarmSoundSettings.earlyChoices.first) const SizedBox(width: 6),
+              Expanded(
+                child: _choice(
+                  colors,
+                  key: 'early_$minutes',
+                  label: minutes == 0 ? s.remOff : s.remMin(minutes),
+                  selected: sound.earlyMinutes == minutes,
+                  onTap: () => sound.setEarlyMinutes(minutes),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(s.remEarlyHint, style: TextStyle(fontSize: 12, color: colors.text2)),
       ],
     );
   }

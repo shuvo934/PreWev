@@ -38,6 +38,7 @@ class AlarmService {
     required String body,
     required String stopLabel,
     String? payload,
+    String? snoozeLabel,
   }) {
     final sound = AlarmSoundSettings.instance;
     return AlarmSettings(
@@ -51,20 +52,29 @@ class AlarmService {
       androidFullScreenIntent: true,
       // volume null = the phone's alarm volume; starts soft, grows in 3 seconds.
       volumeSettings: VolumeSettings.fade(volume: null, fadeDuration: const Duration(seconds: 3)),
-      notificationSettings: NotificationSettings(title: title, body: body, stopButton: stopLabel),
+      notificationSettings: NotificationSettings(
+        title: title,
+        body: body,
+        stopButton: stopLabel,
+        // F2: "১০ মিনিট পরে" on the notification too (needs both lines).
+        androidSnoozeButton: snoozeLabel,
+      ),
+      androidSnoozeDuration: snoozeLabel == null ? null : Duration(minutes: sound.snoozeMinutes),
       payload: payload,
     );
   }
 
-  /// One medicine alarm (F-b). [payload] = the slot's time, so the alarm
-  /// screen can read what is due at that minute fresh from the database.
+  /// One medicine alarm (F-b). The payload holds the slot time(s), so the
+  /// alarm screen can read what is due fresh from the database. Several
+  /// times = an older alarm merged into this one (it was still ringing).
   static Future<void> setMedicineAlarm({
     required int id,
     required DateTime at,
     required String title,
     required String body,
     required String stopLabel,
-    required DateTime slotTime,
+    required List<DateTime> slotTimes,
+    String? snoozeLabel,
   }) async {
     await Alarm.set(
       alarmSettings: _settings(
@@ -73,7 +83,8 @@ class AlarmService {
         title: title,
         body: body,
         stopLabel: stopLabel,
-        payload: slotTime.toIso8601String(),
+        payload: slotTimes.map((t) => t.toIso8601String()).join(','),
+        snoozeLabel: snoozeLabel,
       ),
     );
   }
@@ -82,15 +93,24 @@ class AlarmService {
   /// same medicines. Returns the new time.
   static Future<DateTime> snooze({
     required int ringingId,
-    required DateTime slotTime,
+    required List<DateTime> slotTimes,
     required String title,
     required String body,
     required String stopLabel,
+    String? snoozeLabel,
   }) async {
     await Alarm.stop(ringingId);
     final at = DateTime.now().add(Duration(minutes: AlarmSoundSettings.instance.snoozeMinutes));
     final id = 950000 + (at.millisecondsSinceEpoch ~/ 60000) % 1000;
-    await setMedicineAlarm(id: id, at: at, title: title, body: body, stopLabel: stopLabel, slotTime: slotTime);
+    await setMedicineAlarm(
+      id: id,
+      at: at,
+      title: title,
+      body: body,
+      stopLabel: stopLabel,
+      slotTimes: slotTimes,
+      snoozeLabel: snoozeLabel,
+    );
     return at;
   }
 

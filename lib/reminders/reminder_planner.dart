@@ -51,18 +51,25 @@ class ReminderPlanner {
   static bool isMedicineAlarmId(int id) => id >= 100000 && id < 900000;
 
   /// All slots after [now], for [days] days starting today.
+  ///
+  /// [skips] (F6): minutes turned off for today, with the medicines that
+  /// were due then. Those medicines are left out of that one minute; if
+  /// nothing is left, that alarm is not set.
   static List<ReminderSlot> plan({
     required List<FamilyMember> members,
     required Map<String, List<Medicine>> medicines,
     required DateTime now,
     int days = daysAhead,
+    Map<DateTime, Set<String>> skips = const {},
   }) {
     final slots = <DateTime, List<ReminderEntry>>{};
     final today = dateOnly(now);
     for (var d = 0; d < days; d++) {
       final day = DateTime(today.year, today.month, today.day + d);
       _collect(day, members, medicines, (at, entry) {
-        if (at.isAfter(now)) slots.putIfAbsent(at, () => []).add(entry);
+        if (!at.isAfter(now)) return;
+        if (skips[at]?.contains(entry.medicine.id) ?? false) return;
+        slots.putIfAbsent(at, () => []).add(entry);
       });
     }
     final times = slots.keys.toList()..sort();

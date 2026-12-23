@@ -8,8 +8,10 @@ import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/reminders/alarm_service.dart';
 import 'package:prewev/reminders/alarm_sound_settings.dart';
+import 'package:prewev/reminders/reminder_notices.dart';
 import 'package:prewev/reminders/reminder_permissions.dart';
 import 'package:prewev/reminders/reminder_planner.dart';
+import 'package:prewev/reminders/reminder_skips.dart';
 import 'package:prewev/reminders/reminder_text.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
@@ -50,7 +52,7 @@ class ReminderSync with WidgetsBindingObserver {
   FamilyStore? _family;
   PrescriptionStore? _prescriptions;
   Timer? _debounce;
-  bool _running = false;
+  Future<void>? _current;
   bool _again = false;
   bool _askedNotifications = false;
 
@@ -68,6 +70,8 @@ class ReminderSync with WidgetsBindingObserver {
     AlarmSoundSettings.instance.addListener(_soon);
     // Back from the phone's settings (a permission may have changed).
     WidgetsBinding.instance.addObserver(this);
+    // "আজ বন্ধ" / "ফিরিয়ে আনুন" on an early notice (F6).
+    ReminderNotices.onSkipsChanged = sync;
     unawaited(sync());
   }
 
@@ -82,22 +86,29 @@ class ReminderSync with WidgetsBindingObserver {
   }
 
   /// Sets every upcoming alarm and removes the ones no longer needed.
-  Future<void> sync() async {
-    if (_running) {
+  /// Called again while running: runs once more afterwards, and the
+  /// returned future waits for that too.
+  Future<void> sync() {
+    final current = _current;
+    if (current != null) {
       _again = true;
-      return;
+      return current;
     }
-    _running = true;
+    return _current = _run();
+  }
+
+  Future<void> _run() async {
     try {
-      await _syncOnce();
-    } catch (error) {
-      if (kDebugMode) debugPrint('PreWev reminders could not be set: $error');
-    } finally {
-      _running = false;
-      if (_again) {
+      do {
         _again = false;
-        unawaited(sync());
-      }
+        try {
+          await _syncOnce();
+        } catch (error) {
+          if (kDebugMode) debugPrint('PreWev reminders could not be set: $error');
+        }
+      } while (_again);
+    } finally {
+      _current = null;
     }
   }
 
@@ -112,7 +123,8 @@ class ReminderSync with WidgetsBindingObserver {
       medicines[member.id] = await prescriptions.repository.medicinesForMember(member.id);
     }
     final now = DateTime.now();
-    final slots = ReminderPlanner.plan(members: members, medicines: medicines, now: now);
+    final skips = await ReminderSkips.load();
+    final slots = ReminderPlanner.plan(members: members, medicines: medicines, now: now, skips: skips);
     final s = AppStrings(AppSettings.instance.languageCode);
 
     final notificationsOn = await ReminderPermissions.notificationsOn();
@@ -133,9 +145,11 @@ class ReminderSync with WidgetsBindingObserver {
       final at = DateTime.tryParse(parts[1]);
       if (id == null || at == null || wanted.contains(id) || !at.isAfter(now)) continue;
       await AlarmService.stop(id);
+      if (kDebugMode) debugPrint('PreWev reminder removed: $at');
     }
 
     // Set (or replace) every upcoming slot with today's words and sound.
+    final snoozeLabel = s.remSnooze(AlarmSoundSettings.instance.snoozeMinutes);
     for (final slot in toSet) {
       await AlarmService.setMedicineAlarm(
         id: slot.alarmId,
@@ -143,8 +157,15 @@ class ReminderSync with WidgetsBindingObserver {
         title: ReminderText.title(s, slot.at),
         body: ReminderText.body(s, slot),
         stopLabel: s.remStop,
-        slotTime: slot.at,
+        slotTimes: [slot.at],
+        snoozeLabel: snoozeLabel,
       );
+    }
+    // The early notices (F6) follow the same alarms.
+    if (toSet.isEmpty) {
+      await ReminderNotices.cancelAll();
+    } else {
+      await ReminderNotices.sync(toSet, AlarmSoundSettings.instance.earlyMinutes, s);
     }
     await prefs.setStringList(_savedKey, [for (final slot in toSet) '${slot.alarmId}|${slot.at.toIso8601String()}']);
     if (kDebugMode) {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
@@ -7,6 +9,7 @@ import 'package:prewev/reminders/alarm_ringing.dart';
 import 'package:prewev/reminders/alarm_service.dart';
 import 'package:prewev/reminders/alarm_sound_settings.dart';
 import 'package:prewev/reminders/reminder_planner.dart';
+import 'package:prewev/reminders/reminder_skips.dart';
 import 'package:prewev/reminders/reminder_text.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
@@ -20,7 +23,12 @@ class AlarmRingingArgs {
   final int alarmId;
   final DateTime slotTime;
 
-  const AlarmRingingArgs({required this.alarmId, required this.slotTime});
+  /// Older alarms that were still ringing and were merged into this one.
+  final List<DateTime> earlierSlots;
+
+  const AlarmRingingArgs({required this.alarmId, required this.slotTime, this.earlierSlots = const []});
+
+  List<DateTime> get allSlots => [...earlierSlots, slotTime];
 }
 
 /// The full alarm screen (approved design F1, ধাপ F-b).
@@ -39,23 +47,46 @@ class AlarmRingingPage extends StatefulWidget {
 
 class _AlarmRingingPageState extends State<AlarmRingingPage> {
   late final AlarmRingingArgs _args = ModalRoute.of(context)!.settings.arguments as AlarmRingingArgs;
-  Future<ReminderSlot>? _slot;
+  /// One slot per minute shown, oldest first (usually just one).
+  Future<List<ReminderSlot>>? _slots;
   bool _busy = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _slot ??= _load();
+    _slots ??= _load();
   }
 
-  Future<ReminderSlot> _load() async {
+  Future<List<ReminderSlot>> _load() async {
     final family = FamilyScope.of(context);
     final repository = PrescriptionScope.of(context).repository;
     final medicines = <String, List<Medicine>>{};
     for (final member in family.members) {
       medicines[member.id] = await repository.medicinesForMember(member.id);
     }
-    return ReminderPlanner.slotAt(_args.slotTime, family.members, medicines);
+    final skips = await ReminderSkips.load();
+    final slots = <ReminderSlot>[];
+    var skipped = false;
+    for (final time in _args.allSlots) {
+      final slot = ReminderPlanner.slotAt(time, family.members, medicines);
+      final off = skips[slot.at] ?? const <String>{};
+      if (off.isNotEmpty) skipped = true;
+      slots.add(ReminderSlot(slot.at, [for (final e in slot.entries) if (!off.contains(e.medicine.id)) e]));
+    }
+    // Safety net: everything here was turned off with "আজ বন্ধ" — stop.
+    if (skipped && slots.every((slot) => slot.entries.isEmpty)) unawaited(_stop());
+    return slots;
+  }
+
+  /// All slots as one, for the count, the notification text and snooze.
+  ReminderSlot _merged(List<ReminderSlot> slots) {
+    final entries = [for (final slot in slots) ...slot.entries];
+    // Each member's medicines together, the primary account first.
+    final groups = <String, List<ReminderEntry>>{};
+    for (final entry in [...entries.where((e) => e.member.isPrimary), ...entries.where((e) => !e.member.isPrimary)]) {
+      groups.putIfAbsent(entry.member.id, () => []).add(entry);
+    }
+    return ReminderSlot(_args.slotTime, [for (final group in groups.values) ...group]);
   }
 
   @override
@@ -74,10 +105,11 @@ class _AlarmRingingPageState extends State<AlarmRingingPage> {
             ),
           ),
           child: SafeArea(
-            child: FutureBuilder<ReminderSlot>(
-              future: _slot,
+            child: FutureBuilder<List<ReminderSlot>>(
+              future: _slots,
               builder: (context, snapshot) {
-                final slot = snapshot.data;
+                final slots = snapshot.data;
+                final slot = slots == null ? null : _merged(slots);
                 return Column(
                   children: [
                     _header(s, slot),
@@ -98,8 +130,20 @@ class _AlarmRingingPageState extends State<AlarmRingingPage> {
                               : ListView(
                                   padding: const EdgeInsets.symmetric(horizontal: 16),
                                   children: [
-                                    for (final (member, medicines) in slot.byMember)
-                                      _MemberCard(name: ReminderText.member(s, member), member: member, medicines: medicines),
+                                    for (final one in slots!)
+                                      if (one.entries.isNotEmpty) ...[
+                                        // Merged alarms: which time each group is from.
+                                        if (slots.length > 1)
+                                          Padding(
+                                            padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                                            child: Text(
+                                              ReminderText.time(s, one.at),
+                                              style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600),
+                                            ),
+                                          ),
+                                        for (final (member, medicines) in one.byMember)
+                                          _MemberCard(name: ReminderText.member(s, member), member: member, medicines: medicines),
+                                      ],
                                   ],
                                 ),
                     ),
@@ -207,10 +251,11 @@ class _AlarmRingingPageState extends State<AlarmRingingPage> {
     try {
       final at = await AlarmService.snooze(
         ringingId: _args.alarmId,
-        slotTime: _args.slotTime,
+        slotTimes: _args.allSlots,
         title: ReminderText.title(s, _args.slotTime),
         body: ReminderText.body(s, slot),
         stopLabel: s.remStop,
+        snoozeLabel: s.remSnooze(AlarmSoundSettings.instance.snoozeMinutes),
       ).timeout(const Duration(seconds: 5));
       if (mounted) showAppToast(context, s.remSnoozed(ReminderText.time(s, at)));
     } catch (_) {

@@ -42,6 +42,13 @@ class AlarmRinging {
     }
   }
 
+  static List<DateTime> _slotTimes(AlarmSettings alarm) => [
+        for (final part in (alarm.payload ?? '').split(','))
+          if (DateTime.tryParse(part) case final time?) time,
+      ];
+
+  static bool _isMedicine(int id) => ReminderPlanner.isMedicineAlarmId(id) || AlarmService.isSnoozeId(id);
+
   static void _onRinging(Iterable<AlarmSettings> alarms) {
     final ringing = {for (final alarm in alarms) alarm.id};
 
@@ -53,11 +60,26 @@ class AlarmRinging {
       if (_open.isEmpty) unawaited(_finish());
     }
 
-    for (final alarm in alarms) {
-      final isMedicine = ReminderPlanner.isMedicineAlarmId(alarm.id) || AlarmService.isSnoozeId(alarm.id);
-      if (!isMedicine || _open.containsKey(alarm.id)) continue;
-      final slotTime = DateTime.tryParse(alarm.payload ?? '');
-      if (slotTime != null) _show(alarm.id, slotTime, tries: 0);
+    final medicine = alarms.where((a) => _isMedicine(a.id) && _slotTimes(a).isNotEmpty).toList()
+      ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
+    if (medicine.isEmpty) return;
+    final newest = medicine.last;
+    if (_open.containsKey(newest.id) && medicine.length == 1) return;
+
+    // An older alarm still ringing when a new one starts (5:12 then 5:13):
+    // ONE alarm on screen. The new one takes over and also shows the older
+    // medicines; the older alarm is stopped.
+    final older = medicine.sublist(0, medicine.length - 1);
+    final times = <DateTime>{
+      for (final alarm in older) ..._slotTimes(alarm),
+      ..._slotTimes(newest),
+    }.toList()
+      ..sort();
+    if (!_open.containsKey(newest.id)) _show(newest.id, times, tries: 0);
+    for (final alarm in older) {
+      final route = _open.remove(alarm.id);
+      if (route != null && route.isActive) route.navigator?.removeRoute(route);
+      unawaited(AlarmService.stop(alarm.id).catchError((Object _) {}));
     }
   }
 
@@ -83,11 +105,11 @@ class AlarmRinging {
 
   /// When the alarm starts the app, the screens are not built yet:
   /// wait a little and try again (up to about 10 seconds).
-  static void _show(int alarmId, DateTime slotTime, {required int tries}) {
+  static void _show(int alarmId, List<DateTime> slotTimes, {required int tries}) {
     final navigator = _navigatorKey?.currentState;
     if (navigator == null) {
       if (tries < 40) {
-        Timer(const Duration(milliseconds: 250), () => _show(alarmId, slotTime, tries: tries + 1));
+        Timer(const Duration(milliseconds: 250), () => _show(alarmId, slotTimes, tries: tries + 1));
       }
       return;
     }
@@ -102,7 +124,7 @@ class AlarmRinging {
     final route = MaterialPageRoute<void>(
       settings: RouteSettings(
         name: AlarmRingingPage.id,
-        arguments: AlarmRingingArgs(alarmId: alarmId, slotTime: slotTime),
+        arguments: AlarmRingingArgs(alarmId: alarmId, slotTime: slotTimes.last, earlierSlots: slotTimes.sublist(0, slotTimes.length - 1)),
       ),
       builder: (_) => const AlarmRingingPage(),
     );

@@ -360,6 +360,16 @@ class AppStrings {
     'rem_need_notif': 'আগে notification চালু করুন, নইলে alarm বাজবে না',
     'rem_blocked_notif': 'Notification বন্ধ, তাই reminder কাজ করছে না',
     'rem_blocked_exact': '"ঠিক সময়ে alarm" বন্ধ, তাই reminder কাজ করছে না',
+    'rem_early_label': 'আগাম notification: alarm-এর কত আগে',
+    'rem_early_hint': 'আগেই খেয়ে ফেললে সেখান থেকে আজকের alarm বন্ধ করা যাবে।',
+    'rem_off': 'বন্ধ',
+    'rem_early_title': '{n} মিনিট পরে {time}-এর ওষুধ',
+    'rem_early_body': 'আগেই খেয়ে ফেলেছেন? তাহলে আজকের alarm বন্ধ করতে পারেন।',
+    'rem_early_action': 'আজ {time}-এর alarm বন্ধ করুন',
+    'rem_skipped_title': 'আজ {time}-এর alarm বন্ধ',
+    'rem_skipped_body': 'সব সদস্যের জন্য। কাল থেকে আবার ঠিক সময়ে বাজবে।',
+    'rem_undo': 'ফিরিয়ে আনুন',
+    'rem_early_channel': 'আগাম reminder',
   };
 
   static const Map<String, String> _en = {
@@ -697,6 +707,16 @@ class AppStrings {
     'rem_need_notif': 'Turn on notifications first, or the alarm will not ring',
     'rem_blocked_notif': 'Notifications are off, so reminders are not working',
     'rem_blocked_exact': '"Exact-time alarms" is off, so reminders are not working',
+    'rem_early_label': 'Early notice: how long before the alarm',
+    'rem_early_hint': 'If you have already taken them, you can turn off today’s alarm from it.',
+    'rem_off': 'Off',
+    'rem_early_title': '{time} medicines in {n} min',
+    'rem_early_body': 'Already taken? Then you can turn off today’s alarm.',
+    'rem_early_action': 'Turn off today’s {time} alarm',
+    'rem_skipped_title': 'Today’s {time} alarm is off',
+    'rem_skipped_body': 'For every member. It rings on time again from tomorrow.',
+    'rem_undo': 'Undo',
+    'rem_early_channel': 'Early reminders',
   };
 
   /// Returns the text for [key] in the current language.
@@ -1120,6 +1140,17 @@ class AppStrings {
   String remTestSet(String time) => text('rem_test_set').replaceAll('{time}', time);
   String get remYou => text('rem_you');
   String get remWarnTitle => text('rem_warn_title');
+  String get remEarlyLabel => text('rem_early_label');
+  String get remEarlyHint => text('rem_early_hint');
+  String get remOff => text('rem_off');
+  String get remEarlyBody => text('rem_early_body');
+  String get remSkippedBody => text('rem_skipped_body');
+  String get remUndo => text('rem_undo');
+  String get remEarlyChannel => text('rem_early_channel');
+  String remEarlyTitle(int minutes, String time) =>
+      text('rem_early_title').replaceAll('{n}', number(minutes)).replaceAll('{time}', time);
+  String remEarlyAction(String time) => text('rem_early_action').replaceAll('{time}', time);
+  String remSkippedTitle(String time) => text('rem_skipped_title').replaceAll('{time}', time);
   String get remBlockedNotif => text('rem_blocked_notif');
   String get remBlockedExact => text('rem_blocked_exact');
   String get remWarnNotif => text('rem_warn_notif');

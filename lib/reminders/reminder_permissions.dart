@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import 'package:prewev/reminders/reminder_notices.dart';
+
 /// The phone settings a reminder needs (approved design F3, ধাপ F-a).
 ///
 /// Uses flutter_local_notifications only to ask Android for permissions;
@@ -10,18 +12,11 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 class ReminderPermissions {
   ReminderPermissions._();
 
-  static final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
-  static bool _initialized = false;
-
   static Future<AndroidFlutterLocalNotificationsPlugin?> _android() async {
     if (!Platform.isAndroid) return null;
-    if (!_initialized) {
-      await _plugin.initialize(
-        settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
-      );
-      _initialized = true;
-    }
-    return _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    // One plugin for the whole app, set up by ReminderNotices.
+    if (!await ReminderNotices.ensureInitialized()) return null;
+    return ReminderNotices.plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
   }
 
   /// Can the app show notifications? null = could not check.
