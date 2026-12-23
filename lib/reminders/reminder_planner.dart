@@ -1,0 +1,99 @@
+import 'package:prewev/models/family_member.dart';
+import 'package:prewev/models/medicine.dart';
+
+/// One medicine of one member, due at a slot's time.
+class ReminderEntry {
+  final FamilyMember member;
+  final Medicine medicine;
+
+  const ReminderEntry(this.member, this.medicine);
+}
+
+/// Everything due at one minute: ONE alarm (D-037), many cards inside.
+class ReminderSlot {
+  final DateTime at;
+  final List<ReminderEntry> entries;
+
+  const ReminderSlot(this.at, this.entries);
+
+  int get alarmId => ReminderPlanner.alarmIdFor(at);
+
+  /// The members in this slot, in card order, each with their medicines.
+  List<(FamilyMember, List<Medicine>)> get byMember {
+    final result = <(FamilyMember, List<Medicine>)>[];
+    for (final entry in entries) {
+      if (result.isNotEmpty && result.last.$1.id == entry.member.id) {
+        result.last.$2.add(entry.medicine);
+      } else {
+        result.add((entry.member, [entry.medicine]));
+      }
+    }
+    return result;
+  }
+}
+
+/// Works out which alarms to set (ধাপ F-b). Pure Dart, no phone: easy to test.
+///
+/// Rules (D-037): every member's medicines count, whichever profile is
+/// chosen; only medicines with the reminder on and running on that day
+/// (their OWN dates, spec 8.4); one slot per minute; past times are skipped.
+class ReminderPlanner {
+  ReminderPlanner._();
+
+  /// How many days ahead alarms are set. The app tops this up every time
+  /// it opens or anything changes. (F-c may raise it to 30.)
+  static const int daysAhead = 7;
+
+  /// Medicine alarm ids: 100000–899999, one per minute, repeating only
+  /// after about 555 days. Test (9000xx) and snooze (95xxxx) ids are apart.
+  static int alarmIdFor(DateTime at) => 100000 + (at.millisecondsSinceEpoch ~/ 60000) % 800000;
+
+  static bool isMedicineAlarmId(int id) => id >= 100000 && id < 900000;
+
+  /// All slots after [now], for [days] days starting today.
+  static List<ReminderSlot> plan({
+    required List<FamilyMember> members,
+    required Map<String, List<Medicine>> medicines,
+    required DateTime now,
+    int days = daysAhead,
+  }) {
+    final slots = <DateTime, List<ReminderEntry>>{};
+    final today = dateOnly(now);
+    for (var d = 0; d < days; d++) {
+      final day = DateTime(today.year, today.month, today.day + d);
+      _collect(day, members, medicines, (at, entry) {
+        if (at.isAfter(now)) slots.putIfAbsent(at, () => []).add(entry);
+      });
+    }
+    final times = slots.keys.toList()..sort();
+    return [for (final at in times) ReminderSlot(at, slots[at]!)];
+  }
+
+  /// What is due exactly at [at] (used by the alarm screen, read fresh,
+  /// so a medicine stopped after the alarm was set does not show).
+  static ReminderSlot slotAt(DateTime at, List<FamilyMember> members, Map<String, List<Medicine>> medicines) {
+    final entries = <ReminderEntry>[];
+    _collect(dateOnly(at), members, medicines, (time, entry) {
+      if (time.hour == at.hour && time.minute == at.minute) entries.add(entry);
+    });
+    return ReminderSlot(DateTime(at.year, at.month, at.day, at.hour, at.minute), entries);
+  }
+
+  static void _collect(
+    DateTime day,
+    List<FamilyMember> members,
+    Map<String, List<Medicine>> medicines,
+    void Function(DateTime at, ReminderEntry entry) add,
+  ) {
+    // The primary account first, then the others in the family order.
+    final ordered = [...members.where((m) => m.isPrimary), ...members.where((m) => !m.isPrimary)];
+    for (final member in ordered) {
+      for (final medicine in medicines[member.id] ?? const <Medicine>[]) {
+        if (!medicine.reminderOn || !medicine.isActiveOn(day)) continue;
+        for (final time in medicine.times) {
+          add(DateTime(day.year, day.month, day.day, time.hour, time.minute), ReminderEntry(member, medicine));
+        }
+      }
+    }
+  }
+}

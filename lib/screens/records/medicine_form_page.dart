@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/screens/records/prescription_detail_page.dart';
+import 'package:prewev/screens/reminders/reminder_warning_banner.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/theme/app_colors.dart';
@@ -154,6 +155,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                 _durationField(s, colors),
                 const SizedBox(height: 16),
                 _reminderRow(s, colors),
+                const ReminderBlockedNote(),
                 if (_canStop) ...[const SizedBox(height: 16), _stopButton(s, colors)],
               ],
             ),
@@ -540,7 +542,14 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
               ],
             ),
           ),
-          Switch(value: _reminderOn, onChanged: (value) => setState(() => _reminderOn = value)),
+          // Notifications off: keeps its value, cannot be changed (Owner's rule).
+          ReminderBlocked(
+            builder: (context, blocked) => Switch(
+              key: const Key('medicine_reminder'),
+              value: _reminderOn,
+              onChanged: blocked ? null : (value) => setState(() => _reminderOn = value),
+            ),
+          ),
         ],
       ),
     );

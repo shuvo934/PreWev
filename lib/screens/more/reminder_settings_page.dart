@@ -3,7 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/reminders/alarm_service.dart';
 import 'package:prewev/reminders/alarm_sound_settings.dart';
+import 'package:prewev/reminders/device_settings.dart';
 import 'package:prewev/reminders/reminder_permissions.dart';
+import 'package:prewev/reminders/reminder_sync.dart';
+import 'package:prewev/screens/reminders/reminder_warning_banner.dart';
 import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/widgets/app_toast.dart';
@@ -12,9 +15,9 @@ import 'package:prewev/widgets/app_toast.dart';
 ///
 /// Open with: Navigator.pushNamed(context, ReminderSettingsPage.id)
 ///
-/// F-a has: the permissions, the alarm sound (phone default or a file from
-/// the phone, with a test button), vibration, and a test alarm one minute
-/// later. Snooze and the early notice come with the medicine alarms (F-b).
+/// Has: the permissions, snooze minutes (F-b), the alarm sound (phone
+/// default or a file from the phone, with a test button), vibration, and a
+/// test alarm one minute later. The early notice comes in F-b2.
 class ReminderSettingsPage extends StatefulWidget {
   static const String id = 'reminder_settings_page';
 
@@ -27,6 +30,7 @@ class ReminderSettingsPage extends StatefulWidget {
 class _ReminderSettingsPageState extends State<ReminderSettingsPage> with WidgetsBindingObserver {
   bool? _notificationsOn;
   bool? _exactOn;
+  bool? _fullScreenOn;
   bool _busy = false;
 
   @override
@@ -51,10 +55,12 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
   Future<void> _refresh() async {
     final notifications = await ReminderPermissions.notificationsOn();
     final exact = await ReminderPermissions.exactAlarmsOn();
+    final fullScreen = await DeviceSettings.canUseFullScreen();
     if (!mounted) return;
     setState(() {
       _notificationsOn = notifications;
       _exactOn = exact;
+      _fullScreenOn = fullScreen;
     });
   }
 
@@ -72,6 +78,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
               key: const Key('reminder_settings_list'),
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
               children: [
+                const ReminderWarningBanner(),
                 _note(colors, s.remIntro),
                 const SizedBox(height: 16),
                 _sectionTitle(colors, s.remPerms),
@@ -82,10 +89,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
                   subtitle: s.remPermNotifSub,
                   on: _notificationsOn,
                   buttonLabel: s.remTurnOn,
-                  onTap: () async {
-                    await ReminderPermissions.askNotifications();
-                    _refresh();
-                  },
+                  onTap: _turnOnNotifications,
                 ),
                 _permissionRow(
                   colors,
@@ -101,9 +105,15 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
                   icon: Icons.lock_outline_rounded,
                   title: s.remPermFull,
                   subtitle: s.remPermFullSub,
-                  on: null,
-                  buttonLabel: s.remOpenSettings,
-                  onTap: ReminderPermissions.askFullScreen,
+                  on: _fullScreenOn,
+                  buttonLabel: s.remTurnOn,
+                  onTap: DeviceSettings.openFullScreenSettings,
+                ),
+                const SizedBox(height: 16),
+                _sectionTitle(colors, s.remSnoozeLabel),
+                ListenableBuilder(
+                  listenable: AlarmSoundSettings.instance,
+                  builder: (context, _) => _snoozeChoices(s, colors),
                 ),
                 const SizedBox(height: 16),
                 _sectionTitle(colors, s.remSound),
@@ -166,6 +176,78 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
           else
             _smallButton(colors, buttonLabel, onTap),
         ],
+      ),
+    );
+  }
+
+  /// Android asks only until the user says "Don't allow"; after that the
+  /// phone's own notification settings are the only way.
+  Future<void> _turnOnNotifications() async {
+    await ReminderPermissions.askNotifications();
+    if (await ReminderPermissions.notificationsOn() == false) {
+      await DeviceSettings.openNotificationSettings();
+    }
+    await _refresh();
+    await ReminderSync.instance.sync();
+  }
+
+  /// ================= SNOOZE (F5) =================
+
+  Widget _snoozeChoices(AppStrings s, AppColors colors) {
+    final sound = AlarmSoundSettings.instance;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            for (final minutes in AlarmSoundSettings.snoozeChoices) ...[
+              if (minutes != AlarmSoundSettings.snoozeChoices.first) const SizedBox(width: 6),
+              Expanded(
+                child: _choice(
+                  colors,
+                  key: 'snooze_$minutes',
+                  label: s.remMin(minutes),
+                  selected: sound.snoozeMinutes == minutes,
+                  onTap: () => sound.setSnoozeMinutes(minutes),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(s.remSnoozeHint(sound.snoozeMinutes), style: TextStyle(fontSize: 12, color: colors.text2)),
+      ],
+    );
+  }
+
+  Widget _choice(AppColors colors, {required String key, required String label, required bool selected, required VoidCallback onTap}) {
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? colors.soft : colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: selected ? colors.primary : colors.border, width: selected ? 1.5 : 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key(key),
+          onTap: onTap,
+          child: SizedBox(
+            height: 42,
+            child: Center(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                  color: selected ? colors.primary : colors.text2,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -302,8 +384,12 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
     final s = AppStrings.of(context);
     setState(() => _busy = true);
     try {
-      // Without this, Android 13+ may hide the alarm's notification.
-      if (_notificationsOn == false) await ReminderPermissions.askNotifications();
+      // Owner's rule: no alarm without notifications (no Stop button otherwise).
+      if (_notificationsOn == false) {
+        if (mounted) showAppToast(context, s.remNeedNotif, error: true);
+        await _turnOnNotifications();
+        return;
+      }
       final at = await AlarmService.scheduleTest(title: s.remTestTitle, body: s.remTestBody, stopLabel: s.remStop);
       if (!mounted) return;
       showAppToast(context, s.remTestSet(DateFormatHelper.formatTime(at.hour, at.minute, s.language)));

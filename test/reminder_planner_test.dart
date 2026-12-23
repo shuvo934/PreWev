@@ -1,0 +1,113 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:prewev/models/family_member.dart';
+import 'package:prewev/models/medicine.dart';
+import 'package:prewev/reminders/reminder_planner.dart';
+import 'package:prewev/state/family_store.dart';
+import 'package:prewev/state/prescription_store.dart';
+
+import 'helpers/test_store.dart';
+
+/// F-b tests: which alarms are set (D-037).
+void main() {
+  late FamilyStore family;
+  late PrescriptionStore prescriptions;
+  late FamilyMember me;
+  late FamilyMember son;
+
+  final today = dateOnly(DateTime.now());
+  // "Now" is 8 in the morning today, so tonight's times are still ahead.
+  final morning = DateTime(today.year, today.month, today.day, 8);
+  DateTime at(int dayOffset, int hour, [int minute = 0]) =>
+      DateTime(today.year, today.month, today.day + dayOffset, hour, minute);
+
+  setUp(() async {
+    final stores = await createTestStores();
+    family = stores.family;
+    prescriptions = stores.prescriptions;
+    me = family.primary!;
+    son = await family.addMember(
+      fullName: 'Junayed Islam',
+      gender: Gender.male,
+      dateOfBirth: DateTime(2015, 1, 1),
+      relationship: FamilyRelationship.son,
+    );
+  });
+
+  Future<void> quick(FamilyMember member, String name, List<DoseTime> times, {int days = 5, bool reminder = true}) {
+    return prescriptions.addQuickMedicine(
+      memberId: member.id,
+      name: name,
+      doseAmount: 1,
+      doseUnit: DoseUnit.tablet,
+      times: times,
+      food: FoodTiming.after,
+      startDate: today,
+      durationKind: DurationKind.days,
+      durationDays: days,
+      reminderOn: reminder,
+    );
+  }
+
+  Future<List<ReminderSlot>> plan({DateTime? now}) async {
+    final medicines = {
+      for (final m in family.members) m.id: await prescriptions.repository.medicinesForMember(m.id),
+    };
+    return ReminderPlanner.plan(members: family.members, medicines: medicines, now: now ?? morning);
+  }
+
+  test('F-b: same minute for several members = one alarm with a card each', () async {
+    await quick(me, 'Fexo 120mg', const [DoseTime(22, 0)]);
+    await quick(me, 'Montair 10mg', const [DoseTime(22, 0)]);
+    await quick(son, 'A Fenac 25mg', const [DoseTime(22, 0)]);
+    await quick(son, 'Napa', const [DoseTime(22, 15)]);
+
+    final tonight = (await plan()).where((slot) => dateOnly(slot.at) == today).toList();
+    expect(tonight.map((slot) => slot.at), [at(0, 22), at(0, 22, 15)]); // 10:00 and 10:15 apart
+    final ten = tonight.first;
+    expect(ten.entries.length, 3);
+    expect(ten.byMember.length, 2);
+    expect(ten.byMember.first.$1.id, me.id); // primary account first
+    expect(ten.byMember.first.$2.map((m) => m.name), ['Fexo 120mg', 'Montair 10mg']);
+  });
+
+  test('F-b: reminder off, past times and ended medicines do not ring', () async {
+    await quick(me, 'Fexo 120mg', const [DoseTime(7, 0), DoseTime(22, 0)], days: 2);
+    await quick(me, 'Quiet', const [DoseTime(22, 0)], reminder: false);
+
+    final slots = await plan();
+    expect(slots.any((slot) => slot.at == at(0, 7)), isFalse); // 7 am today has passed
+    expect(slots.map((slot) => slot.at), [at(0, 22), at(1, 7), at(1, 22)]); // 2 days only
+    expect(slots.every((slot) => slot.entries.every((e) => e.medicine.name != 'Quiet')), isTrue);
+  });
+
+  test('F-b: a stopped medicine drops out; the others at that minute still ring', () async {
+    await quick(me, 'Fexo 120mg', const [DoseTime(22, 0)]);
+    await quick(son, 'A Fenac 25mg', const [DoseTime(22, 0)]);
+    final fexo = (await prescriptions.repository.medicinesForMember(me.id)).single;
+    await prescriptions.stopMedicine(fexo.id);
+
+    final ten = (await plan()).first;
+    expect(ten.at, at(0, 22));
+    expect(ten.entries.single.medicine.name, 'A Fenac 25mg');
+  });
+
+  test('F-b: alarm ids are different for every minute and stay in their range', () async {
+    await quick(me, 'Napa', const [DoseTime(8, 30), DoseTime(14, 0), DoseTime(22, 0)], days: 30);
+    final slots = await plan(now: DateTime(today.year, today.month, today.day, 0, 1));
+    expect(slots.length, 3 * ReminderPlanner.daysAhead);
+    final ids = slots.map((slot) => slot.alarmId).toSet();
+    expect(ids.length, slots.length);
+    expect(ids.every(ReminderPlanner.isMedicineAlarmId), isTrue);
+  });
+
+  test('F-b: the alarm screen reads one minute fresh', () async {
+    await quick(me, 'Fexo 120mg', const [DoseTime(22, 0)]);
+    await quick(son, 'Napa', const [DoseTime(22, 15)]);
+    final medicines = {
+      for (final m in family.members) m.id: await prescriptions.repository.medicinesForMember(m.id),
+    };
+    final slot = ReminderPlanner.slotAt(at(0, 22), family.members, medicines);
+    expect(slot.entries.single.medicine.name, 'Fexo 120mg');
+  });
+}

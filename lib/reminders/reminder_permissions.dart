@@ -55,13 +55,4 @@ class ReminderPermissions {
       await (await _android())?.requestExactAlarmsPermission();
     } catch (_) {}
   }
-
-  /// Opens the phone's "Full-screen notifications" setting (Android 14+).
-  /// Android gives no simple way to read this one, so the screen only
-  /// offers the button.
-  static Future<void> askFullScreen() async {
-    try {
-      await (await _android())?.requestFullScreenIntentPermission();
-    } catch (_) {}
-  }
 }

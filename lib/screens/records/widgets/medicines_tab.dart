@@ -5,6 +5,7 @@ import 'package:prewev/models/medicine.dart';
 import 'package:prewev/models/prescription.dart';
 import 'package:prewev/screens/records/medicine_form_page.dart';
 import 'package:prewev/screens/records/widgets/record_bits.dart';
+import 'package:prewev/screens/reminders/reminder_warning_banner.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
@@ -50,6 +51,7 @@ class MedicinesTab extends StatelessWidget {
               ),
             if (running.isNotEmpty) ...[
               _title(context, s.runningCount(running.length), hint: s.reminderSwitchHint),
+              const ReminderBlockedNote(),
               for (final m in running) _row(context, s, m, data.prescriptions[m.prescriptionId], today),
             ],
             if (ended.isNotEmpty) ...[
@@ -129,9 +131,12 @@ class MedicinesTab extends StatelessWidget {
                         ),
                       ),
                       if (!ended)
-                        Switch(
-                          value: m.reminderOn,
-                          onChanged: (value) => store.updateMedicine(m.copyWith(reminderOn: value)),
+                        // Notifications off: shows the saved value, cannot be changed.
+                        ReminderBlocked(
+                          builder: (context, blocked) => Switch(
+                            value: m.reminderOn,
+                            onChanged: blocked ? null : (value) => store.updateMedicine(m.copyWith(reminderOn: value)),
+                          ),
                         )
                       else
                         const SizedBox(width: 6),

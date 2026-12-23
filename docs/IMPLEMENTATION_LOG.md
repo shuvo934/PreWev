@@ -234,10 +234,33 @@
 - পুরনো `result_soon` string মুছে নতুন ১১টা string। Test: repository ২টা, migration ১টা, widget ১টা (মোট ৯৩টি আশা)। আগের E-a test-এর তারিখ আজ/অতীতে সরানো হয়েছে (নইলে নতুন "ভবিষ্যৎ নয়" নিয়মে fail করত)।
 - ✅ Owner-এর phone-এ: v6 upgrade, CBC-তে ফল সংরক্ষণ, "ফল আছে ✓" দেখা গেছে। "ফল যোগ করুন" বোতামের রং theme-এর tonal (গাঢ় teal + কালো লেখা) থেকে design-এর container/onContainer করা হয়েছে (Owner হাতে দুই লাইন বদলেছেন)।
 
-## Step F-a — পরীক্ষা alarm, সাউন্ড, অনুমতি ⏳ (2026-12-22, code দেওয়া হয়েছে)
+## Step F-a — পরীক্ষা alarm, সাউন্ড, অনুমতি ✅ (2026-12-22)
 - Design F1–F7 Owner অনুমোদিত (F7: সাউন্ড phone থেকে বাছাই)।
 - Package (Owner অনুমোদিত): `alarm` (alarm বাজানো: Android alarm-clock mode, loop, কাঁপুনি, পুরো পর্দা), `flutter_local_notifications` (এখন শুধু অনুমতি চাওয়া; F-b-তে আগাম notification), `path_provider` (বাছা সাউন্ডের কপি রাখার জায়গা)। `timezone`/`flutter_timezone` F-b-তে।
 - নতুন: `lib/reminders/alarm_service.dart` (init, scheduleTest, previewSound), `alarm_sound_settings.dart` (ডিফল্ট বা phone-এর ফাইল, কপি app-এর ভেতরে, কাঁপুনি), `reminder_permissions.dart`; `lib/screens/more/reminder_settings_page.dart` (অনুমতি, সাউন্ড কার্ড + পরীক্ষা, কাঁপুনি, "পরীক্ষা করুন: ১ মিনিট পরে alarm")।
 - আরও tab-এ "ওষুধের reminder" কার্ড। main.dart-এ সাউন্ড সেটিং load আর Alarm.init।
 - Android: desugaring, multiDex, manifest-এ অনুমতি (SCHEDULE_EXACT_ALARM, USE_FULL_SCREEN_INTENT, POST_NOTIFICATIONS, …)। USE_EXACT_ALARM ইচ্ছা করে দেওয়া হয়নি (Play নীতি)।
 - Widget test ১টি নতুন (মোট ৯৪টি আশা)। আসল বাজা শুধু phone-এ পরীক্ষা করা যায়।
+- ✅ Emulator (API 37): `+94`, analyze পরিষ্কার। সাউন্ডের "পরীক্ষা" বেজেছে। app সরিয়ে আর lock করে রাখার পরে পরীক্ষা alarm ঠিক সময়ে বেজেছে, পর্দা জ্বলে app খুলেছে (এখন আজ পাতা; F-b-তে F1 alarm পর্দা), notification-এর "বন্ধ করুন" দিয়ে থেমেছে। আসল phone-এ পরীক্ষা বাকি।
+- লক্ষ্য করা: notification-এ এখনো Flutter-এর ডিফল্ট icon — launcher/notification icon-এর কাজের সাথে ঠিক হবে।
+- ✅ আসল phone (Xiaomi Mi 9T Pro, Android 11, release APK): অনুমতি নিজে থেকে চালু, সাউন্ডের "পরীক্ষা" বেজেছে, app সরিয়ে আর lock করে রাখলে পরীক্ষা alarm ঠিক সময়ে বেজেছে, "বন্ধ করুন" কাজ করেছে।
+- ⚠️ Xiaomi-তে lock অবস্থায় পর্দা জ্বলেনি (শুধু সাউন্ড); lock খোলার পরে আজ পাতা। "Lock screen-এ পুরো পর্দা → Settings খুলুন" phone-এ (Android 11) আর emulator-এ কিছু খোলে না।
+
+## Step F-b1 — ওষুধের আসল alarm, F1 পর্দা, snooze ⏳ (2026-12-22, code দেওয়া হয়েছে)
+- `lib/reminders/reminder_planner.dart`: সব সদস্যের reminder-চালু, সেদিন চলমান ওষুধ থেকে মিনিট-ভিত্তিক slot (D-037); primary আগে; অতীত বাদ; সামনের ৭ দিন। Alarm id মিনিট থেকে (100000–899999)।
+- `reminder_sync.dart`: app খুললে আর যেকোনো বদলের ১ সেকেন্ড পরে (ওষুধ, সদস্য, ভাষা, সাউন্ড) সব alarm মিলিয়ে বসায়; অপ্রয়োজনীয় ভবিষ্যৎ alarm বাতিল; অতীত/বাজতে থাকা alarm ছোঁয় না।
+- `reminder_text.dart`: শিরোনাম "রাত ১০:০০ · ওষুধের সময়", বিষয় "আপনি (নাম): …· নাম: …", মাত্রা, "৩ জন · ৪টি ওষুধ"।
+- `alarm_ringing.dart` + `screens/reminders/alarm_ringing_page.dart` (F1): বাজলে app-এর ভেতরে alarm পর্দা, DB থেকে সেই মিনিটের ওষুধ নতুন করে পড়ে; "X মিনিট পরে" (snooze, id 95xxxx) আর "বন্ধ করুন" (শুধু থামায়, খেয়েছি লেখে না)।
+- Snooze-এর মিনিট সেটিং (৫/১০/১৫/৩০) reminder পাতায়।
+- বাকি (F-b2): আগাম notification + "আজ বন্ধ", lock-এর উপরে F1 পর্দা (native), অনুমতির সঠিক অবস্থা।
+- Test: planner ৫টা, widget ১টা (মোট ১০০টি আশা)।
+- F-b1 fix1 (Owner-এর emulator পরীক্ষা থেকে): (১) alarm app চালু করলে F1 পর্দা আসছিল না — তখনো navigator তৈরি হয়নি, তাই খোলা বাদ পড়ত; এখন ১০ সেকেন্ড পর্যন্ত অপেক্ষা করে খোলে। (২) notification থেকে বন্ধ করলে F1 পর্দাও বন্ধ হয়। (৩) Notification অনুমতি বন্ধ থাকলে alarm বাজত কিন্তু বন্ধ করার বোতাম থাকত না — এখন reminder থাকলেই app খোলার সময় অনুমতি চায়, আর app খুললে F1 পর্দার "বন্ধ করুন" দিয়েও থামানো যায়। (৪) "বন্ধ করুন"-এ ৩ সেকেন্ড, snooze-এ ৫ সেকেন্ডের সীমা।
+- ✅ Emulator: `reminders set: 27 alarms in 7 days`; ১১:৪১-এ একজনের, ১১:৪৫-এ দুজনের ওষুধ একটা notification-এ ("আপনি (Ahasan): Napa · Kayum: Fexo")।
+- F-b1 fix2 (Owner-এর নিয়ম, 2026-12-23):
+  - Alarm একটাই পর্দা: alarm app খুললে (বা app পর্দায় না থাকলে) "বন্ধ করুন"/snooze চাপলে পুরো app বন্ধ হয় (recent থেকেও সরে); কেউ app ব্যবহার করার সময় বাজলে শুধু আগের পাতায় ফেরে।
+  - Lock-এর উপরে শুধু alarm পর্দা (নিজের Kotlin: setShowWhenLocked/turnScreenOn), শেষ হলেই আবার বন্ধ।
+  - Notification বা "ঠিক সময়ে alarm" বন্ধ থাকলে কোনো alarm বসানো হয় না; আজ পাতা আর reminder পাতায় হলুদ সতর্কতা (F4) "ওষুধের alarm বাজবে না · চালু করুন"। app-এ ফিরলেই আবার মিলিয়ে দেখে।
+  - Notification একবার "Don't allow" দিলে "চালু করুন" এখন phone-এর notification settings খোলে। "Lock screen-এ পুরো পর্দা" এখন আসল অবস্থা দেখায় (Android 13 পর্যন্ত সবসময় চালু)।
+  - নতুন: `lib/reminders/device_settings.dart`, `lib/screens/reminders/reminder_warning_banner.dart`, Android `MainActivity.kt` (channel "prewev/device")। Test ১টি নতুন (মোট ১০১টি আশা)।
+- ✅ fix2 পরীক্ষা (emulator আর Xiaomi): বন্ধ/snooze-এ app পুরো বন্ধ; app ব্যবহারের সময় বাজলে আগের পাতায় ফেরে; notification বন্ধে হলুদ সতর্কতা, "চালু করুন" settings খোলে, চালু করে ফিরলে সতর্কতা যায়। Xiaomi pattern lock-এ alarm পর্দা lock খোলার পরে দেখা যায় (MIUI "Show on Lock screen" — F-c)।
+- F-b1 fix3 (Owner-এর নিয়ম): notification বা "ঠিক সময়ে alarm" বন্ধ থাকলে সব reminder switch (রেকর্ড → ওষুধ, আর ওষুধ form) ধূসর আর বন্ধ — সংরক্ষিত মান দেখায় কিন্তু বদলানো যায় না; পাশে ছোট হলুদ লাইন "Notification বন্ধ, তাই reminder কাজ করছে না · চালু করুন"। নতুন ওষুধ এই অবস্থায় reminderOn = true নিয়ে সংরক্ষণ হয় (ব্যবহারকারীর ইচ্ছা আর phone-এর অনুমতি আলাদা); notification চালু হলেই বাজবে। ওষুধ form-এর পুরোনো "Reminder চালু হবে পরের ধাপে" লেখা বদলানো হয়েছে। Test ১টি নতুন (মোট ১০২টি আশা)।

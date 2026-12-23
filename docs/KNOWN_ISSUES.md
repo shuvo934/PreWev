@@ -33,3 +33,11 @@
 - (F-a) Play Store-এ দেওয়ার আগে merged manifest দেখতে হবে: `alarm` package নিজে USE_EXACT_ALARM যোগ করে কিনা। আমরা শুধু SCHEDULE_EXACT_ALARM চাই (ব্যবহারকারী নিজে চালু করেন)।
 - (F-a) "Lock screen-এ পুরো পর্দা" অনুমতির অবস্থা Android থেকে সহজে পড়া যায় না, তাই শুধু "Settings খুলুন" বোতাম। Battery saver ছাড় আর Xiaomi/Oppo/Vivo Autostart নির্দেশনা F-c-তে।
 - (F-a) iPhone-এ `alarm` package-এর সীমাবদ্ধতা (restart বা জোর করে বন্ধ করলে না বাজতে পারে, সাউন্ড/পুরো পর্দা সীমিত) — iOS ধাপে আলাদা পরিকল্পনা।
+- (F-a) `alarm` package এখনো পুরোনো Kotlin Gradle Plugin ব্যবহার করে; Flutter সতর্ক করেছে ভবিষ্যতের version-এ build বন্ধ হবে। এখন `android.builtInKotlin=false` দিয়ে চলছে। Flutter আপডেটের আগে `alarm`-এর নতুন version দেখতে হবে।
+- (F-a) `flutter_local_notifications` compileSdk 37 চায় → `android/app/build.gradle.kts`-এ `compileSdk = 37` (targetSdk/minSdk অপরিবর্তিত)।
+- (F-a) Release APK-এ R8: ML Kit-এর অন্য লিপির class নেই → proguard-rules.pro-তে -dontwarn (Owner হাতে যোগ করেছেন)।
+- (F-a) "Lock screen-এ পুরো পর্দা" বোতাম কিছু খোলে না: Android 13 পর্যন্ত এই অনুমতি আলাদা নেই (সবসময় চালু); Android 14+-এ Play Store ছাড়া install করা app-এ শুরু থেকেই চালু থাকে, তাই settings খোলে না। F-b-তে ছোট native (Kotlin) অংশ দিয়ে Android version আর আসল অবস্থা পড়ে "চালু ✓" দেখানো হবে।
+- (F-a) Xiaomi/MIUI: lock অবস্থায় পর্দা জ্বালাতে MIUI-র নিজস্ব অনুমতি লাগে — Settings → Apps → Manage apps → PreWev → Other permissions → "Show on Lock screen" ও "Display pop-up windows while running in the background", আর Autostart। F-c-তে phone-ভিত্তিক নির্দেশনা ও সরাসরি settings খোলা।
+- (F-b নকশার নোট) নিজের F1 alarm পর্দা lock-এর উপরে দেখাতে MainActivity-তে showWhenLocked/turnScreenOn **সবসময়** দেওয়া যাবে না (তাহলে lock না খুলেই কেউ স্বাস্থ্য তথ্য দেখতে পারবে)। শুধু alarm বাজার সময় native code দিয়ে চালু, পর্দা বন্ধ হলেই আবার বন্ধ; lock-এর উপরে শুধু alarm পর্দা, অন্য পাতায় যেতে lock খুলতে হবে।
+- (F-b) app বন্ধ থাকা অবস্থায় কেউ settings থেকে notification বন্ধ করলে, আগে বসানো alarm-গুলো app আবার না খোলা পর্যন্ত থেকে যায় (Android জানায় না)। app খুললেই সব সরিয়ে সতর্কতা দেখায়।
+- (F-b) Xiaomi-তে lock-এর উপরে alarm পর্দার জন্য MIUI-র "Show on Lock screen" অনুমতিও লাগতে পারে (F-c নির্দেশনা)।

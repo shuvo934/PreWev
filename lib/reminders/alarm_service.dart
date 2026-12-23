@@ -15,9 +15,12 @@ import 'package:prewev/reminders/alarm_sound_settings.dart';
 class AlarmService {
   AlarmService._();
 
-  /// Fixed ids, far away from the medicine alarm ids of F-b.
+  /// Fixed ids, far away from the medicine alarm ids (ReminderPlanner).
   static const int testAlarmId = 900001;
   static const int previewAlarmId = 900002;
+
+  /// Snoozed alarms: 950000–950999.
+  static bool isSnoozeId(int id) => id >= 950000 && id < 951000;
 
   /// Called once in main.dart. A failure only turns alarms off; the app opens.
   static Future<void> init() async {
@@ -34,6 +37,7 @@ class AlarmService {
     required String title,
     required String body,
     required String stopLabel,
+    String? payload,
   }) {
     final sound = AlarmSoundSettings.instance;
     return AlarmSettings(
@@ -48,8 +52,49 @@ class AlarmService {
       // volume null = the phone's alarm volume; starts soft, grows in 3 seconds.
       volumeSettings: VolumeSettings.fade(volume: null, fadeDuration: const Duration(seconds: 3)),
       notificationSettings: NotificationSettings(title: title, body: body, stopButton: stopLabel),
+      payload: payload,
     );
   }
+
+  /// One medicine alarm (F-b). [payload] = the slot's time, so the alarm
+  /// screen can read what is due at that minute fresh from the database.
+  static Future<void> setMedicineAlarm({
+    required int id,
+    required DateTime at,
+    required String title,
+    required String body,
+    required String stopLabel,
+    required DateTime slotTime,
+  }) async {
+    await Alarm.set(
+      alarmSettings: _settings(
+        id: id,
+        at: at,
+        title: title,
+        body: body,
+        stopLabel: stopLabel,
+        payload: slotTime.toIso8601String(),
+      ),
+    );
+  }
+
+  /// "১০ মিনিট পরে": stops the ringing alarm and rings again later with the
+  /// same medicines. Returns the new time.
+  static Future<DateTime> snooze({
+    required int ringingId,
+    required DateTime slotTime,
+    required String title,
+    required String body,
+    required String stopLabel,
+  }) async {
+    await Alarm.stop(ringingId);
+    final at = DateTime.now().add(Duration(minutes: AlarmSoundSettings.instance.snoozeMinutes));
+    final id = 950000 + (at.millisecondsSinceEpoch ~/ 60000) % 1000;
+    await setMedicineAlarm(id: id, at: at, title: title, body: body, stopLabel: stopLabel, slotTime: slotTime);
+    return at;
+  }
+
+  static Future<void> stop(int id) => Alarm.stop(id);
 
   /// The F3/F5 "পরীক্ষা alarm": rings [delay] from now, even if the app is
   /// closed and the phone locked. Returns the time it will ring.

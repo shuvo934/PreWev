@@ -20,6 +20,10 @@ class AlarmSoundSettings extends ChangeNotifier {
   static const String _pathKey = 'alarm_sound_path';
   static const String _nameKey = 'alarm_sound_name';
   static const String _vibrateKey = 'alarm_vibrate';
+  static const String _snoozeKey = 'alarm_snooze_minutes';
+
+  /// Snooze choices in minutes (F5). Default 10.
+  static const List<int> snoozeChoices = [5, 10, 15, 30];
 
   /// Larger files are refused (an alarm sound does not need more).
   static const int maxBytes = 20 * 1024 * 1024;
@@ -27,6 +31,7 @@ class AlarmSoundSettings extends ChangeNotifier {
   String? _path;
   String? _name;
   bool _vibrate = true;
+  int _snoozeMinutes = 10;
 
   /// The copied file, or null for the phone's alarm sound.
   String? get soundPath => _path;
@@ -34,6 +39,7 @@ class AlarmSoundSettings extends ChangeNotifier {
   /// The file name as the user chose it (shown on screen).
   String? get soundName => _name;
   bool get vibrate => _vibrate;
+  int get snoozeMinutes => _snoozeMinutes;
 
   Future<void> load() async {
     try {
@@ -43,6 +49,8 @@ class AlarmSoundSettings extends ChangeNotifier {
       _path = path != null && File(path).existsSync() ? path : null;
       _name = _path == null ? null : prefs.getString(_nameKey);
       _vibrate = prefs.getBool(_vibrateKey) ?? true;
+      final snooze = prefs.getInt(_snoozeKey) ?? 10;
+      _snoozeMinutes = snoozeChoices.contains(snooze) ? snooze : 10;
     } catch (_) {
       _path = null;
       _name = null;
@@ -97,6 +105,14 @@ class AlarmSoundSettings extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_vibrateKey, value);
+  }
+
+  Future<void> setSnoozeMinutes(int minutes) async {
+    if (!snoozeChoices.contains(minutes)) return;
+    _snoozeMinutes = minutes;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_snoozeKey, minutes);
   }
 
   static Future<Directory> _soundFolder() async {

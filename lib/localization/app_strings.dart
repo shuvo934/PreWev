@@ -191,7 +191,7 @@ class AppStrings {
     'no_end': 'শেষ তারিখ নেই',
     'pick_end': 'শেষ তারিখ বাছুন',
     'reminder_label': 'সময়মতো মনে করিয়ে দিন',
-    'reminder_later': 'Reminder চালু হবে পরের ধাপে (F)',
+    'reminder_later': 'সময় হলে alarm বাজবে (আরও → ওষুধের reminder)',
     'save_medicine': 'ওষুধ সংরক্ষণ করুন',
     'err_med_name': 'ওষুধের নাম লিখুন',
     'err_slot': 'অন্তত একটা সময় বাছুন',
@@ -314,7 +314,7 @@ class AppStrings {
     'db_error': 'আপনার তথ্য খোলা যায়নি। App পুরো বন্ধ করে আবার খুলুন।',
     'rem_title': 'ওষুধের reminder',
     'rem_sub': 'Alarm, সাউন্ড ও অনুমতি',
-    'rem_intro': 'এই ধাপে শুধু পরীক্ষা alarm। আপনার phone-এ ঠিক মিনিটে বাজছে কিনা দেখে নিন, তারপর ওষুধের আসল reminder যোগ হবে।',
+    'rem_intro': 'সব সদস্যের যেসব ওষুধের reminder চালু, সেগুলোর alarm সামনের ৭ দিনের জন্য বসানো থাকে। একই মিনিটে কয়েকজনের ওষুধ থাকলে একবারই বাজে। কোনো ওষুধের reminder বন্ধ করতে রেকর্ড → ওষুধ-এ switch বন্ধ করুন।',
     'rem_perms': 'অনুমতি',
     'rem_perm_notif': 'Notification',
     'rem_perm_notif_sub': 'Reminder দেখানোর অনুমতি',
@@ -346,6 +346,20 @@ class AppStrings {
     'rem_sound_big': 'ফাইলটা ২০ MB-এর বড়',
     'rem_err': 'Alarm বসানো গেল না। আবার চেষ্টা করুন।',
     'rem_preview_title': 'সাউন্ড পরীক্ষা',
+    'rem_you': 'আপনি',
+    'rem_medicine_time': 'ওষুধের সময়',
+    'rem_no_meds_now': 'এই সময়ের কোনো ওষুধ আর চালু নেই। বন্ধ করুন চাপুন।',
+    'rem_snooze_label': 'Snooze: কত মিনিট পরে আবার বাজবে',
+    'rem_snooze_hint': 'Alarm-এর বোতামে লেখা হবে "{n} মিনিট পরে"।',
+    'rem_snooze': '{n} মিনিট পরে',
+    'rem_min': '{n} মি.',
+    'rem_snoozed': 'আবার বাজবে {time}-এ',
+    'rem_warn_title': 'ওষুধের alarm বাজবে না',
+    'rem_warn_notif': 'Notification বন্ধ আছে। চালু না করলে কোনো ওষুধের alarm বাজবে না, কারণ তখন alarm থামানোর উপায় থাকে না।',
+    'rem_warn_exact': '"ঠিক সময়ে alarm" অনুমতি বন্ধ আছে। চালু না করলে কোনো ওষুধের alarm বাজবে না।',
+    'rem_need_notif': 'আগে notification চালু করুন, নইলে alarm বাজবে না',
+    'rem_blocked_notif': 'Notification বন্ধ, তাই reminder কাজ করছে না',
+    'rem_blocked_exact': '"ঠিক সময়ে alarm" বন্ধ, তাই reminder কাজ করছে না',
   };
 
   static const Map<String, String> _en = {
@@ -514,7 +528,7 @@ class AppStrings {
     'no_end': 'No end date',
     'pick_end': 'Pick end date',
     'reminder_label': 'Remind me on time',
-    'reminder_later': 'Reminders start in a later step (F)',
+    'reminder_later': 'An alarm rings on time (More → Medicine reminders)',
     'save_medicine': 'Save medicine',
     'err_med_name': 'Enter the medicine name',
     'err_slot': 'Pick at least one time',
@@ -637,7 +651,7 @@ class AppStrings {
     'db_error': 'Could not open your data. Please close the app fully and open it again.',
     'rem_title': 'Medicine reminders',
     'rem_sub': 'Alarm, sound and permissions',
-    'rem_intro': 'For now this is a test alarm only. Check that it rings on the exact minute on your phone; real medicine reminders come next.',
+    'rem_intro': 'Alarms are set for the next 7 days for every member’s medicines with the reminder on. Several medicines at the same minute ring once. To stop one medicine’s reminder, turn off its switch in Records → Medicines.',
     'rem_perms': 'Permissions',
     'rem_perm_notif': 'Notifications',
     'rem_perm_notif_sub': 'Allowed to show reminders',
@@ -669,6 +683,20 @@ class AppStrings {
     'rem_sound_big': 'The file is larger than 20 MB',
     'rem_err': 'Could not set the alarm. Please try again.',
     'rem_preview_title': 'Sound test',
+    'rem_you': 'You',
+    'rem_medicine_time': 'Medicine time',
+    'rem_no_meds_now': 'No medicine is due at this time any more. Tap Stop.',
+    'rem_snooze_label': 'Snooze: ring again after',
+    'rem_snooze_hint': 'The alarm button will say "In {n} min".',
+    'rem_snooze': 'In {n} min',
+    'rem_min': '{n} min',
+    'rem_snoozed': 'Will ring again at {time}',
+    'rem_warn_title': 'Medicine alarms will not ring',
+    'rem_warn_notif': 'Notifications are off. Until you turn them on, no medicine alarm will ring, because there would be no way to stop it.',
+    'rem_warn_exact': '"Exact-time alarms" is off. Until you turn it on, no medicine alarm will ring.',
+    'rem_need_notif': 'Turn on notifications first, or the alarm will not ring',
+    'rem_blocked_notif': 'Notifications are off, so reminders are not working',
+    'rem_blocked_exact': '"Exact-time alarms" is off, so reminders are not working',
   };
 
   /// Returns the text for [key] in the current language.
@@ -1090,6 +1118,26 @@ class AppStrings {
   String get remErr => text('rem_err');
   String get remPreviewTitle => text('rem_preview_title');
   String remTestSet(String time) => text('rem_test_set').replaceAll('{time}', time);
+  String get remYou => text('rem_you');
+  String get remWarnTitle => text('rem_warn_title');
+  String get remBlockedNotif => text('rem_blocked_notif');
+  String get remBlockedExact => text('rem_blocked_exact');
+  String get remWarnNotif => text('rem_warn_notif');
+  String get remWarnExact => text('rem_warn_exact');
+  String get remNeedNotif => text('rem_need_notif');
+  String get remMedicineTime => text('rem_medicine_time');
+  String get remNoMedsNow => text('rem_no_meds_now');
+  String get remSnoozeLabel => text('rem_snooze_label');
+  String remSnoozeHint(int minutes) => text('rem_snooze_hint').replaceAll('{n}', number(minutes));
+  String remSnooze(int minutes) => text('rem_snooze').replaceAll('{n}', number(minutes));
+  String remMin(int minutes) => text('rem_min').replaceAll('{n}', number(minutes));
+  String remSnoozed(String time) => text('rem_snoozed').replaceAll('{time}', time);
+
+  /// "৩ জন · ৪টি ওষুধ" / "3 people · 4 medicines"
+  String remCount(int people, int medicines) {
+    if (language == 'bn') return '${number(people)} জন · ${medicineCount(medicines)}';
+    return '${people == 1 ? '1 person' : '$people people'} · ${medicineCount(medicines)}';
+  }
   String get diagnosisLabel => text('diagnosis_label');
   String get adviceLabel => text('advice_label');
   String get notesLabel => text('notes_label');

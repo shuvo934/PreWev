@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/mock_data/today_mock_data.dart';
 import 'package:prewev/models/medicine_dose.dart';
+import 'package:prewev/screens/reminders/reminder_warning_banner.dart';
 import 'package:prewev/screens/today/widgets/active_prescription_card.dart';
 import 'package:prewev/screens/today/widgets/greeting_section.dart';
 import 'package:prewev/screens/today/widgets/next_vaccine_card.dart';
@@ -64,6 +65,7 @@ class _TodayPageState extends State<TodayPage> {
                   GreetingSection(firstName: firstName),
                   const SizedBox(height: 12),
                   const ViewingMemberBanner(),
+                  const ReminderWarningBanner(),
                   const SampleDataBanner(),
                   const SizedBox(height: 12),
                   const WeatherCard(weather: TodayMockData.weather),

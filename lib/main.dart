@@ -2,8 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/database/app_database.dart';
+import 'package:prewev/reminders/alarm_ringing.dart';
 import 'package:prewev/reminders/alarm_service.dart';
 import 'package:prewev/reminders/alarm_sound_settings.dart';
+import 'package:prewev/reminders/reminder_sync.dart';
 import 'package:prewev/repositories/family_member_repository.dart';
 import 'package:prewev/repositories/prescription_repository.dart';
 import 'package:prewev/screens/database_error_page.dart';
@@ -17,6 +19,7 @@ import 'package:prewev/screens/records/ocr_review_page.dart';
 import 'package:prewev/screens/records/test_result_page.dart';
 import 'package:prewev/screens/records/prescription_detail_page.dart';
 import 'package:prewev/screens/records/prescription_form_page.dart';
+import 'package:prewev/screens/reminders/alarm_ringing_page.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/theme/app_theme.dart';
@@ -36,6 +39,15 @@ Future<void> main() async {
   // Alarms (ধাপ F-a): the chosen sound, then the alarm package.
   await AlarmSoundSettings.instance.load();
   await AlarmService.init();
+
+  // Medicine alarms (ধাপ F-b): keep them in step with the medicines, and
+  // open the alarm screen when one rings.
+  final family = FamilyStore.instance;
+  final prescriptions = PrescriptionStore.instance;
+  if (family != null && prescriptions != null) {
+    ReminderSync.instance.start(family, prescriptions);
+    AlarmRinging.listen(appNavigatorKey);
+  }
 
   runApp(const PrewevApp());
 }
@@ -60,6 +72,9 @@ Future<void> _openDatabase() async {
     }
   }
 }
+
+/// The app's navigator, so the alarm screen can open from anywhere.
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 class PrewevApp extends StatelessWidget {
   /// The family to use. Left empty in the real app (FamilyStore.instance is
@@ -106,6 +121,7 @@ class PrewevApp extends StatelessWidget {
                 theme: AppTheme.light,
                 darkTheme: AppTheme.dark,
                 themeMode: settings.themeMode,
+                navigatorKey: appNavigatorKey,
                 // First start: create the primary profile. Later: the main app.
                 initialRoute: store.hasPrimary ? MainNavigationPage.id : FirstRunPage.id,
                 routes: {
@@ -119,6 +135,7 @@ class PrewevApp extends StatelessWidget {
                   OcrReviewPage.id: (context) => const OcrReviewPage(),
                   TestResultPage.id: (context) => const TestResultPage(),
                   ReminderSettingsPage.id: (context) => const ReminderSettingsPage(),
+                  AlarmRingingPage.id: (context) => const AlarmRingingPage(),
                 },
               ),
             ),

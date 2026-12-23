@@ -26,7 +26,7 @@
 - **সম্পন্ন:** E-a2 — রেকর্ড tab, শুধু ওষুধ, ওষুধের form, বিস্তারিত ✅
 - **সম্পন্ন:** E-a3 — নতুন প্রেসক্রিপশন (হাতে লেখা), ওষুধ ভাগ, সম্পাদনা, বন্ধ, মোছা ✅
 - **সম্পন্ন:** E-b — ছবি আর PDF সংযুক্ত করা, database v5 ✅
-- **এখন চলছে:** ধাপ F-a — পরীক্ষা alarm (design F1–F7 ✅ অনুমোদিত; code দেওয়া হয়েছে, Owner-এর run বাকি)। ধাপ E পুরোটা ✅
+- **এখন চলছে:** ধাপ F-b1 — ওষুধের আসল alarm আর F1 পর্দা (code দেওয়া হয়েছে, Owner-এর run বাকি)। F-a ✅ (emulator আর Xiaomi Mi 9T Pro-তে পরীক্ষা alarm ঠিক সময়ে বেজেছে)
 - প্রথমবার খোলার default: English + System theme (D-022)
 - App-এ এখনো Flutter-এর default counter app। কোনো PreWev code লেখা হয়নি।
 
