@@ -41,3 +41,5 @@
 - (F-b নকশার নোট) নিজের F1 alarm পর্দা lock-এর উপরে দেখাতে MainActivity-তে showWhenLocked/turnScreenOn **সবসময়** দেওয়া যাবে না (তাহলে lock না খুলেই কেউ স্বাস্থ্য তথ্য দেখতে পারবে)। শুধু alarm বাজার সময় native code দিয়ে চালু, পর্দা বন্ধ হলেই আবার বন্ধ; lock-এর উপরে শুধু alarm পর্দা, অন্য পাতায় যেতে lock খুলতে হবে।
 - (F-b) app বন্ধ থাকা অবস্থায় কেউ settings থেকে notification বন্ধ করলে, আগে বসানো alarm-গুলো app আবার না খোলা পর্যন্ত থেকে যায় (Android জানায় না)। app খুললেই সব সরিয়ে সতর্কতা দেখায়।
 - (F-b) Xiaomi-তে lock-এর উপরে alarm পর্দার জন্য MIUI-র "Show on Lock screen" অনুমতিও লাগতে পারে (F-c নির্দেশনা)।
+- (F-c) reminder পাতার "Alarm-এর লগ" শুধু পরীক্ষার জন্য — Play Store-এ দেওয়ার আগে লুকাতে হবে।
+- (Owner, 2026-12-24) APK অনেক বড় আর app খুলতে সময় নেয়। কারণ: একটা APK-তে সব ধরনের phone-এর code (arm, arm64, x86), ML Kit, PDF, SQLCipher; আর খোলার সময় encrypted DB খোলা (চাবি বানানো ধীর), alarm/notification চালু — সব `runApp`-এর আগে। পরে আলাদা ধাপে: Play Store-এ AAB (প্রতিটা phone শুধু নিজের অংশ পায়), পরীক্ষার জন্য `--split-per-abi`, splash পর্দা, আর জরুরি নয় এমন কাজ app দেখানোর পরে।

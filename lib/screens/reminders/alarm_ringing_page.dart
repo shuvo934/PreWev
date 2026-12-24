@@ -26,7 +26,15 @@ class AlarmRingingArgs {
   /// Older alarms that were still ringing and were merged into this one.
   final List<DateTime> earlierSlots;
 
-  const AlarmRingingArgs({required this.alarmId, required this.slotTime, this.earlierSlots = const []});
+  /// The test alarm from the reminder settings: no medicines, only Stop.
+  final bool isTest;
+
+  const AlarmRingingArgs({
+    required this.alarmId,
+    required this.slotTime,
+    this.earlierSlots = const [],
+    this.isTest = false,
+  });
 
   List<DateTime> get allSlots => [...earlierSlots, slotTime];
 }
@@ -121,7 +129,7 @@ class _AlarmRingingPageState extends State<AlarmRingingPage> {
                                   child: Padding(
                                     padding: const EdgeInsets.all(24),
                                     child: Text(
-                                      s.remNoMedsNow,
+                                      _args.isTest ? s.remTestBody : s.remNoMedsNow,
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(color: Colors.white70, fontSize: 15),
                                     ),
@@ -174,7 +182,7 @@ class _AlarmRingingPageState extends State<AlarmRingingPage> {
             child: const Icon(Icons.notifications_active_outlined, color: Colors.white, size: 28),
           ),
           const SizedBox(height: 16),
-          Text(s.remMedicineTime, style: const TextStyle(color: Colors.white70, fontSize: 15, fontWeight: FontWeight.w500)),
+          Text(_args.isTest ? s.remTestTitle : s.remMedicineTime, style: const TextStyle(color: Colors.white70, fontSize: 15, fontWeight: FontWeight.w500)),
           Text(
             ReminderText.time(s, _args.slotTime),
             style: const TextStyle(color: Colors.white, fontSize: 46, fontWeight: FontWeight.w700, height: 1.2),

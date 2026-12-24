@@ -22,6 +22,7 @@ class AlarmSoundSettings extends ChangeNotifier {
   static const String _vibrateKey = 'alarm_vibrate';
   static const String _snoozeKey = 'alarm_snooze_minutes';
   static const String _earlyKey = 'alarm_early_minutes';
+  static const String _fullScreenKey = 'alarm_full_screen';
 
   /// Early notice choices (F5/F6). 0 = off. Default 15.
   static const List<int> earlyChoices = [0, 10, 15, 30];
@@ -37,6 +38,7 @@ class AlarmSoundSettings extends ChangeNotifier {
   bool _vibrate = true;
   int _snoozeMinutes = 10;
   int _earlyMinutes = 15;
+  bool _fullScreen = true;
 
   /// The copied file, or null for the phone's alarm sound.
   String? get soundPath => _path;
@@ -46,6 +48,9 @@ class AlarmSoundSettings extends ChangeNotifier {
   bool get vibrate => _vibrate;
   int get snoozeMinutes => _snoozeMinutes;
   int get earlyMinutes => _earlyMinutes;
+
+  /// F5: open the alarm screen by itself (also over the lock screen).
+  bool get fullScreen => _fullScreen;
 
   Future<void> load() async {
     try {
@@ -59,6 +64,7 @@ class AlarmSoundSettings extends ChangeNotifier {
       _snoozeMinutes = snoozeChoices.contains(snooze) ? snooze : 10;
       final early = prefs.getInt(_earlyKey) ?? 15;
       _earlyMinutes = earlyChoices.contains(early) ? early : 15;
+      _fullScreen = prefs.getBool(_fullScreenKey) ?? true;
     } catch (_) {
       _path = null;
       _name = null;
@@ -129,6 +135,13 @@ class AlarmSoundSettings extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_earlyKey, minutes);
+  }
+
+  Future<void> setFullScreen(bool value) async {
+    _fullScreen = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_fullScreenKey, value);
   }
 
   static Future<Directory> _soundFolder() async {

@@ -5,6 +5,7 @@ import 'package:alarm/alarm.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:prewev/reminders/alarm_sound_settings.dart';
+import 'package:prewev/reminders/reminder_log.dart';
 
 /// Rings alarms with the `alarm` package (ধাপ F-a).
 ///
@@ -26,6 +27,8 @@ class AlarmService {
   static Future<void> init() async {
     try {
       await Alarm.init();
+      // Why an alarm moved or was dropped (e.g. phone off, refused).
+      Alarm.events.listen((event) => ReminderLog.add('alarm event: $event'));
     } catch (error) {
       if (kDebugMode) debugPrint('PreWev alarm could not start: $error');
     }
@@ -49,7 +52,11 @@ class AlarmService {
       loopAudio: true,
       vibrate: sound.vibrate,
       warningNotificationOnKill: Platform.isIOS,
-      androidFullScreenIntent: true,
+      // Default false would skip an alarm while another still rings; we
+      // merge them into one screen instead (AlarmRinging).
+      allowAlarmOverlap: true,
+      // F5 toggle: off = only the notification, no screen of its own.
+      androidFullScreenIntent: sound.fullScreen,
       // volume null = the phone's alarm volume; starts soft, grows in 3 seconds.
       volumeSettings: VolumeSettings.fade(volume: null, fadeDuration: const Duration(seconds: 3)),
       notificationSettings: NotificationSettings(
@@ -127,7 +134,17 @@ class AlarmService {
     final now = DateTime.now();
     // Ring at the start of a minute, like a real reminder (e.g. 10:01:00).
     final at = DateTime(now.year, now.month, now.day, now.hour, now.minute).add(delay);
-    await Alarm.set(alarmSettings: _settings(id: testAlarmId, at: at, title: title, body: body, stopLabel: stopLabel));
+    // Same screen as a real alarm (so the lock-screen test is honest).
+    await Alarm.set(
+      alarmSettings: _settings(
+        id: testAlarmId,
+        at: at,
+        title: title,
+        body: body,
+        stopLabel: stopLabel,
+        payload: at.toIso8601String(),
+      ),
+    );
     return at;
   }
 

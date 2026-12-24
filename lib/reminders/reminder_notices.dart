@@ -9,10 +9,12 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/reminders/alarm_service.dart';
 import 'package:prewev/reminders/device_settings.dart';
+import 'package:prewev/reminders/reminder_log.dart';
 import 'package:prewev/reminders/reminder_planner.dart';
 import 'package:prewev/reminders/reminder_skips.dart';
 import 'package:prewev/reminders/reminder_text.dart';
 import 'package:prewev/utilities/app_settings.dart';
+import 'package:prewev/utilities/date_format_helper.dart';
 
 /// The early notice before an alarm, with "আজ ১০টার alarm বন্ধ করুন"
 /// (approved design F6, ধাপ F-b2). A normal notification, not loud.
@@ -124,6 +126,28 @@ class ReminderNotices {
     await prefs.setStringList(_savedKey, [for (final id in {...wanted.keys, ...keep}) '$id']);
   }
 
+  /// "PreWev একবার খুলুন" (ধাপ F-c): alarms are set only 30 days ahead
+  /// (ReminderPlanner.daysAhead). Two days before the last one, at 10 am,
+  /// this asks the person to open the app (opening it sets the next days).
+  /// null [lastAlarm] = not needed (all courses end before that).
+  static Future<void> syncOpenAppReminder(DateTime? lastAlarm, AppStrings s) async {
+    if (!await ensureInitialized()) return;
+    const id = 3000000;
+    await plugin.cancel(id: id);
+    if (lastAlarm == null) return;
+    final day = lastAlarm.subtract(const Duration(days: 2));
+    final at = DateTime(day.year, day.month, day.day, 10);
+    if (!at.isAfter(DateTime.now())) return;
+    await plugin.zonedSchedule(
+      id: id,
+      scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
+      notificationDetails: _details(s, bigText: s.remOpenAppBody(DateFormatHelper.formatDate(lastAlarm, s.language))),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      title: s.remOpenAppTitle,
+      body: s.remOpenAppBody(DateFormatHelper.formatDate(lastAlarm, s.language)),
+    );
+  }
+
   static Future<void> cancelAll() async {
     if (!await ensureInitialized()) return;
     final prefs = await SharedPreferences.getInstance();
@@ -162,7 +186,7 @@ class ReminderNotices {
     if (slotTime == null) return;
     final s = AppStrings(AppSettings.instance.languageCode);
     final time = ReminderText.time(s, slotTime);
-    if (kDebugMode) debugPrint('PreWev notice button: $action for $slotTime (app opened by it: $launchedApp)');
+    await ReminderLog.add('notice button: $action for ${ReminderLog.time(slotTime)}');
 
     if (action == _skipAction) {
       final ids = parts.length > 1 && parts[1].isNotEmpty ? parts[1].split(',') : const <String>[];

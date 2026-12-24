@@ -4,6 +4,8 @@ import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/reminders/alarm_service.dart';
 import 'package:prewev/reminders/alarm_sound_settings.dart';
 import 'package:prewev/reminders/device_settings.dart';
+import 'package:prewev/reminders/phone_guide.dart';
+import 'package:prewev/reminders/reminder_log.dart';
 import 'package:prewev/reminders/reminder_permissions.dart';
 import 'package:prewev/reminders/reminder_sync.dart';
 import 'package:prewev/screens/reminders/reminder_warning_banner.dart';
@@ -31,6 +33,9 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
   bool? _notificationsOn;
   bool? _exactOn;
   bool? _fullScreenOn;
+  bool? _batteryOn;
+  String? _manufacturer;
+  Set<String> _phoneDone = {};
   bool _busy = false;
 
   @override
@@ -56,11 +61,17 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
     final notifications = await ReminderPermissions.notificationsOn();
     final exact = await ReminderPermissions.exactAlarmsOn();
     final fullScreen = await DeviceSettings.canUseFullScreen();
+    final battery = await DeviceSettings.batteryExempt();
+    final manufacturer = await DeviceSettings.manufacturer();
+    final phoneDone = await PhoneGuide.done();
     if (!mounted) return;
     setState(() {
       _notificationsOn = notifications;
       _exactOn = exact;
       _fullScreenOn = fullScreen;
+      _batteryOn = battery;
+      _manufacturer = manufacturer;
+      _phoneDone = phoneDone;
     });
   }
 
@@ -109,6 +120,21 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
                   buttonLabel: s.remTurnOn,
                   onTap: DeviceSettings.openFullScreenSettings,
                 ),
+                _permissionRow(
+                  colors,
+                  icon: Icons.battery_charging_full_rounded,
+                  title: s.remPermBattery,
+                  subtitle: s.remPermBatterySub,
+                  on: _batteryOn,
+                  buttonLabel: s.remTurnOn,
+                  onTap: DeviceSettings.openBatterySettings,
+                ),
+                _phoneGuide(s, colors),
+                const SizedBox(height: 6),
+                ListenableBuilder(
+                  listenable: AlarmSoundSettings.instance,
+                  builder: (context, _) => _fullScreenToggle(s, colors),
+                ),
                 const SizedBox(height: 16),
                 _sectionTitle(colors, s.remSnoozeLabel),
                 ListenableBuilder(
@@ -135,6 +161,8 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
                 ),
                 const SizedBox(height: 10),
                 Text(s.remSoundNote, style: TextStyle(fontSize: 12, height: 1.6, color: colors.text2)),
+                const SizedBox(height: 16),
+                _logSection(s, colors),
               ],
             ),
           ),
@@ -195,6 +223,89 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
     }
     await _refresh();
     await ReminderSync.instance.sync();
+  }
+
+  /// ================= PHONE MAKER (F3, ধাপ F-c) =================
+
+  Widget _phoneGuide(AppStrings s, AppColors colors) {
+    final brand = PhoneGuide.brandName(_manufacturer);
+    if (brand == null) return const SizedBox.shrink();
+    final steps = PhoneGuide.steps(_manufacturer, s);
+    return Container(
+      key: const Key('phone_guide'),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: colors.amberContainer, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.phone_android_rounded, size: 20, color: colors.onAmberContainer),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  s.phTitle(brand),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.onAmberContainer),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(s.phIntro, style: TextStyle(fontSize: 12.5, height: 1.55, color: colors.onAmberContainer)),
+          for (final step in steps) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.fromLTRB(4, 8, 10, 8),
+              decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(12)),
+              child: Row(
+                children: [
+                  Checkbox(
+                    value: _phoneDone.contains(step.id),
+                    onChanged: (value) async {
+                      await PhoneGuide.setDone(step.id, value ?? false);
+                      await _refresh();
+                    },
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(step.title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: colors.text1)),
+                        Text(step.howTo, style: TextStyle(fontSize: 12, height: 1.45, color: colors.text2)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  _smallButton(colors, s.phOpen, step.open),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// F5: the alarm opens its own screen (and over the lock screen), or not.
+  Widget _fullScreenToggle(AppStrings s, AppColors colors) {
+    final sound = AlarmSoundSettings.instance;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        children: [
+          _iconTile(colors, Icons.fullscreen_rounded),
+          const SizedBox(width: 12),
+          Expanded(child: _titleAndSub(colors, s.remFullToggle, s.remFullToggleSub)),
+          Switch(key: const Key('alarm_full_screen'), value: sound.fullScreen, onChanged: sound.setFullScreen),
+        ],
+      ),
+    );
   }
 
   /// ================= SNOOZE (F5) =================
@@ -433,6 +544,44 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
       if (mounted) setState(() => _busy = false);
       _refresh();
     }
+  }
+
+  /// For testing on real phones (ধাপ F-c): what the alarms did. Will be
+  /// hidden before release.
+  Widget _logSection(AppStrings s, AppColors colors) {
+    return ValueListenableBuilder<int>(
+      valueListenable: ReminderLog.changes,
+      builder: (context, _, _) => FutureBuilder<List<String>>(
+        future: ReminderLog.read(),
+        builder: (context, snapshot) {
+          final lines = snapshot.data ?? const <String>[];
+          return Container(
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: colors.border),
+            ),
+            child: ExpansionTile(
+              key: const Key('reminder_log'),
+              shape: const Border(),
+              title: Text(s.remLogTitle, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: colors.text1)),
+              subtitle: Text(s.remLogSub, style: TextStyle(fontSize: 12, color: colors.text2)),
+              childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+              children: [
+                SelectableText(
+                  lines.isEmpty ? '—' : lines.join('\n'),
+                  style: TextStyle(fontSize: 11.5, height: 1.5, fontFamily: 'monospace', color: colors.text2),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(onPressed: ReminderLog.clear, child: Text(s.remLogClear)),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 
   /// ================= SMALL PIECES =================

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,6 +7,7 @@ import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/reminders/alarm_service.dart';
 import 'package:prewev/reminders/alarm_sound_settings.dart';
+import 'package:prewev/reminders/reminder_log.dart';
 import 'package:prewev/reminders/reminder_notices.dart';
 import 'package:prewev/reminders/reminder_permissions.dart';
 import 'package:prewev/reminders/reminder_planner.dart';
@@ -48,6 +48,7 @@ class ReminderSync with WidgetsBindingObserver {
 
   /// Saved list of the alarms we set: "id|time". Do not change the name.
   static const String _savedKey = 'reminder_alarm_ids';
+
 
   FamilyStore? _family;
   PrescriptionStore? _prescriptions;
@@ -104,7 +105,7 @@ class ReminderSync with WidgetsBindingObserver {
         try {
           await _syncOnce();
         } catch (error) {
-          if (kDebugMode) debugPrint('PreWev reminders could not be set: $error');
+          await ReminderLog.add('sync error: $error');
         }
       } while (_again);
     } finally {
@@ -124,7 +125,20 @@ class ReminderSync with WidgetsBindingObserver {
     }
     final now = DateTime.now();
     final skips = await ReminderSkips.load();
-    final slots = ReminderPlanner.plan(members: members, medicines: medicines, now: now, skips: skips);
+    // One day more than we set, to know if courses go on after the window.
+    final ahead = ReminderPlanner.plan(
+      members: members,
+      medicines: medicines,
+      now: now,
+      skips: skips,
+      days: ReminderPlanner.daysAhead + 1,
+    );
+    final today = DateTime(now.year, now.month, now.day);
+    final windowEnd = DateTime(today.year, today.month, today.day + ReminderPlanner.daysAhead);
+    final inWindow = ahead.where((slot) => slot.at.isBefore(windowEnd)).toList();
+    final slots = inWindow.take(ReminderPlanner.maxSlots).toList();
+    // Alarms go on after the last one we set: ask to open the app in time.
+    final continues = slots.length < inWindow.length || ahead.length > inWindow.length;
     final s = AppStrings(AppSettings.instance.languageCode);
 
     final notificationsOn = await ReminderPermissions.notificationsOn();
@@ -143,9 +157,11 @@ class ReminderSync with WidgetsBindingObserver {
       if (parts.length != 2) continue;
       final id = int.tryParse(parts[0]);
       final at = DateTime.tryParse(parts[1]);
-      if (id == null || at == null || wanted.contains(id) || !at.isAfter(now)) continue;
+      if (id == null || at == null || wanted.contains(id) || !at.isAfter(now)) {
+        continue;
+      }
       await AlarmService.stop(id);
-      if (kDebugMode) debugPrint('PreWev reminder removed: $at');
+      await ReminderLog.add('removed alarm ${ReminderLog.time(at)}');
     }
 
     // Set (or replace) every upcoming slot with today's words and sound.
@@ -167,11 +183,14 @@ class ReminderSync with WidgetsBindingObserver {
     } else {
       await ReminderNotices.sync(toSet, AlarmSoundSettings.instance.earlyMinutes, s);
     }
+    await ReminderNotices.syncOpenAppReminder(continues && toSet.isNotEmpty ? toSet.last.at : null, s);
+
     await prefs.setStringList(_savedKey, [for (final slot in toSet) '${slot.alarmId}|${slot.at.toIso8601String()}']);
-    if (kDebugMode) {
-      debugPrint('PreWev reminders set: ${toSet.length} alarms in ${ReminderPlanner.daysAhead} days'
-          '${health.value.blocked ? ' (blocked: notifications or exact alarms off)' : ''}');
-    }
+    await ReminderLog.add(
+      'sync: ${toSet.length} alarms set'
+      '${toSet.isEmpty ? '' : ', next ${ReminderLog.time(toSet.first.at)}'}'
+      '${health.value.blocked ? ' (blocked: notifications or exact alarms off)' : ''}',
+    );
 
     // Without the notification permission an alarm rings with no "বন্ধ
     // করুন" button. Ask once per app start, as soon as a reminder exists.

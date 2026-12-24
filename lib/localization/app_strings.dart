@@ -320,7 +320,7 @@ class AppStrings {
     'rem_perm_notif_sub': 'Reminder দেখানোর অনুমতি',
     'rem_perm_exact': 'ঠিক সময়ে alarm',
     'rem_perm_exact_sub': 'না থাকলে কয়েক মিনিট দেরিতে বাজতে পারে',
-    'rem_perm_full': 'Lock screen-এ পুরো পর্দা',
+    'rem_perm_full': 'পুরো পর্দার অনুমতি',
     'rem_perm_full_sub': 'Phone lock থাকলে alarm-এর পর্দা খুলবে',
     'rem_on': 'চালু ✓',
     'rem_turn_on': 'চালু করুন',
@@ -370,6 +370,33 @@ class AppStrings {
     'rem_skipped_body': 'সব সদস্যের জন্য। কাল থেকে আবার ঠিক সময়ে বাজবে।',
     'rem_undo': 'ফিরিয়ে আনুন',
     'rem_early_channel': 'আগাম reminder',
+    'rem_perm_battery': 'Battery saver থেকে ছাড়',
+    'rem_perm_battery_sub': 'Battery বাঁচাতে phone যেন reminder বন্ধ না করে',
+    'rem_full_toggle': 'Lock screen-এ পুরো পর্দা',
+    'rem_full_toggle_sub': 'বন্ধ করলে শুধু notification আসবে',
+    'ph_title': 'আপনার phone: {brand}',
+    'ph_intro': 'এই phone নিজের নিয়মে app বন্ধ করে দিতে পারে, তখন reminder বাজে না। নিচের সেটিংগুলো চালু করে "করেছি" টিক দিন, তারপর পরীক্ষা alarm দিয়ে মিলিয়ে নিন।',
+    'ph_done': 'করেছি',
+    'ph_open': 'Settings খুলুন',
+    'ph_autostart_title': 'Autostart',
+    'ph_lock_title': 'Lock screen-এ দেখানো',
+    'ph_battery_title': 'Battery: কোনো বাধা নয়',
+    'ph_autostart_xiaomi': 'Autostart তালিকায় PreWev চালু করুন।',
+    'ph_lock_xiaomi': 'Other permissions-এ "Show on Lock screen" আর "Display pop-up windows while running in the background" Allow করুন।',
+    'ph_battery_xiaomi': 'Battery saver → "No restrictions" বাছুন।',
+    'ph_autostart_oppo': '"Auto launch" / "Allow auto-start" তালিকায় PreWev চালু করুন।',
+    'ph_battery_oppo': 'Battery → "Allow background activity" চালু করুন।',
+    'ph_autostart_vivo': '"Background start" / "Autostart" তালিকায় PreWev চালু করুন।',
+    'ph_battery_vivo': 'Battery → "Allow high background power consumption" চালু করুন।',
+    'ph_battery_samsung': 'Battery → "Unrestricted" বাছুন, আর "Sleeping apps" তালিকায় PreWev থাকলে সরিয়ে দিন।',
+    'ph_autostart_huawei': 'App launch → PreWev → "Manage manually"-তে তিনটাই চালু করুন।',
+    'rem_open_app_title': 'PreWev একবার খুলুন',
+    'rem_open_app_body': '{date}-এর পরের ওষুধের alarm বসাতে app একবার খুলুন।',
+    'ph_notify_title': 'Notification: ভাসমান ও lock screen',
+    'ph_notify_xiaomi': 'Notifications-এ PreWev-এর সব ভাগে (বিশেষ করে alarm-এর) "Floating notifications" আর "Lock screen notifications" চালু করুন। Notification একবার বন্ধ-চালু করলে Xiaomi এগুলো আবার বন্ধ করে দেয়।',
+    'rem_log_title': 'Alarm-এর লগ (পরীক্ষার জন্য)',
+    'rem_log_sub': 'কোন alarm কখন বসল, বাজল বা বাদ পড়ল',
+    'rem_log_clear': 'মুছুন',
   };
 
   static const Map<String, String> _en = {
@@ -667,7 +694,7 @@ class AppStrings {
     'rem_perm_notif_sub': 'Allowed to show reminders',
     'rem_perm_exact': 'Exact-time alarms',
     'rem_perm_exact_sub': 'Without it, alarms may ring a few minutes late',
-    'rem_perm_full': 'Full screen on lock screen',
+    'rem_perm_full': 'Full-screen permission',
     'rem_perm_full_sub': 'Shows the alarm screen when the phone is locked',
     'rem_on': 'On ✓',
     'rem_turn_on': 'Turn on',
@@ -717,6 +744,33 @@ class AppStrings {
     'rem_skipped_body': 'For every member. It rings on time again from tomorrow.',
     'rem_undo': 'Undo',
     'rem_early_channel': 'Early reminders',
+    'rem_perm_battery': 'No battery restrictions',
+    'rem_perm_battery_sub': 'So the phone does not stop reminders to save battery',
+    'rem_full_toggle': 'Full screen on lock screen',
+    'rem_full_toggle_sub': 'Off: only a notification comes',
+    'ph_title': 'Your phone: {brand}',
+    'ph_intro': 'This phone can close apps by its own rules, and then reminders do not ring. Turn on the settings below, tick "Done", then check with the test alarm.',
+    'ph_done': 'Done',
+    'ph_open': 'Open settings',
+    'ph_autostart_title': 'Autostart',
+    'ph_lock_title': 'Show on lock screen',
+    'ph_battery_title': 'Battery: no restrictions',
+    'ph_autostart_xiaomi': 'Turn PreWev on in the Autostart list.',
+    'ph_lock_xiaomi': 'In Other permissions, allow "Show on Lock screen" and "Display pop-up windows while running in the background".',
+    'ph_battery_xiaomi': 'Battery saver → choose "No restrictions".',
+    'ph_autostart_oppo': 'Turn PreWev on under "Auto launch" / "Allow auto-start".',
+    'ph_battery_oppo': 'Battery → turn on "Allow background activity".',
+    'ph_autostart_vivo': 'Turn PreWev on under "Background start" / "Autostart".',
+    'ph_battery_vivo': 'Battery → turn on "Allow high background power consumption".',
+    'ph_battery_samsung': 'Battery → choose "Unrestricted", and remove PreWev from "Sleeping apps" if it is there.',
+    'ph_autostart_huawei': 'App launch → PreWev → "Manage manually" and turn on all three.',
+    'rem_open_app_title': 'Open PreWev once',
+    'rem_open_app_body': 'Open the app once to set medicine alarms after {date}.',
+    'ph_notify_title': 'Notifications: floating and lock screen',
+    'ph_notify_xiaomi': 'In Notifications, turn on "Floating notifications" and "Lock screen notifications" for every PreWev category (especially the alarm one). Xiaomi turns these off again if notifications are switched off and on.',
+    'rem_log_title': 'Alarm log (for testing)',
+    'rem_log_sub': 'When each alarm was set, rang or was dropped',
+    'rem_log_clear': 'Clear',
   };
 
   /// Returns the text for [key] in the current language.
@@ -1140,6 +1194,33 @@ class AppStrings {
   String remTestSet(String time) => text('rem_test_set').replaceAll('{time}', time);
   String get remYou => text('rem_you');
   String get remWarnTitle => text('rem_warn_title');
+  String get remLogTitle => text('rem_log_title');
+  String get remLogSub => text('rem_log_sub');
+  String get remLogClear => text('rem_log_clear');
+  String get remPermBattery => text('rem_perm_battery');
+  String get remPermBatterySub => text('rem_perm_battery_sub');
+  String get remFullToggle => text('rem_full_toggle');
+  String get remFullToggleSub => text('rem_full_toggle_sub');
+  String get phIntro => text('ph_intro');
+  String get phDone => text('ph_done');
+  String get phOpen => text('ph_open');
+  String get phAutostartTitle => text('ph_autostart_title');
+  String get phNotifyTitle => text('ph_notify_title');
+  String get phNotifyXiaomi => text('ph_notify_xiaomi');
+  String get phLockTitle => text('ph_lock_title');
+  String get phBatteryTitle => text('ph_battery_title');
+  String get phAutostartXiaomi => text('ph_autostart_xiaomi');
+  String get phLockXiaomi => text('ph_lock_xiaomi');
+  String get phBatteryXiaomi => text('ph_battery_xiaomi');
+  String get phAutostartOppo => text('ph_autostart_oppo');
+  String get phBatteryOppo => text('ph_battery_oppo');
+  String get phAutostartVivo => text('ph_autostart_vivo');
+  String get phBatteryVivo => text('ph_battery_vivo');
+  String get phBatterySamsung => text('ph_battery_samsung');
+  String get phAutostartHuawei => text('ph_autostart_huawei');
+  String get remOpenAppTitle => text('rem_open_app_title');
+  String phTitle(String brand) => text('ph_title').replaceAll('{brand}', brand);
+  String remOpenAppBody(String date) => text('rem_open_app_body').replaceAll('{date}', date);
   String get remEarlyLabel => text('rem_early_label');
   String get remEarlyHint => text('rem_early_hint');
   String get remOff => text('rem_off');

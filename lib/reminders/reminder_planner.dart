@@ -40,9 +40,13 @@ class ReminderSlot {
 class ReminderPlanner {
   ReminderPlanner._();
 
-  /// How many days ahead alarms are set. The app tops this up every time
-  /// it opens or anything changes. (F-c may raise it to 30.)
-  static const int daysAhead = 7;
+  /// How many days ahead alarms are set (ধাপ F-c). The app tops this up
+  /// every time it opens or anything changes.
+  static const int daysAhead = 30;
+
+  /// Android allows an app about 500 alarms. Each slot uses two (the alarm
+  /// and its early notice), so at most this many slots are set.
+  static const int maxSlots = 200;
 
   /// Medicine alarm ids: 100000–899999, one per minute, repeating only
   /// after about 555 days. Test (9000xx) and snooze (95xxxx) ids are apart.

@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/reminders/alarm_service.dart';
+import 'package:prewev/reminders/alarm_sound_settings.dart';
 import 'package:prewev/reminders/device_settings.dart';
+import 'package:prewev/reminders/reminder_log.dart';
 import 'package:prewev/reminders/reminder_planner.dart';
 import 'package:prewev/screens/reminders/alarm_ringing_page.dart';
 
@@ -34,11 +36,19 @@ class AlarmRinging {
   /// Called once in main.dart with the app's navigator.
   static void listen(GlobalKey<NavigatorState> navigatorKey) {
     _navigatorKey = navigatorKey;
+    WidgetsBinding.instance.addObserver(_ResumeCleaner());
     _startedAt = DateTime.now();
+    // Android shows us over the lock screen when it starts us while locked
+    // (MainActivity). No alarm screen after a few seconds: hide again.
+    Timer(const Duration(seconds: 8), () {
+      if (_open.isEmpty) unawaited(DeviceSettings.showOverLock(false));
+    });
     try {
       Alarm.ringing.listen((alarmSet) => _onRinging(alarmSet.alarms));
     } catch (error) {
-      if (kDebugMode) debugPrint('PreWev alarm screen not available: $error');
+      if (kDebugMode) {
+        debugPrint('PreWev alarm screen not available: $error');
+      }
     }
   }
 
@@ -47,7 +57,8 @@ class AlarmRinging {
           if (DateTime.tryParse(part) case final time?) time,
       ];
 
-  static bool _isMedicine(int id) => ReminderPlanner.isMedicineAlarmId(id) || AlarmService.isSnoozeId(id);
+  static bool _isMedicine(int id) =>
+      ReminderPlanner.isMedicineAlarmId(id) || AlarmService.isSnoozeId(id) || id == AlarmService.testAlarmId;
 
   static void _onRinging(Iterable<AlarmSettings> alarms) {
     final ringing = {for (final alarm in alarms) alarm.id};
@@ -78,20 +89,74 @@ class AlarmRinging {
     if (!_open.containsKey(newest.id)) _show(newest.id, times, tries: 0);
     for (final alarm in older) {
       final route = _open.remove(alarm.id);
-      if (route != null && route.isActive) route.navigator?.removeRoute(route);
+      if (route != null && route.isActive) {
+        route.navigator?.removeRoute(route);
+      }
       unawaited(AlarmService.stop(alarm.id).catchError((Object _) {}));
     }
   }
 
+  /// Alarm screens already told to close. If one is still there when the
+  /// app comes back (a locked Xiaomi can leave it behind), it is removed
+  /// then — see [_ResumeCleaner].
+  static final List<Route<void>> _closing = [];
+
   /// Step 1 of the screen's own Stop / Snooze: forget the screen here
   /// first, so stopping the sound does not close it a second time.
-  static void beginLeaving(int alarmId) => _open.remove(alarmId);
+  static void beginLeaving(int alarmId) {
+    final route = _open.remove(alarmId);
+    if (route != null) _closing.add(route);
+  }
+
+  /// Removes alarm screens that should be gone. true = something removed.
+  static bool _removeClosing(String when) {
+    var removed = false;
+    for (final route in List.of(_closing)) {
+      if (route.isActive) {
+        // removeRoute: gone at once, no closing animation (an animation
+        // cannot run while the app is hidden behind the lock).
+        route.navigator?.removeRoute(route);
+        removed = true;
+      }
+      if (!route.isActive) _closing.remove(route);
+    }
+    if (removed) {
+      unawaited(ReminderLog.add('alarm screen removed ($when)'));
+    }
+    return removed;
+  }
 
   /// Step 2: close it the alarm way (whole app, or back to where they were).
+  ///
+  /// Order matters on a locked phone: Xiaomi may not close the app while
+  /// it is behind the lock. So first take the alarm screen off the lock,
+  /// then remove it from the app ourselves (always works), and only then
+  /// ask Android to close the app. Unlocking later shows Today, never a
+  /// leftover alarm screen.
   static Future<void> leave(NavigatorState navigator, int alarmId) async {
-    _open.remove(alarmId);
-    if (_open.isEmpty && await _finish()) return; // the app was closed
-    if (navigator.mounted && navigator.canPop()) navigator.pop();
+    final route = _open.remove(alarmId);
+    if (route != null) _closing.add(route);
+    final known = _closing.isNotEmpty;
+    void close() {
+      // Remove exactly the alarm screen (not whatever is on top).
+      final removed = _removeClosing('stop');
+      if (!removed && !known && navigator.mounted && navigator.canPop()) {
+        navigator.pop();
+      }
+    }
+
+    if (_open.isNotEmpty) {
+      close();
+      return;
+    }
+    await DeviceSettings.showOverLock(false);
+    close();
+    unawaited(ReminderLog.add('alarm screen left (close app: $_closeAfter)'));
+    if (_closeAfter) {
+      _closeAfter = false;
+      final closed = await DeviceSettings.closeApp();
+      unawaited(ReminderLog.add('alarm screen done, app closed: $closed'));
+    }
   }
 
   /// The last alarm screen is done: hide it from the lock screen again,
@@ -100,7 +165,9 @@ class AlarmRinging {
     await DeviceSettings.showOverLock(false);
     if (!_closeAfter) return false;
     _closeAfter = false;
-    return DeviceSettings.closeApp();
+    final closed = await DeviceSettings.closeApp();
+    unawaited(ReminderLog.add('alarm screen done, app closed: $closed'));
+    return closed;
   }
 
   /// When the alarm starts the app, the screens are not built yet:
@@ -114,21 +181,38 @@ class AlarmRinging {
       return;
     }
     if (_open.containsKey(alarmId)) return;
+    unawaited(ReminderLog.add('ringing: id $alarmId, ${slotTimes.map(ReminderLog.time).join(' + ')}'));
     if (_open.isEmpty) {
       // Opened by the alarm (just started) or app not on screen: close after.
       final justStarted = DateTime.now().difference(_startedAt) < const Duration(seconds: 20);
       final onScreen = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
       _closeAfter = justStarted || !onScreen;
-      unawaited(DeviceSettings.showOverLock(true));
+      if (AlarmSoundSettings.instance.fullScreen) {
+        unawaited(DeviceSettings.showOverLock(true));
+      }
     }
     final route = MaterialPageRoute<void>(
       settings: RouteSettings(
         name: AlarmRingingPage.id,
-        arguments: AlarmRingingArgs(alarmId: alarmId, slotTime: slotTimes.last, earlierSlots: slotTimes.sublist(0, slotTimes.length - 1)),
+        arguments: AlarmRingingArgs(
+          alarmId: alarmId,
+          slotTime: slotTimes.last,
+          earlierSlots: slotTimes.sublist(0, slotTimes.length - 1),
+          isTest: alarmId == AlarmService.testAlarmId,
+        ),
       ),
       builder: (_) => const AlarmRingingPage(),
     );
     _open[alarmId] = route;
     unawaited(navigator.push(route).whenComplete(() => _open.remove(alarmId)));
+  }
+}
+
+/// When PreWev comes back to the front (for example after unlocking),
+/// removes an alarm screen that was told to close but is still there.
+class _ResumeCleaner with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) AlarmRinging._removeClosing('app back');
   }
 }

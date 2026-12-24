@@ -24,6 +24,35 @@ class DeviceSettings {
     }
   }
 
+  /// The phone maker, lower case ("xiaomi", "samsung", …). null = not Android.
+  static Future<String?> manufacturer() async {
+    if (!Platform.isAndroid) return null;
+    try {
+      final info = await _channel.invokeMapMethod<String, Object?>('deviceInfo').timeout(_limit);
+      return info?['manufacturer'] as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Is PreWev free from battery saving ("Unrestricted")? null = could not check.
+  static Future<bool?> batteryExempt() async {
+    if (!Platform.isAndroid) return null;
+    try {
+      return await _channel.invokeMethod<bool>('batteryExempt').timeout(_limit);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> openBatterySettings() => _call('openBatterySettings');
+
+  /// Phone maker's "Autostart" page (Xiaomi, Oppo, Realme, Vivo, Huawei…).
+  static Future<void> openAutostart() => _call('openAutostart');
+
+  /// Xiaomi's "Other permissions" page for PreWev (lock screen, pop-ups).
+  static Future<void> openOtherPermissions() => _call('openOtherPermissions');
+
   /// The phone's notification settings for PreWev (works even after the
   /// user said "Don't allow", when Android stops asking).
   static Future<void> openNotificationSettings() => _call('openNotificationSettings');
