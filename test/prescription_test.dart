@@ -125,7 +125,7 @@ void main() {
     expect(med.dayNumberOn(day(4)), 4); // "৫ দিনের ৪র্থ দিন"
     expect(med.times, const [DoseTime(8, 0), DoseTime(22, 0)]); // saved in order
     expect(med.pattern, [1, 0, 1]);
-    expect(const DoseTime(13, 30).slot, 1); // দুপুর
+    expect(const DoseTime(13, 30).slotIn(3), 1); // দুপুর
   });
 
   test('E-a: an end date works the same as a number of days', () async {
@@ -345,5 +345,128 @@ void main() {
       throwsArgumentError,
     );
     expect((await repo.getTest(cbc.id))!.hasResult, isFalse);
+  });
+
+  /// ================= ধাপ M-a: দিনে কয়বার, কয়েক দিন পরপর =================
+  test('M-a: the parts of the day for 3 and 4 times', () {
+    // 3 times: সকাল 4–11:59 · দুপুর 12–19:59 · রাত 20–3:59
+    expect(DaySlots.slotOf(4, 3), 0);
+    expect(DaySlots.slotOf(11, 3), 0);
+    expect(DaySlots.slotOf(12, 3), 1);
+    expect(DaySlots.slotOf(19, 3), 1);
+    expect(DaySlots.slotOf(20, 3), 2);
+    expect(DaySlots.slotOf(1, 3), 2); // after midnight is still রাত
+    expect(DaySlots.slotOf(3, 3), 2);
+    // 4 times: সকাল 4–9:59 · দুপুর 10–15:59 · বিকাল 16–21:59 · রাত 22–3:59
+    expect(DaySlots.slotOf(9, 4), 0);
+    expect(DaySlots.slotOf(10, 4), 1);
+    expect(DaySlots.slotOf(16, 4), 2);
+    expect(DaySlots.slotOf(21, 4), 2);
+    expect(DaySlots.slotOf(22, 4), 3);
+    expect(DaySlots.slotOf(2, 4), 3);
+    // The hours the time wheel shows for each part.
+    expect(DaySlots.hoursOf(2, 3), [20, 21, 22, 23, 0, 1, 2, 3]);
+    expect(DaySlots.hoursOf(0, 4), [4, 5, 6, 7, 8, 9]);
+    expect(DaySlots.hoursOf(3, 4), [22, 23, 0, 1, 2, 3]);
+  });
+
+  test('M-a: old medicines are 3 times, every day; 4 times gives a 4-number pattern', () async {
+    final rx = await doctorRx(ahsan);
+    final old = await medFor(rx, 'Napa', 5);
+    expect(old.timesPerDay, 3);
+    expect(old.intervalDays, 1);
+    expect(old.pattern, [1, 0, 1]);
+
+    final four = await repo.addMedicine(
+      prescriptionId: rx.id,
+      name: 'Flucloxacillin 500mg',
+      doseAmount: 1,
+      doseUnit: DoseUnit.tablet,
+      times: const [DoseTime(6, 0), DoseTime(17, 0), DoseTime(23, 0)],
+      timesPerDay: 4,
+      startDate: day1,
+      durationKind: DurationKind.days,
+      durationDays: 7,
+    );
+    expect(four.pattern, [1, 0, 1, 1]); // সকাল, বিকাল, রাত
+    final saved = (await repo.medicinesOf(rx.id)).firstWhere((m) => m.id == four.id);
+    expect(saved.timesPerDay, 4); // kept in the database
+    expect(saved.pattern, [1, 0, 1, 1]);
+  });
+
+  test('M-a: every 7 days counts from the start date', () async {
+    final rx = await doctorRx(ahsan); // day 1 = 21 Dec
+    final vitD = await repo.addMedicine(
+      prescriptionId: rx.id,
+      name: 'Vitamin D3 40000 IU',
+      doseAmount: 1,
+      doseUnit: DoseUnit.tablet,
+      times: const [DoseTime(9, 0)],
+      intervalDays: 7,
+      startDate: day1,
+      durationKind: DurationKind.days,
+      durationDays: 56,
+    );
+    expect(vitD.isDoseDay(day(1)), isTrue);
+    expect(vitD.isDoseDay(day(2)), isFalse);
+    expect(vitD.isDoseDay(day(7)), isFalse);
+    expect(vitD.isDoseDay(day(8)), isTrue);
+    expect(vitD.isDoseDay(day(50)), isTrue);
+    expect(vitD.isDoseDay(day(57)), isFalse); // course over
+    expect(vitD.doseDayCount, 8); // "মোট ৮ দিন ওষুধ"
+    expect(vitD.nextDoseDayFrom(day(2)), day(8)); // "পরের দিন"
+    expect(vitD.nextDoseDayFrom(day(8)), day(8));
+    expect(vitD.nextDoseDayFrom(day(51)), isNull); // no dose day left
+    expect((await repo.medicinesOf(rx.id)).single.intervalDays, 7);
+
+    // Shows on its own days only.
+    Future<List<String>> namesOn(DateTime d) async =>
+        (await repo.activeMedicinesOn(ahsan.id, d)).map((m) => m.name).toList();
+    expect(await namesOn(day(1)), ['Vitamin D3 40000 IU']);
+    expect(await namesOn(day(3)), isEmpty);
+
+    // An end date: 24 Dec – 10 Feb, every 7 days → 7 dose days.
+    final byDate = vitD.copyWith(
+      startDate: DateTime(2026, 12, 24),
+      durationKind: DurationKind.endDate,
+      chosenEndDate: DateTime(2027, 2, 10),
+    );
+    expect(byDate.doseDayCount, 7);
+    // Ongoing has no total.
+    expect(vitD.copyWith(durationKind: DurationKind.ongoing).doseDayCount, isNull);
+  });
+
+  test('M-a: a night time after midnight belongs to the day before', () {
+    final dec24 = DateTime(2026, 12, 24);
+    expect(Medicine.ringTime(dec24, const DoseTime(1, 0)), DateTime(2026, 12, 25, 1, 0));
+    expect(Medicine.ringTime(dec24, const DoseTime(22, 0)), DateTime(2026, 12, 24, 22, 0));
+    expect(Medicine.ringTime(dec24, const DoseTime(4, 0)), DateTime(2026, 12, 24, 4, 0));
+    expect(Medicine.doseDayOf(DateTime(2026, 12, 25, 1, 0)), dec24);
+    expect(Medicine.doseDayOf(DateTime(2026, 12, 25, 3, 59)), dec24);
+    expect(Medicine.doseDayOf(DateTime(2026, 12, 25, 8, 0)), DateTime(2026, 12, 25));
+  });
+
+  test('M-a: times a day and every N days are checked', () async {
+    final rx = await doctorRx(ahsan);
+    Future<Medicine> med({int perDay = 3, int every = 1, List<DoseTime> times = const [DoseTime(8, 0)]}) =>
+        repo.addMedicine(
+          prescriptionId: rx.id,
+          name: 'Test',
+          doseAmount: 1,
+          doseUnit: DoseUnit.tablet,
+          times: times,
+          timesPerDay: perDay,
+          intervalDays: every,
+          startDate: day1,
+          durationKind: DurationKind.ongoing,
+        );
+    await expectLater(() => med(perDay: 5), throwsArgumentError);
+    await expectLater(() => med(every: 0), throwsArgumentError);
+    await expectLater(() => med(every: 31), throwsArgumentError);
+    await expectLater(
+      () => med(times: const [DoseTime(6, 0), DoseTime(12, 0), DoseTime(17, 0), DoseTime(22, 0)]),
+      throwsArgumentError, // 4 times but "দিনে ৩ বার"
+    );
+    expect((await med(every: 30)).intervalDays, 30);
   });
 }

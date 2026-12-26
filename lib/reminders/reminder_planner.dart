@@ -37,6 +37,10 @@ class ReminderSlot {
 /// Rules (D-037): every member's medicines count, whichever profile is
 /// chosen; only medicines with the reminder on and running on that day
 /// (their OWN dates, spec 8.4); one slot per minute; past times are skipped.
+///
+/// ধাপ M (D-040): an "every 7 days" medicine rings only on its own days,
+/// and a night time after midnight (0:00–3:59) belongs to the day before,
+/// so it rings on the next date (Medicine.ringTime).
 class ReminderPlanner {
   ReminderPlanner._();
 
@@ -68,7 +72,8 @@ class ReminderPlanner {
   }) {
     final slots = <DateTime, List<ReminderEntry>>{};
     final today = dateOnly(now);
-    for (var d = 0; d < days; d++) {
+    // From yesterday: yesterday's night dose at 1:00 rings today at 1:00.
+    for (var d = -1; d < days; d++) {
       final day = DateTime(today.year, today.month, today.day + d);
       _collect(day, members, medicines, (at, entry) {
         if (!at.isAfter(now)) return;
@@ -83,15 +88,18 @@ class ReminderPlanner {
   /// What is due exactly at [at] (used by the alarm screen, read fresh,
   /// so a medicine stopped after the alarm was set does not show).
   static ReminderSlot slotAt(DateTime at, List<FamilyMember> members, Map<String, List<Medicine>> medicines) {
+    final minute = DateTime(at.year, at.month, at.day, at.hour, at.minute);
     final entries = <ReminderEntry>[];
-    _collect(dateOnly(at), members, medicines, (time, entry) {
-      if (time.hour == at.hour && time.minute == at.minute) entries.add(entry);
+    // 25 Dec 1:00 is the night dose of 24 Dec.
+    _collect(Medicine.doseDayOf(minute), members, medicines, (time, entry) {
+      if (time == minute) entries.add(entry);
     });
-    return ReminderSlot(DateTime(at.year, at.month, at.day, at.hour, at.minute), entries);
+    return ReminderSlot(minute, entries);
   }
 
+  /// Every dose of [doseDay], with the moment it rings.
   static void _collect(
-    DateTime day,
+    DateTime doseDay,
     List<FamilyMember> members,
     Map<String, List<Medicine>> medicines,
     void Function(DateTime at, ReminderEntry entry) add,
@@ -100,9 +108,9 @@ class ReminderPlanner {
     final ordered = [...members.where((m) => m.isPrimary), ...members.where((m) => !m.isPrimary)];
     for (final member in ordered) {
       for (final medicine in medicines[member.id] ?? const <Medicine>[]) {
-        if (!medicine.reminderOn || !medicine.isActiveOn(day)) continue;
+        if (!medicine.reminderOn || !medicine.isDoseDay(doseDay)) continue;
         for (final time in medicine.times) {
-          add(DateTime(day.year, day.month, day.day, time.hour, time.minute), ReminderEntry(member, medicine));
+          add(Medicine.ringTime(doseDay, time), ReminderEntry(member, medicine));
         }
       }
     }

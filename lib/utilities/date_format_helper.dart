@@ -56,6 +56,14 @@ class DateFormatHelper {
     return '${date.day} $month, ${date.year}';
   }
 
+  /// "৩১ ডিসেম্বর" / "31 Dec": day and month only.
+  static String formatDayMonth(DateTime date, String language) {
+    if (language == 'bn') {
+      return '${toBanglaDigits('${date.day}')} ${_banglaMonths[date.month - 1]}';
+    }
+    return '${date.day} ${_englishMonths[date.month - 1]}';
+  }
+
   /// ================= TIME =================
   /// [hour] is 0–23. Bangla uses a time-of-day word instead of AM/PM.
   static String formatTime(int hour, int minute, String language) {

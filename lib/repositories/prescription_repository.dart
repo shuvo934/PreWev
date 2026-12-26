@@ -137,6 +137,8 @@ class PrescriptionRepository {
     required double doseAmount,
     required DoseUnit doseUnit,
     required List<DoseTime> times,
+    int timesPerDay = 3,
+    int intervalDays = 1,
     FoodTiming food = FoodTiming.any,
     required DateTime startDate,
     required DurationKind durationKind,
@@ -158,6 +160,8 @@ class PrescriptionRepository {
       doseAmount: doseAmount,
       doseUnit: doseUnit,
       times: _sortedTimes(times),
+      timesPerDay: timesPerDay,
+      intervalDays: intervalDays,
       food: food,
       startDate: dateOnly(startDate),
       durationKind: durationKind,
@@ -218,10 +222,11 @@ class PrescriptionRepository {
 
   /// The medicines one member takes on [date]. Each medicine's own dates
   /// decide (spec 8.4): a 3-day medicine drops out after day 3 while a
-  /// 7-day one from the same prescription carries on.
+  /// 7-day one from the same prescription carries on. An "every 7 days"
+  /// medicine shows only on its own days (ধাপ M).
   Future<List<Medicine>> activeMedicinesOn(String memberId, DateTime date) async {
     final all = await medicinesForMember(memberId);
-    return all.where((m) => m.isActiveOn(date)).toList();
+    return all.where((m) => m.isDoseDay(date)).toList();
   }
 
   /// ================= TESTS =================
@@ -356,6 +361,15 @@ class PrescriptionRepository {
     if (m.doseAmount <= 0) throw ArgumentError('Dose must be more than 0.');
     if (m.times.isEmpty) throw ArgumentError('At least one dose time is required.');
     if (m.times.toSet().length != m.times.length) throw ArgumentError('The same time is given twice.');
+    if (!DaySlots.allowedCounts.contains(m.timesPerDay)) {
+      throw ArgumentError('Times a day must be 3 or 4.');
+    }
+    if (m.intervalDays < 1 || m.intervalDays > 30) {
+      throw ArgumentError('Every N days must be 1 to 30.');
+    }
+    if (m.times.length > m.timesPerDay) {
+      throw ArgumentError('More times than times a day.');
+    }
     switch (m.durationKind) {
       case DurationKind.days:
         final days = m.durationDays;

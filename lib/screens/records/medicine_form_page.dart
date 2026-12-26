@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/screens/records/prescription_detail_page.dart';
+import 'package:prewev/screens/records/widgets/time_wheel_sheet.dart';
 import 'package:prewev/screens/reminders/reminder_warning_banner.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
@@ -52,8 +53,13 @@ class MedicineFormPage extends StatefulWidget {
 }
 
 class _MedicineFormPageState extends State<MedicineFormPage> {
-  /// Time used when a slot is first switched on: সকাল 8:00, দুপুর 2:00, রাত 10:00.
-  static const List<DoseTime> _defaultTimes = [DoseTime(8, 0), DoseTime(14, 0), DoseTime(22, 0)];
+  /// Time used when a slot is first switched on (change them here):
+  /// 3 times: সকাল 8:00, দুপুর 2:00, রাত 10:00
+  /// 4 times: সকাল 8:00, দুপুর 1:00, বিকাল 6:00, রাত 10:00
+  static const Map<int, List<DoseTime>> _defaultTimes = {
+    3: [DoseTime(8, 0), DoseTime(14, 0), DoseTime(22, 0)],
+    4: [DoseTime(8, 0), DoseTime(13, 0), DoseTime(18, 0), DoseTime(22, 0)],
+  };
 
   late MedicineFormArgs _args;
   bool _started = false;
@@ -63,8 +69,16 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
   double _dose = 1;
   DoseUnit _unit = DoseUnit.tablet;
 
-  /// সকাল, দুপুর, রাত: the chosen time, or null when not taken then.
-  final List<DoseTime?> _slots = [null, null, null];
+  /// "দিনে কয়বার": 3 or 4 parts of the day (D-040).
+  int _timesPerDay = 3;
+
+  /// Each part's chosen time, or null when not taken then. Room for 4;
+  /// only the first [_timesPerDay] are used.
+  final List<DoseTime?> _slots = [null, null, null, null];
+
+  /// "কত দিন পরপর": false = প্রতিদিন, true = every [_everyDays] days.
+  bool _everySome = false;
+  int _everyDays = 7;
   FoodTiming _food = FoodTiming.any;
   DateTime _start = dateOnly(DateTime.now());
   DurationKind _durationKind = DurationKind.days;
@@ -91,9 +105,16 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
     _nameController.text = m.name;
     _dose = m.doseAmount;
     _unit = m.doseUnit;
-    for (final time in m.times) {
-      _slots[time.slot] = time;
+    _timesPerDay = m.timesPerDay;
+    // A medicine saved before ধাপ M may have two times in one of the new
+    // 3 parts (e.g. 13:00 and 18:00 are both দুপুর now). Then show it as
+    // 4 times, so no saved time is lost.
+    if (!_placeTimes(m.times) && _timesPerDay == 3) {
+      _timesPerDay = 4;
+      _placeTimes(m.times);
     }
+    _everySome = m.intervalDays > 1;
+    if (_everySome) _everyDays = m.intervalDays;
     _food = m.food;
     _start = m.startDate;
     _durationKind = m.durationKind;
@@ -142,6 +163,8 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                 const SizedBox(height: 16),
                 _doseField(s, colors),
                 const SizedBox(height: 16),
+                _perDayField(s),
+                const SizedBox(height: 16),
                 _whenField(s, colors),
                 const SizedBox(height: 16),
                 FieldLabel(s.fieldFood),
@@ -151,6 +174,8 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                   selected: _food,
                   onChanged: (value) => setState(() => _food = value),
                 ),
+                const SizedBox(height: 16),
+                _everyField(s, colors),
                 const SizedBox(height: 16),
                 _durationField(s, colors),
                 const SizedBox(height: 16),
@@ -302,11 +327,90 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
     return whole == 0 ? '½' : '${s.number(whole)}½';
   }
 
+  /// ================= TIMES A DAY =================
+  /// ৩ বার · ৪ বার (approved designs M1, M2).
+  Widget _perDayField(AppStrings s) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FieldLabel(s.fieldPerDay, required: true),
+        ChoiceRow<int>(
+          values: DaySlots.allowedCounts,
+          labels: [for (final n in DaySlots.allowedCounts) s.timesCount(n)],
+          selected: _timesPerDay,
+          onChanged: _setTimesPerDay,
+        ),
+      ],
+    );
+  }
+
+  /// The chosen times, in part order.
+  List<DoseTime> get _chosenTimes => _slots.take(_timesPerDay).whereType<DoseTime>().toList();
+
+  /// Puts [times] into the parts of [_timesPerDay]. Returns false if two
+  /// times fell into the same part (then only the first is kept).
+  bool _placeTimes(List<DoseTime> times) {
+    _slots.fillRange(0, _slots.length, null);
+    var allFit = true;
+    for (final time in times) {
+      final index = time.slotIn(_timesPerDay);
+      if (_slots[index] == null) {
+        _slots[index] = time;
+      } else {
+        allFit = false;
+      }
+    }
+    return allFit;
+  }
+
+  /// ৩ বার ↔ ৪ বার (Owner): with no time chosen it just changes. With
+  /// times chosen, a dialog first shows where each time goes (or that it
+  /// is removed); nothing changes unless the user says yes.
+  Future<void> _setTimesPerDay(int count) async {
+    if (count == _timesPerDay) return;
+    final times = _chosenTimes;
+    if (times.isNotEmpty) {
+      final s = AppStrings.of(context);
+      final yes = await showConfirmDialog(
+        context,
+        title: s.timesMoveTitle(count),
+        body: '${s.timesMoveHead}\n${_moveLines(s, times, count).join('\n')}',
+        confirmLabel: s.timesMoveYes,
+        danger: false,
+        icon: Icons.schedule_rounded,
+      );
+      if (!yes || !mounted) return;
+    }
+    setState(() {
+      _timesPerDay = count;
+      _placeTimes(times);
+      _slotError = null;
+    });
+  }
+
+  /// The dialog lines: each chosen time, its part now, and its new part.
+  /// Same rule as [_placeTimes]: if two land in one part, the first stays.
+  List<String> _moveLines(AppStrings s, List<DoseTime> times, int count) {
+    final oldNames = s.slotNames(_timesPerDay);
+    final newNames = s.slotNames(count);
+    final taken = <int>{};
+    return [
+      for (final time in times)
+        s.timeMoveLine(
+          DateFormatHelper.formatTime(time.hour, time.minute, s.language),
+          oldNames[time.slotIn(_timesPerDay)],
+          newNames[time.slotIn(count)],
+          removed: !taken.add(time.slotIn(count)),
+        ),
+    ];
+  }
+
   /// ================= WHEN IN THE DAY =================
-  /// সকাল · দুপুর · রাত, each with its own time; the ১+০+১ pattern on the right.
+  /// সকাল · দুপুর · (বিকাল) · রাত, each with its own time; the ১+০+১ pattern
+  /// on the right. No time ranges are written on the boxes (Owner).
   Widget _whenField(AppStrings s, AppColors colors) {
-    final names = [s.slotMorning, s.slotNoon, s.slotNight];
-    final pattern = s.number(_slots.map((t) => t == null ? 0 : 1).join('+'));
+    final names = s.slotNames(_timesPerDay);
+    final pattern = s.number(_slots.take(_timesPerDay).map((t) => t == null ? 0 : 1).join('+'));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -317,8 +421,8 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
         ),
         Row(
           children: [
-            for (var i = 0; i < 3; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
+            for (var i = 0; i < _timesPerDay; i++) ...[
+              if (i > 0) SizedBox(width: _timesPerDay == 4 ? 6 : 8),
               Expanded(child: _slotBox(s, colors, i, names[i])),
             ],
           ],
@@ -327,6 +431,12 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           Padding(
             padding: const EdgeInsets.only(top: 6, left: 2),
             child: Text(_slotError!, style: TextStyle(fontSize: 12, color: colors.danger)),
+          ),
+        // Approved design M2: how a prescription picks 4 times.
+        if (_timesPerDay == 4)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, left: 2),
+            child: Text(s.fourTimesNote, style: TextStyle(fontSize: 12, height: 1.5, color: colors.text2)),
           ),
       ],
     );
@@ -346,7 +456,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
       child: InkWell(
         key: Key('slot_$index'),
         onTap: () => setState(() {
-          _slots[index] = on ? null : _defaultTimes[index];
+          _slots[index] = on ? null : _defaultTimes[_timesPerDay]![index];
           _slotError = null;
         }),
         child: Padding(
@@ -381,12 +491,88 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
     );
   }
 
+  /// Opens the time wheel (M4) with only this part's hours.
   Future<void> _pickTime(int index) async {
-    final current = _slots[index] ?? _defaultTimes[index];
-    final picked = await showTimePicker(context: context, initialTime: TimeOfDay(hour: current.hour, minute: current.minute));
+    final current = _slots[index] ?? _defaultTimes[_timesPerDay]![index];
+    final picked = await showTimeWheel(context, slot: index, timesPerDay: _timesPerDay, initial: current);
     if (picked == null || !mounted) return;
-    setState(() => _slots[index] = DoseTime(picked.hour, picked.minute));
+    setState(() => _slots[index] = picked);
   }
+
+  /// ================= HOW OFTEN =================
+  /// প্রতিদিন · কয়েক দিন পরপর, then "প্রতি − ৭ + দিন পরপর" (approved design M3).
+  Widget _everyField(AppStrings s, AppColors colors) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FieldLabel(s.fieldEvery, required: true),
+        ChoiceRow<bool>(
+          values: const [false, true],
+          labels: [s.everyDaily, s.everySome],
+          selected: _everySome,
+          onChanged: (value) => setState(() => _everySome = value),
+          height: 40,
+        ),
+        if (_everySome) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: colors.border),
+            ),
+            child: Row(
+              children: [
+                Text(s.everyBefore, style: TextStyle(fontSize: 14, color: colors.text1)),
+                const SizedBox(width: 10),
+                Container(
+                  height: 40,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: colors.primary, width: 1.5),
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        key: const Key('every_minus'),
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.remove_rounded, size: 20),
+                        onPressed: _everyDays > 2 ? () => setState(() => _everyDays--) : null,
+                      ),
+                      SizedBox(
+                        width: 30,
+                        child: Text(
+                          s.number(_everyDays),
+                          key: const Key('every_value'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: colors.text1),
+                        ),
+                      ),
+                      IconButton(
+                        key: const Key('every_plus'),
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(Icons.add_rounded, size: 20, color: colors.primary),
+                        onPressed: _everyDays < 30 ? () => setState(() => _everyDays++) : null,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text(s.everyAfter, style: TextStyle(fontSize: 14, color: colors.text1))),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6, left: 2),
+            child: Text(s.everyHelp, style: TextStyle(fontSize: 12, height: 1.5, color: colors.text2)),
+          ),
+        ],
+      ],
+    );
+  }
+
+  int get _intervalDays => _everySome ? _everyDays : 1;
 
   /// ================= HOW LONG =================
   Widget _durationField(AppStrings s, AppColors colors) {
@@ -423,8 +609,55 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
             ],
           ),
         ),
+        if (_summary(s) case final summary?)
+          Padding(
+            padding: const EdgeInsets.only(top: 8, left: 2),
+            child: Text(
+              summary,
+              key: const Key('medicine_summary'),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: colors.primary),
+            ),
+          ),
       ],
     );
+  }
+
+  /// The line under "কত দিন":
+  /// - every day: "প্রতিদিন ৩ বার"
+  /// - every few days: "মোট ৮ দিন ওষুধ · পরের দিন ৩১ ডিসেম্বর"
+  ///   (no total for নিয়মিত চলবে; no "পরের দিন" when none is left)
+  String? _summary(AppStrings s) {
+    final count = _chosenTimes.length;
+    if (!_everySome) return count == 0 ? null : s.dailySummary(count);
+
+    // The same rules the alarms use (Medicine), so the numbers always match.
+    final preview = Medicine(
+      id: '',
+      prescriptionId: '',
+      memberId: '',
+      name: '',
+      doseAmount: 1,
+      doseUnit: _unit,
+      times: const [],
+      intervalDays: _everyDays,
+      food: _food,
+      startDate: _start,
+      durationKind: _durationKind,
+      durationDays: _days,
+      chosenEndDate: _end,
+      createdAt: _start,
+      updatedAt: _start,
+    );
+    final today = dateOnly(DateTime.now());
+    final from = _start.isAfter(today) ? _start : today.add(const Duration(days: 1));
+    final noEndYet = _durationKind == DurationKind.endDate && _end == null;
+    final total = noEndYet ? null : preview.doseDayCount;
+    final next = noEndYet ? null : preview.nextDoseDayFrom(from);
+    final parts = [
+      if (total != null) s.doseDaysTotal(total),
+      if (next != null) s.nextDoseDay(DateFormatHelper.formatDayMonth(next, s.language)),
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 
   Widget _dateLine(AppStrings s, AppColors colors, {required String label, required String value, VoidCallback? onTap}) {
@@ -623,7 +856,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
   Future<void> _save() async {
     final s = AppStrings.of(context);
     final name = _nameController.text.trim();
-    final times = _slots.whereType<DoseTime>().toList();
+    final times = _chosenTimes;
 
     setState(() {
       _nameError = name.isEmpty ? s.errMedName : null;
@@ -649,6 +882,8 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           doseAmount: _dose,
           doseUnit: _unit,
           times: times,
+          timesPerDay: _timesPerDay,
+          intervalDays: _intervalDays,
           food: _food,
           startDate: _start,
           durationKind: _durationKind,
@@ -668,6 +903,8 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           doseAmount: _dose,
           doseUnit: _unit,
           times: times,
+          timesPerDay: _timesPerDay,
+          intervalDays: _intervalDays,
           food: _food,
           startDate: _start,
           durationKind: _durationKind,
@@ -686,6 +923,8 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           doseAmount: _dose,
           doseUnit: _unit,
           times: times,
+          timesPerDay: _timesPerDay,
+          intervalDays: _intervalDays,
           food: _food,
           startDate: _start,
           durationKind: _durationKind,

@@ -104,4 +104,20 @@ Cap. Omep 20mg 1+0+0 before meal 2 weeks
     expect(result.medicines[2].ongoing, isFalse);
     expect(result.medicines[2].days, 3);
   });
+
+  test('M-c: 1+1+1+1 is read as four times a day', () {
+    const text = '''
+1. Flucloxacillin 500mg Cap.
+1+1+1+1 | Before meals [AC ] | By mouth (oral) [PO ] | 7 days
+2. Napa Tab.
+1+0+1 | After meals [PC ] | 3 days
+''';
+    final result = PrescriptionParser.parse(text);
+    expect(result.medicines.first.name, 'Flucloxacillin 500mg');
+    expect(result.medicines.first.pattern, [1, 1, 1, 1]);
+    expect(result.medicines.first.days, 7);
+    expect(result.medicines[1].pattern, [1, 0, 1]); // three numbers stay three
+    expect(PrescriptionParser.patternFrom('১+০+১+১'), [1, 0, 1, 1]);
+    expect(PrescriptionParser.patternText([1, 0, 1, 1]), '1+0+1+1');
+  });
 }

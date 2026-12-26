@@ -286,6 +286,28 @@ void main() {
     await old.close();
   });
 
+  test('M-a: a version-6 database upgrades to version 7; old medicines become 3 times, every day', () async {
+    final old = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 6,
+        singleInstance: false,
+        onConfigure: AppDatabase.onConfigure,
+        onCreate: (database, _) => AppDatabase.runMigrations(database, 0, 6),
+      ),
+    );
+    Future<Map<Object?, Object?>> columns() async => {
+          for (final row in await old.rawQuery('PRAGMA table_info(medicines)')) row['name']: row['dflt_value'],
+        };
+    expect((await columns()).keys, isNot(contains('times_per_day')));
+
+    await AppDatabase.onUpgrade(old, 6, 7);
+    final after = await columns();
+    expect(after['times_per_day'], '3');
+    expect(after['interval_days'], '1');
+    await old.close();
+  });
+
   test('D1: primary account needs a valid mobile number; members may skip it', () async {
     expect(
       () => repository.add(

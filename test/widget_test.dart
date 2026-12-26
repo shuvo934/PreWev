@@ -784,7 +784,9 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('medicine_name')), 'Fexo 120mg');
     await tester.enterText(find.byKey(const Key('medicine_reason')), 'Cold');
+    FocusManager.instance.primaryFocus?.unfocus(); // keyboard off, or it scrolls back
     await tester.ensureVisible(find.byKey(const Key('slot_2')));
+    await tester.pumpAndSettle(); // draw the scrolled list before tapping
     await tester.tap(find.byKey(const Key('slot_2'))); // রাত
     await tester.pumpAndSettle();
     expect(find.text('0+0+1'), findsOneWidget);
@@ -804,7 +806,9 @@ void main() {
     await tester.tap(find.text('Add medicine'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('medicine_name')), 'Montair 10mg');
+    FocusManager.instance.primaryFocus?.unfocus(); // keyboard off, or it scrolls back
     await tester.ensureVisible(find.byKey(const Key('slot_2')));
+    await tester.pumpAndSettle(); // draw the scrolled list before tapping
     await tester.tap(find.byKey(const Key('slot_2')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save medicine'));
@@ -820,6 +824,98 @@ void main() {
 
     final records = await tester.runAsync(() => testPrescriptions.repository.prescriptionsOf(family.primary!.id));
     expect(records!.single.kind, PrescriptionKind.noPrescription);
+  });
+
+  testWidgets('M-b: 4 times a day, the time wheel and every few days', (tester) async {
+    final family = await openApp(tester);
+    await openRecordsTab(tester);
+    await tester.tap(find.text('Medicine only'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('medicine_name')), 'Flucloxacillin 500mg');
+
+    // ৪ বার: four boxes, no time ranges on them.
+    await tester.ensureVisible(find.text('4 times'));
+    await tester.tap(find.text('4 times'));
+    await tester.pumpAndSettle();
+    expect(find.text('Afternoon'), findsOneWidget);
+    expect(find.text('A prescription that says 1+1+1+1 picks "4 times" by itself.'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('slot_3')));
+    await tester.tap(find.byKey(const Key('slot_2'))); // বিকাল 6:00 PM
+    await tester.tap(find.byKey(const Key('slot_3'))); // রাত 10:00 PM
+    await tester.pumpAndSettle();
+    expect(find.text('0+0+1+1'), findsOneWidget);
+
+    // The wheel has only the night hours (10 PM – 3 AM), with AM/PM.
+    await tester.tap(find.text('10:00 PM'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pick the night time'), findsOneWidget);
+    expect(find.text('Hours: 10 PM to 3 AM · Minutes: 00 to 59'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('wheel_hours')), matching: find.text('9 PM')), findsNothing);
+    await tester.drag(find.byKey(const Key('wheel_hours')), const Offset(0, -44));
+    await tester.pumpAndSettle();
+    expect(find.text('11:00 PM'), findsWidgets); // the big time on top
+    await tester.tap(find.byKey(const Key('wheel_ok')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pick the night time'), findsNothing);
+    expect(find.text('11:00 PM'), findsOneWidget); // in the রাত box
+
+    // Every few days: − 7 + → 6. A 5-day course every 6 days = 1 day.
+    await tester.ensureVisible(find.text('Every few days'));
+    await tester.tap(find.text('Every few days'));
+    await tester.pumpAndSettle();
+    expect(find.text('On medicine days, the alarm rings at the times chosen above.'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('every_minus')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('every_minus')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.byKey(const Key('every_value'))).data, '6');
+    await tester.ensureVisible(find.byKey(const Key('medicine_summary')));
+    expect(find.text('1 medicine day in all'), findsOneWidget);
+
+    await tester.tap(find.text('Save medicine'));
+    await pumpUntilFound(tester, find.text('Medicine saved'));
+    await tester.pumpAndSettle();
+    expect(find.text('0+0+1+1 · Any time'), findsOneWidget);
+
+    final saved = await tester.runAsync(() => testPrescriptions.repository.medicinesForMember(family.primary!.id));
+    final med = saved!.single;
+    expect(med.timesPerDay, 4);
+    expect(med.intervalDays, 6);
+    expect(med.times, const [DoseTime(18, 0), DoseTime(23, 0)]);
+  });
+
+  testWidgets('M-b: changing 3 ↔ 4 times asks first when times are chosen', (tester) async {
+    await openApp(tester);
+    await openRecordsTab(tester);
+    await tester.tap(find.text('Medicine only'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('slot_2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('slot_1'))); // দুপুর 2:00 PM
+    await tester.tap(find.byKey(const Key('slot_2'))); // রাত 10:00 PM
+    await tester.pumpAndSettle();
+
+    // বাতিল: nothing changes.
+    await tester.ensureVisible(find.text('4 times', skipOffstage: false));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('4 times'));
+    await tester.pumpAndSettle();
+    expect(find.text('Switch to 4 times a day?'), findsOneWidget);
+    expect(find.textContaining('• 2:00 PM → Noon'), findsOneWidget);
+    expect(find.textContaining('• 10:00 PM → Night'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('slot_3')), findsNothing);
+    expect(find.text('0+1+1'), findsOneWidget);
+
+    // হ্যাঁ, বদলান: four parts, the times kept.
+    await tester.tap(find.text('4 times'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yes, change'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('slot_3')), findsOneWidget);
+    expect(find.text('0+1+0+1'), findsOneWidget);
   });
 
   testWidgets('E6: Mark complete stays off while a medicine is running', (tester) async {

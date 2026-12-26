@@ -16,6 +16,7 @@ Future<bool> showConfirmDialog(
   required String body,
   required String confirmLabel,
   bool danger = true,
+  IconData icon = Icons.pause_circle_outline_rounded,
 }) async {
   final answer = await showDialog<bool>(
     context: context,
@@ -39,7 +40,7 @@ Future<bool> showConfirmDialog(
                 decoration: BoxDecoration(color: danger ? colors.dangerContainer : colors.container, shape: BoxShape.circle),
                 child: danger
                     ? BinIcon(size: 26, color: accent)
-                    : Icon(Icons.pause_circle_outline_rounded, size: 28, color: accent),
+                    : Icon(icon, size: 28, color: accent),
               ),
               const SizedBox(height: 14),
               Text(title, style: TextStyle(fontSize: 19, height: 1.4, fontWeight: FontWeight.w700, color: colors.text1)),

@@ -176,6 +176,18 @@ class AppStrings {
     'slot_morning': 'সকাল',
     'slot_noon': 'দুপুর',
     'slot_night': 'রাত',
+    'slot_afternoon': 'বিকাল',
+    'field_per_day': 'দিনে কয়বার',
+    'field_every': 'কত দিন পরপর',
+    'every_daily': 'প্রতিদিন',
+    'every_some': 'কয়েক দিন পরপর',
+    'every_before': 'প্রতি',
+    'every_after': 'দিন পরপর',
+    'every_help': 'যেদিন ওষুধ আছে, সেদিন উপরে বাছা সময়গুলোতে alarm বাজবে।',
+    'wheel_help': 'ঘুরিয়ে ঘণ্টা আর মিনিট বাছুন। এই ভাগের ঘণ্টাগুলোই এখানে আছে।',
+    'times_move_head': 'বাছা সময়গুলো নতুন ভাগে এভাবে যাবে:',
+    'times_move_yes': 'হ্যাঁ, বদলান',
+    'four_times_note': 'প্রেসক্রিপশনে ১+১+১+১ থাকলে নিজে থেকেই "৪ বার" বাছা হবে।',
     'field_food': 'খাবারের আগে না পরে',
     'food_before': 'খাবারের আগে',
     'food_after': 'খাবারের পরে',
@@ -550,6 +562,18 @@ class AppStrings {
     'slot_morning': 'Morning',
     'slot_noon': 'Noon',
     'slot_night': 'Night',
+    'slot_afternoon': 'Afternoon',
+    'field_per_day': 'Times a day',
+    'field_every': 'How often',
+    'every_daily': 'Every day',
+    'every_some': 'Every few days',
+    'every_before': 'Every',
+    'every_after': 'days',
+    'every_help': 'On medicine days, the alarm rings at the times chosen above.',
+    'wheel_help': 'Scroll to pick the hour and minute. Only this part\'s hours are here.',
+    'times_move_head': 'The chosen times will move like this:',
+    'times_move_yes': 'Yes, change',
+    'four_times_note': 'A prescription that says 1+1+1+1 picks "4 times" by itself.',
     'field_food': 'Before or after food',
     'food_before': 'Before food',
     'food_after': 'After food',
@@ -1023,6 +1047,75 @@ class AppStrings {
   String get slotMorning => text('slot_morning');
   String get slotNoon => text('slot_noon');
   String get slotNight => text('slot_night');
+  String get slotAfternoon => text('slot_afternoon');
+  String get fieldPerDay => text('field_per_day');
+  String get fieldEvery => text('field_every');
+  String get everyDaily => text('every_daily');
+  String get everySome => text('every_some');
+  String get everyBefore => text('every_before');
+  String get everyAfter => text('every_after');
+  String get everyHelp => text('every_help');
+  String get wheelHelp => text('wheel_help');
+  String get timesMoveHead => text('times_move_head');
+  String get timesMoveYes => text('times_move_yes');
+  String get fourTimesNote => text('four_times_note');
+
+  /// "দিনে ৪ বার করবেন?" / "Switch to 4 times a day?"
+  String timesMoveTitle(int n) => language == 'bn' ? 'দিনে ${number(n)} বার করবেন?' : 'Switch to $n times a day?';
+
+  /// One line of the ৩ ↔ ৪ dialog. [to] null = the time is removed.
+  /// "• সকাল ৮:০০ → সকাল"
+  /// "• বিকাল ৫:৩০ → দুপুর থেকে বিকাল-এ যাবে"
+  /// "• সন্ধ্যা ৬:০০ → বাদ যাবে (দুপুরে আগেই একটা সময় আছে)"
+  String timeMoveLine(String time, String from, String to, {required bool removed}) {
+    if (language == 'bn') {
+      if (removed) return '• $time → বাদ যাবে ($toে আগেই একটা সময় আছে)';
+      return from == to ? '• $time → $to' : '• $time → $from থেকে $to-এ যাবে';
+    }
+    if (removed) return '• $time → removed ($to already has a time)';
+    return from == to ? '• $time → $to' : '• $time → moves from $from to $to';
+  }
+
+  /// The parts of the day for "দিনে কয়বার" (D-040):
+  /// 3 → সকাল, দুপুর, রাত · 4 → সকাল, দুপুর, বিকাল, রাত.
+  List<String> slotNames(int timesPerDay) => timesPerDay == 4
+      ? [slotMorning, slotNoon, slotAfternoon, slotNight]
+      : [slotMorning, slotNoon, slotNight];
+
+  /// "৩ বার" / "3 times"
+  String timesCount(int n) => language == 'bn' ? '${number(n)} বার' : '$n times';
+
+  /// Time wheel title: "রাতের সময় বাছুন" / "Pick the night time".
+  String pickSlotTime(String slotName) =>
+      language == 'bn' ? '$slotNameের সময় বাছুন' : 'Pick the ${slotName.toLowerCase()} time';
+
+  /// "১০ PM" / "10 PM" (time wheel hours).
+  String hourAmPm(int hour) {
+    final hour12 = hour % 12 == 0 ? 12 : hour % 12;
+    return '${number(hour12)} ${hour < 12 ? 'AM' : 'PM'}';
+  }
+
+  /// "১০:৩৭ PM" / "10:37 PM" (time wheel, big text).
+  String timeAmPm(int hour, int minute) {
+    final hour12 = hour % 12 == 0 ? 12 : hour % 12;
+    final mm = minute.toString().padLeft(2, '0');
+    return '${number('$hour12:$mm')} ${hour < 12 ? 'AM' : 'PM'}';
+  }
+
+  /// "ঘণ্টা: ৮ PM থেকে ৩ AM · মিনিট: ০০ থেকে ৫৯"
+  String wheelRange(int firstHour, int lastHour) => language == 'bn'
+      ? 'ঘণ্টা: ${hourAmPm(firstHour)} থেকে ${hourAmPm(lastHour)} · মিনিট: ০০ থেকে ৫৯'
+      : 'Hours: ${hourAmPm(firstHour)} to ${hourAmPm(lastHour)} · Minutes: 00 to 59';
+
+  /// "প্রতিদিন ৩ বার" / "3 times every day"
+  String dailySummary(int times) =>
+      language == 'bn' ? 'প্রতিদিন ${number(times)} বার' : '$times ${times == 1 ? 'time' : 'times'} every day';
+
+  /// "মোট ৮ দিন ওষুধ" / "8 medicine days in all"
+  String doseDaysTotal(int n) => language == 'bn' ? 'মোট ${number(n)} দিন ওষুধ' : '$n medicine ${n == 1 ? 'day' : 'days'} in all';
+
+  /// "পরের দিন ৩১ ডিসেম্বর" / "Next day 31 Dec"
+  String nextDoseDay(String date) => language == 'bn' ? 'পরের দিন $date' : 'Next day $date';
   String get fieldFood => text('field_food');
   String get foodBefore => text('food_before');
   String get foodAfter => text('food_after');

@@ -36,13 +36,21 @@ void main() {
     );
   });
 
-  Future<void> quick(FamilyMember member, String name, List<DoseTime> times, {int days = 5, bool reminder = true}) {
+  Future<void> quick(
+    FamilyMember member,
+    String name,
+    List<DoseTime> times, {
+    int days = 5,
+    bool reminder = true,
+    int every = 1,
+  }) {
     return prescriptions.addQuickMedicine(
       memberId: member.id,
       name: name,
       doseAmount: 1,
       doseUnit: DoseUnit.tablet,
       times: times,
+      intervalDays: every,
       food: FoodTiming.after,
       startDate: today,
       durationKind: DurationKind.days,
@@ -101,6 +109,24 @@ void main() {
     final ids = slots.map((slot) => slot.alarmId).toSet();
     expect(ids.length, slots.length);
     expect(ids.every(ReminderPlanner.isMedicineAlarmId), isTrue);
+  });
+
+  test('M-c: an every-3-days medicine rings only on its own days', () async {
+    await quick(me, 'Vitamin D3', const [DoseTime(9, 0)], days: 9, every: 3);
+    final slots = await plan();
+    expect(slots.map((slot) => slot.at), [at(0, 9), at(3, 9), at(6, 9)]);
+  });
+
+  test('M-c: a night time after midnight rings the next date and belongs to the day before', () async {
+    await quick(me, 'Late night', const [DoseTime(1, 0)], days: 2);
+    // 00:30 today: the course starts today, so nothing rings at 1:00 today.
+    final slots = await plan(now: at(0, 0, 30));
+    expect(slots.map((slot) => slot.at), [at(1, 1), at(2, 1)]); // nights of day 1 and day 2
+
+    final medicines = {me.id: await prescriptions.repository.medicinesForMember(me.id)};
+    expect(ReminderPlanner.slotAt(at(1, 1), family.members, medicines).entries.single.medicine.name, 'Late night');
+    expect(ReminderPlanner.slotAt(at(0, 1), family.members, medicines).entries, isEmpty);
+    expect(ReminderPlanner.slotAt(at(3, 1), family.members, medicines).entries, isEmpty); // course over
   });
 
   test('F-b: the alarm screen reads one minute fresh', () async {

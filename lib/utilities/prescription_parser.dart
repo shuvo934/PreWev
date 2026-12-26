@@ -12,7 +12,8 @@ class MedicineSuggestion {
   String name;
   DoseUnit unit;
 
-  /// How many in the morning, noon and night, e.g. [0, 0, 1] for ০+০+১.
+  /// How many in each part of the day, e.g. [0, 0, 1] for ০+০+১.
+  /// Four numbers (১+১+১+১) mean "দিনে ৪ বার" (D-040).
   /// null = not found in the text.
   List<double>? pattern;
   FoodTiming? food;
@@ -72,7 +73,14 @@ class PrescriptionParser {
   static final RegExp _formLast = RegExp('^(?:\\d+\\s*[.)]\\s*)?(.+?)\\s+($_forms)\\.?\$', caseSensitive: false);
 
   /// 0+0+1, 1 + 0 + 1, ½+0+½
-  static final RegExp _pattern = RegExp(r'([0-9½]+(?:\.5)?)\s*\+\s*([0-9½]+(?:\.5)?)\s*\+\s*([0-9½]+(?:\.5)?)');
+  /// 1+0+1, or 1+1+1+1 for four times a day.
+  static final RegExp _pattern = RegExp(
+    r'([0-9½]+(?:\.5)?)\s*\+\s*([0-9½]+(?:\.5)?)\s*\+\s*([0-9½]+(?:\.5)?)(?:\s*\+\s*([0-9½]+(?:\.5)?))?',
+  );
+
+  /// The 3 or 4 numbers of a [_pattern] match.
+  static List<double> _amounts(RegExpMatch m) =>
+      [for (var g = 1; g <= 4; g++) m.group(g)].whereType<String>().map(_amount).toList();
   static final RegExp _days = RegExp(r'(\d+)\s*(days|day|দিন)(?![A-Za-z])', caseSensitive: false);
   static final RegExp _weeks = RegExp(r'(\d+)\s*(weeks|week|সপ্তাহ)(?![A-Za-z])', caseSensitive: false);
   static final RegExp _months = RegExp(r'(\d+)\s*(months|month|মাস)(?![A-Za-z])', caseSensitive: false);
@@ -165,7 +173,7 @@ class PrescriptionParser {
   static void _fillDetails(MedicineSuggestion s, String line) {
     final p = _pattern.firstMatch(line);
     if (s.pattern == null && p != null) {
-      s.pattern = [p.group(1)!, p.group(2)!, p.group(3)!].map(_amount).toList();
+      s.pattern = _amounts(p);
     }
     if (s.food == null) {
       if (_after.hasMatch(line)) {
@@ -191,12 +199,13 @@ class PrescriptionParser {
     }
   }
 
-  /// "1+0+1" → [1, 0, 1], or null if [text] is not such a pattern.
+  /// "1+0+1" → [1, 0, 1], "1+1+1+1" → [1, 1, 1, 1], or null if [text] is
+  /// not such a pattern.
   /// Used when the user corrects a suggestion by hand.
   static List<double>? patternFrom(String text) {
     final m = _pattern.firstMatch(fromBanglaDigits(text));
     if (m == null) return null;
-    return [m.group(1)!, m.group(2)!, m.group(3)!].map(_amount).toList();
+    return _amounts(m);
   }
 
   /// [1, 0, 0.5] → "1+0+½" (digits stay English; the screen converts them).

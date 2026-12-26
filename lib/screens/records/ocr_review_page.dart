@@ -386,12 +386,13 @@ class _EditSuggestionDialogState extends State<_EditSuggestionDialog> {
             FieldLabel(s.fieldWhen, required: true),
             Row(
               children: [
-                for (var i = 0; i < 3; i++) ...[
+                // 3 chips, or 4 for a ১+১+১+১ prescription (D-040).
+                for (var i = 0; i < _amounts.length; i++) ...[
                   if (i > 0) const SizedBox(width: 6),
                   Expanded(
                     child: _SlotToggle(
                       key: Key('suggestion_slot_$i'),
-                      label: [s.slotMorning, s.slotNoon, s.slotNight][i],
+                      label: s.slotNames(_amounts.length)[i],
                       selected: _amounts[i] > 0,
                       onTap: () => setState(() {
                         _patternError = null;

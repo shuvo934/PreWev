@@ -17,7 +17,7 @@ class AppDatabase {
   static const String fileName = 'prewev.db';
 
   /// Current database version = the highest number in [migrations].
-  static const int version = 6;
+  static const int version = 7;
 
   /// SQL steps for each version. Step N runs once, when a phone moves
   /// from version N-1 to N.
@@ -162,6 +162,12 @@ class AppDatabase {
     6: [
       'ALTER TABLE prescription_files ADD COLUMN test_id TEXT REFERENCES prescription_tests (id) ON DELETE CASCADE',
       'CREATE INDEX idx_files_test ON prescription_files (test_id)',
+    ],
+    // ধাপ M: "দিনে কয়বার" (3 or 4) and "কত দিন পরপর" (1 = every day).
+    // Medicines saved before this keep working as 3 times, every day.
+    7: [
+      'ALTER TABLE medicines ADD COLUMN times_per_day INTEGER NOT NULL DEFAULT 3',
+      'ALTER TABLE medicines ADD COLUMN interval_days INTEGER NOT NULL DEFAULT 1',
     ],
   };
 

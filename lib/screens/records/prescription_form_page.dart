@@ -52,7 +52,12 @@ class _TestItem {
 
 class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
   /// সকাল 8:00, দুপুর 2:00, রাত 10:00 (the same as the medicine form).
-  static const List<DoseTime> _usualTimes = [DoseTime(8, 0), DoseTime(14, 0), DoseTime(22, 0)];
+  /// Usual times for each part of the day (same as the medicine form):
+  /// 3 times: 8 AM, 2 PM, 10 PM · 4 times: 8 AM, 1 PM, 6 PM, 10 PM.
+  static const Map<int, List<DoseTime>> _usualTimes = {
+    3: [DoseTime(8, 0), DoseTime(14, 0), DoseTime(22, 0)],
+    4: [DoseTime(8, 0), DoseTime(13, 0), DoseTime(18, 0), DoseTime(22, 0)],
+  };
 
   bool _started = false;
   bool _ready = false;
@@ -416,18 +421,20 @@ class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
           await store.addFile(created.id, attachment.kind, attachment.bytes, pageCount: attachment.pageCount);
         }
         // Confirmed medicines start on the prescription date. Times are the
-        // usual ones (8 AM, 2 PM, 10 PM) for each part of the day in ১+০+১.
+        // usual ones for each part of the day in ১+০+১ (or ১+১+১+১ = 4 times).
         for (final m in _confirmedMedicines) {
           final pattern = m.pattern!;
+          final perDay = pattern.length == 4 ? 4 : 3;
           await store.addMedicine(
             prescriptionId: created.id,
             name: m.name,
             doseAmount: pattern.reduce((a, b) => a > b ? a : b),
             doseUnit: m.unit,
             times: [
-              for (var i = 0; i < 3; i++)
-                if (pattern[i] > 0) _usualTimes[i],
+              for (var i = 0; i < perDay; i++)
+                if (pattern[i] > 0) _usualTimes[perDay]![i],
             ],
+            timesPerDay: perDay,
             food: m.food ?? FoodTiming.any,
             startDate: _date,
             // "Continue" medicines have no end date (নিয়মিত চলবে).
