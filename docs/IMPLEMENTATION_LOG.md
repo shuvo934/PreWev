@@ -307,3 +307,5 @@
 - ✅ M-b fix1 test (Owner): flutter analyze পরিষ্কার, +112 test pass (৩↔৪ dialog test-এ skipOffstage: false)। Emulator-এ দেখা বাকি।
 - ✅ M-b approved (Owner, 2026-12-26): emulator-এ সব ঠিক; চাকার বাতিল বোতাম হালকা teal (container/onContainer), Owner হাতে বদলেছেন।
 - M-c (2026-12-26): planner — শুধু ওষুধের দিনে (`isDoseDay`), সময় `Medicine.ringTime` দিয়ে (রাত ০:০০–৩:৫৯ পরের তারিখে); গতকাল থেকে গোনা, যাতে গতকালের রাতের ডোজ আজ রাত ১টায় বাজে; `slotAt` এখন `doseDayOf` দিয়ে সঠিক দিনের ওষুধ খোঁজে। OCR: ১+১+১+১ পড়া যায় (৪ সংখ্যা) → ওষুধ "৪ বার", সাধারণ সময় ৮ AM, ১ PM, ৬ PM, ১০ PM; OCR সম্পাদনার dialog-এ ৪টা chip; form-এ ৪ বার বাছলে M2-এর লেখা "প্রেসক্রিপশনে ১+১+১+১ থাকলে…"। নতুন test ৩টা (planner ২, parser ১)।
+- ✅ M-c (Owner, 2026-12-26): analyze পরিষ্কার, +115 test pass। Alarm বাজানোর অংশ অপরিবর্তিত, তাই phone test লাগেনি (Owner-এর সিদ্ধান্ত)। **ধাপ M সম্পন্ন।**
+- M-d (2026-12-26): D-041-এর ৬ আর ৭ — আগাম notification-এ `timeoutAfter` (alarm-এর সময় নিজে সরে যায়); চাকায় বাংলা ভাগের নাম (`wheelHour`, `wheelTime`, `wheelRange`), English-এ AM/PM। নতুন test ১টা।

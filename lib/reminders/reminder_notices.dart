@@ -116,6 +116,10 @@ class ReminderNotices {
               showsUserInterface: true,
             ),
           ],
+          // M-d (Owner): the notice goes away by itself when the alarm
+          // starts ringing; the alarm screen has every button then. Done
+          // by Android, so it works even when the app is closed.
+          timeoutAfter: slot.at.difference(at),
         ),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         title: s.remEarlyTitle(leadMinutes, ReminderText.time(s, slot.at)),
@@ -162,7 +166,13 @@ class ReminderNotices {
   static String _payload(ReminderSlot slot) =>
       '${slot.at.toIso8601String()}|${slot.entries.map((e) => e.medicine.id).join(',')}';
 
-  static NotificationDetails _details(AppStrings s, {required String bigText, List<AndroidNotificationAction>? actions}) {
+  /// [timeoutAfter]: Android removes the notice by itself after this long.
+  static NotificationDetails _details(
+    AppStrings s, {
+    required String bigText,
+    List<AndroidNotificationAction>? actions,
+    Duration? timeoutAfter,
+  }) {
     return NotificationDetails(
       android: AndroidNotificationDetails(
         _channelId,
@@ -172,6 +182,7 @@ class ReminderNotices {
         category: AndroidNotificationCategory.reminder,
         styleInformation: BigTextStyleInformation(bigText),
         actions: actions,
+        timeoutAfter: timeoutAfter?.inMilliseconds,
       ),
     );
   }

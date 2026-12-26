@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:prewev/database/app_database.dart';
+import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/models/family_member.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/models/prescription.dart';
@@ -468,5 +469,20 @@ void main() {
       throwsArgumentError, // 4 times but "দিনে ৩ বার"
     );
     expect((await med(every: 30)).intervalDays, 30);
+  });
+
+  test('M-d: the time wheel says রাত ১০ in Bangla and 10 PM in English', () {
+    const bn = AppStrings('bn');
+    expect(bn.wheelHour(22), 'রাত ১০');
+    expect(bn.wheelHour(0), 'রাত ১২');
+    expect(bn.wheelHour(5), 'ভোর ৫');
+    expect(bn.wheelHour(16), 'বিকাল ৪');
+    expect(bn.wheelTime(22, 37), 'রাত ১০:৩৭');
+    expect(bn.wheelRange(20, 3), 'ঘণ্টা: রাত ৮টা থেকে রাত ৩টা · মিনিট: ০০ থেকে ৫৯');
+
+    const en = AppStrings('en');
+    expect(en.wheelHour(22), '10 PM');
+    expect(en.wheelTime(22, 37), '10:37 PM');
+    expect(en.wheelRange(20, 3), 'Hours: 8 PM to 3 AM · Minutes: 00 to 59');
   });
 }

@@ -7,7 +7,7 @@ import 'package:prewev/theme/app_colors.dart';
 /// Time wheel for one part of the day (approved design M4, D-040).
 ///
 /// Two wheels, like a phone's alarm app: hours on the left, minutes on the
-/// right. The hour wheel holds ONLY the hours of this part (রাত → 8 PM … 3 AM),
+/// right. The hour wheel holds ONLY the hours of this part (রাত → রাত ৮ … রাত ৩),
 /// so a time outside the part cannot be picked. Minutes are 00–59.
 /// Returns the picked time, or null for বাতিল.
 ///
@@ -93,7 +93,7 @@ class _TimeWheelState extends State<_TimeWheel> {
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 decoration: BoxDecoration(color: colors.soft, borderRadius: BorderRadius.circular(14)),
                 child: Text(
-                  s.timeAmPm(_hour, _minute),
+                  s.wheelTime(_hour, _minute),
                   key: const Key('wheel_time'),
                   style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: colors.primaryPressed),
                 ),
@@ -172,7 +172,7 @@ class _TimeWheelState extends State<_TimeWheel> {
                   controller: _hourController,
                   count: _hours.length,
                   looping: false,
-                  label: (i) => s.hourAmPm(_hours[i]),
+                  label: (i) => s.wheelHour(_hours[i]),
                   selected: (i) => _hours[i] == _hour,
                   onChanged: (i) => setState(() => _hour = _hours[i]),
                   colors: colors,

@@ -55,10 +55,17 @@ class AlarmService {
       // Default false would skip an alarm while another still rings; we
       // merge them into one screen instead (AlarmRinging).
       allowAlarmOverlap: true,
+      // G-0 (Owner): swiping PreWev away from recent apps must not silence
+      // a medicine alarm. It keeps ringing; the notification's buttons
+      // stop or snooze it.
+      androidStopAlarmOnTermination: false,
       // F5 toggle: off = only the notification, no screen of its own.
       androidFullScreenIntent: sound.fullScreen,
       // volume null = the phone's alarm volume; starts soft, grows in 3 seconds.
-      volumeSettings: VolumeSettings.fade(volume: null, fadeDuration: const Duration(seconds: 3)),
+      volumeSettings: VolumeSettings.fade(
+        volume: null,
+        fadeDuration: const Duration(seconds: 3),
+      ),
       notificationSettings: NotificationSettings(
         title: title,
         body: body,
@@ -66,7 +73,8 @@ class AlarmService {
         // F2: "১০ মিনিট পরে" on the notification too (needs both lines).
         androidSnoozeButton: snoozeLabel,
       ),
-      androidSnoozeDuration: snoozeLabel == null ? null : Duration(minutes: sound.snoozeMinutes),
+      androidSnoozeDuration:
+          snoozeLabel == null ? null : Duration(minutes: sound.snoozeMinutes),
       payload: payload,
     );
   }
@@ -107,7 +115,9 @@ class AlarmService {
     String? snoozeLabel,
   }) async {
     await Alarm.stop(ringingId);
-    final at = DateTime.now().add(Duration(minutes: AlarmSoundSettings.instance.snoozeMinutes));
+    final at = DateTime.now().add(
+      Duration(minutes: AlarmSoundSettings.instance.snoozeMinutes),
+    );
     final id = 950000 + (at.millisecondsSinceEpoch ~/ 60000) % 1000;
     await setMedicineAlarm(
       id: id,
@@ -133,7 +143,13 @@ class AlarmService {
   }) async {
     final now = DateTime.now();
     // Ring at the start of a minute, like a real reminder (e.g. 10:01:00).
-    final at = DateTime(now.year, now.month, now.day, now.hour, now.minute).add(delay);
+    final at = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      now.hour,
+      now.minute,
+    ).add(delay);
     // Same screen as a real alarm (so the lock-screen test is honest).
     await Alarm.set(
       alarmSettings: _settings(
@@ -149,7 +165,10 @@ class AlarmService {
   }
 
   /// F7 "পরীক্ষা": plays the chosen sound for a few seconds, then stops.
-  static Future<void> previewSound({required String title, required String stopLabel}) async {
+  static Future<void> previewSound({
+    required String title,
+    required String stopLabel,
+  }) async {
     await Alarm.stop(previewAlarmId);
     await Alarm.set(
       alarmSettings: _settings(

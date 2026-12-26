@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:prewev/utilities/app_settings.dart';
 import 'package:prewev/utilities/bangla_digits.dart';
+import 'package:prewev/utilities/date_format_helper.dart';
 
 /// All text shown in the app, in Bangla and English.
 ///
@@ -1089,23 +1090,23 @@ class AppStrings {
   String pickSlotTime(String slotName) =>
       language == 'bn' ? '$slotNameের সময় বাছুন' : 'Pick the ${slotName.toLowerCase()} time';
 
-  /// "১০ PM" / "10 PM" (time wheel hours).
-  String hourAmPm(int hour) {
+  /// Time wheel hours (M-d, Owner): "রাত ১০" in Bangla — the same words
+  /// as the time boxes in the form — and "10 PM" in English.
+  String wheelHour(int hour) {
     final hour12 = hour % 12 == 0 ? 12 : hour % 12;
-    return '${number(hour12)} ${hour < 12 ? 'AM' : 'PM'}';
+    if (language == 'bn') {
+      return '${DateFormatHelper.banglaPartOfDay(hour)} ${number(hour12)}';
+    }
+    return '$hour12 ${hour < 12 ? 'AM' : 'PM'}';
   }
 
-  /// "১০:৩৭ PM" / "10:37 PM" (time wheel, big text).
-  String timeAmPm(int hour, int minute) {
-    final hour12 = hour % 12 == 0 ? 12 : hour % 12;
-    final mm = minute.toString().padLeft(2, '0');
-    return '${number('$hour12:$mm')} ${hour < 12 ? 'AM' : 'PM'}';
-  }
+  /// Time wheel, big text: "রাত ১০:৩৭" / "10:37 PM".
+  String wheelTime(int hour, int minute) => DateFormatHelper.formatTime(hour, minute, language);
 
-  /// "ঘণ্টা: ৮ PM থেকে ৩ AM · মিনিট: ০০ থেকে ৫৯"
+  /// "ঘণ্টা: রাত ৮টা থেকে রাত ৩টা · মিনিট: ০০ থেকে ৫৯"
   String wheelRange(int firstHour, int lastHour) => language == 'bn'
-      ? 'ঘণ্টা: ${hourAmPm(firstHour)} থেকে ${hourAmPm(lastHour)} · মিনিট: ০০ থেকে ৫৯'
-      : 'Hours: ${hourAmPm(firstHour)} to ${hourAmPm(lastHour)} · Minutes: 00 to 59';
+      ? 'ঘণ্টা: ${wheelHour(firstHour)}টা থেকে ${wheelHour(lastHour)}টা · মিনিট: ০০ থেকে ৫৯'
+      : 'Hours: ${wheelHour(firstHour)} to ${wheelHour(lastHour)} · Minutes: 00 to 59';
 
   /// "প্রতিদিন ৩ বার" / "3 times every day"
   String dailySummary(int times) =>
