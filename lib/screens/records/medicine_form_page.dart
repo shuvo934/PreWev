@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/models/medicine.dart';
+import 'package:prewev/reminders/reminder_sync.dart';
 import 'package:prewev/screens/records/prescription_detail_page.dart';
 import 'package:prewev/screens/records/widgets/time_wheel_sheet.dart';
 import 'package:prewev/screens/reminders/reminder_warning_banner.dart';
@@ -195,7 +196,10 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                 height: 52,
                 child: FilledButton.icon(
                   onPressed: _saving ? null : _save,
-                  icon: const Icon(Icons.check_rounded),
+                  // G-d: spins until the alarms are set (under a second).
+                  icon: _saving
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4))
+                      : const Icon(Icons.check_rounded),
                   label: Text(s.saveMedicine),
                   style: FilledButton.styleFrom(
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -853,6 +857,15 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
   }
 
   /// ================= SAVE =================
+  /// G-d (Owner): the alarms are set before the form closes, so leaving
+  /// the app right after saving cannot cut it short. Usually under a
+  /// second; never waits more than 10.
+  Future<void> _waitForReminders() async {
+    try {
+      await ReminderSync.instance.sync().timeout(const Duration(seconds: 10));
+    } catch (_) {}
+  }
+
   Future<void> _save() async {
     final s = AppStrings.of(context);
     final name = _nameController.text.trim();
@@ -891,6 +904,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           chosenEndDate: _end,
           reminderOn: _reminderOn,
         ));
+        await _waitForReminders();
         if (!mounted) return;
         showAppToast(context, s.medicineSaved);
         navigator.pop();
@@ -912,6 +926,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           endDate: _end,
           reminderOn: _reminderOn,
         );
+        await _waitForReminders();
         if (!mounted) return;
         showAppToast(context, s.medicineSaved);
         // Open the new record, where more medicines can be added (e.g. Montair).
@@ -932,6 +947,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           endDate: _end,
           reminderOn: _reminderOn,
         );
+        await _waitForReminders();
         if (!mounted) return;
         showAppToast(context, s.medicineSaved);
         navigator.pop();

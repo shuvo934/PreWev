@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:sqflite_sqlcipher/sqflite.dart';
 
+import 'package:prewev/models/dose_log.dart';
+import 'package:prewev/models/family_member.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/models/prescription.dart';
 import 'package:prewev/utilities/id_generator.dart';
@@ -19,6 +21,10 @@ class PrescriptionRepository {
   static const String _medicines = 'medicines';
   static const String _tests = 'prescription_tests';
   static const String _files = 'prescription_files';
+  static const String _doseLogs = 'dose_logs';
+
+  /// How many earlier days "চিহ্ন বাকি" looks back (D-042).
+  static const int pendingDays = 7;
 
   /// The largest photo or PDF accepted: 15 MB.
   static const int maxFileBytes = 15 * 1024 * 1024;
@@ -108,6 +114,20 @@ class PrescriptionRepository {
     return medicines.every((m) => m.hasEndedBy(day));
   }
 
+  /// The first day every medicine of a record has ended (the day after the
+  /// last one's last day), for the "সম্পন্ন করুন" notice (D-041 ৩). null
+  /// when it has no medicines or one of them never ends (নিয়মিত চলবে).
+  static DateTime? allEndedOn(List<Medicine> medicines) {
+    if (medicines.isEmpty) return null;
+    DateTime? last;
+    for (final m in medicines) {
+      final day = m.lastDay;
+      if (day == null) return null;
+      if (last == null || day.isAfter(last)) last = day;
+    }
+    return DateTime(last!.year, last.month, last.day + 1);
+  }
+
   /// Marks a prescription Complete. Throws StateError while any medicine
   /// course is still running. Only the user calls this; nothing else does.
   Future<Prescription> complete(String prescriptionId, {DateTime? today}) async {
@@ -178,19 +198,139 @@ class PrescriptionRepository {
   }
 
   Future<Medicine> updateMedicine(Medicine medicine) async {
+    final now = DateTime.now().toUtc();
+    final rows = await _db.query(_medicines, where: 'id = ?', whereArgs: [medicine.id], limit: 1);
+    // A new schedule (D-042): doses before now are no longer "চিহ্ন বাকি".
+    final scheduleChanged = rows.isNotEmpty && Medicine.fromMap(rows.first).scheduleDiffersFrom(medicine);
     final saved = medicine.copyWith(
       name: medicine.name.trim(),
       times: _sortedTimes(medicine.times),
-      updatedAt: DateTime.now().toUtc(),
+      updatedAt: now,
+      scheduleChangedAt: scheduleChanged ? now : null,
     );
     _validateMedicine(saved);
     // The prescription and member never change; they are left out on purpose.
     final values = saved.toMap()
       ..remove('prescription_id')
       ..remove('member_id');
+    if (scheduleChanged) {
+      values['schedule_changed_at'] = now.toIso8601String();
+    }
     final changed = await _db.update(_medicines, values, where: 'id = ?', whereArgs: [saved.id]);
     if (changed == 0) throw StateError('Medicine not found.');
     return saved;
+  }
+
+  /// ================= DOSES (ধাপ G) =================
+
+  /// Saves what the user said about one dose. Marking the same dose again
+  /// replaces the old answer (one log per dose).
+  Future<DoseLog> markDose(
+    Medicine medicine,
+    DateTime doseDay,
+    DoseTime time, {
+    DoseStatus status = DoseStatus.taken,
+    DoseSource source = DoseSource.app,
+    DateTime? now,
+  }) async {
+    final log = DoseLog(
+      id: IdGenerator.newId(),
+      medicineId: medicine.id,
+      memberId: medicine.memberId,
+      doseDay: dateOnly(doseDay),
+      time: time,
+      status: status,
+      markedAt: now ?? DateTime.now(),
+      source: source,
+    );
+    await _db.insert(_doseLogs, log.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+    return log;
+  }
+
+  /// "সবগুলো খেয়েছি": every dose in [doses] as taken, in one go.
+  Future<void> markDoses(List<PlannedDose> doses, {DoseSource source = DoseSource.app, DateTime? now}) async {
+    final at = now ?? DateTime.now();
+    await _db.transaction((txn) async {
+      for (final dose in doses) {
+        final log = DoseLog(
+          id: IdGenerator.newId(),
+          medicineId: dose.medicine.id,
+          memberId: dose.medicine.memberId,
+          doseDay: dateOnly(dose.doseDay),
+          time: dose.time,
+          status: DoseStatus.taken,
+          markedAt: at,
+          source: source,
+        );
+        await txn.insert(_doseLogs, log.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
+  }
+
+  /// "ফিরিয়ে নিন": the dose is "not marked" again.
+  Future<void> unmarkDose(String medicineId, DateTime doseDay, DoseTime time) async {
+    await _db.delete(
+      _doseLogs,
+      where: 'medicine_id = ? AND dose_day = ? AND dose_time = ?',
+      whereArgs: [medicineId, FamilyMember.dateOnlyText(dateOnly(doseDay)), time.text],
+    );
+  }
+
+  /// One member's logs for the days [from] to [to] (both included), by key.
+  Future<Map<String, DoseLog>> doseLogs(String memberId, DateTime from, DateTime to) async {
+    final rows = await _db.query(
+      _doseLogs,
+      where: 'member_id = ? AND dose_day >= ? AND dose_day <= ?',
+      whereArgs: [memberId, FamilyMember.dateOnlyText(dateOnly(from)), FamilyMember.dateOnlyText(dateOnly(to))],
+    );
+    final logs = rows.map(DoseLog.fromMap);
+    return {for (final log in logs) PlannedDose.doseKey(log.medicineId, log.doseDay, log.time): log};
+  }
+
+  /// The doses one member has on [doseDay], in time order (then name).
+  Future<List<PlannedDose>> dosesOn(String memberId, DateTime doseDay) async {
+    final day = dateOnly(doseDay);
+    final medicines = await medicinesForMember(memberId);
+    final doses = [
+      for (final m in medicines)
+        if (m.isDoseDay(day))
+          for (final t in m.times) PlannedDose(m, day, t),
+    ];
+    doses.sort((a, b) {
+      final byTime = a.at.compareTo(b.at);
+      return byTime != 0 ? byTime : a.medicine.name.compareTo(b.medicine.name);
+    });
+    return doses;
+  }
+
+  /// "চিহ্ন বাকি" (D-042): doses of the last [pendingDays] days before
+  /// today's dose day that nobody marked, newest day first. A dose from
+  /// before the medicine was added, or before its schedule last changed,
+  /// is left out. Today's own doses are on the Today screen instead.
+  Future<List<PlannedDose>> pendingDoses(String memberId, {DateTime? now}) async {
+    final moment = now ?? DateTime.now();
+    final today = Medicine.doseDayOf(moment);
+    final first = DateTime(today.year, today.month, today.day - pendingDays);
+    final last = DateTime(today.year, today.month, today.day - 1);
+    final logs = await doseLogs(memberId, first, last);
+    final medicines = await medicinesForMember(memberId);
+    final result = <PlannedDose>[];
+    for (var d = 1; d <= pendingDays; d++) {
+      final day = DateTime(today.year, today.month, today.day - d);
+      final ofDay = <PlannedDose>[];
+      for (final m in medicines) {
+        if (!m.isDoseDay(day)) continue;
+        for (final t in m.times) {
+          final dose = PlannedDose(m, day, t);
+          if (logs.containsKey(dose.key)) continue;
+          if (dose.at.isBefore(m.trackedSince)) continue;
+          ofDay.add(dose);
+        }
+      }
+      ofDay.sort((a, b) => a.at.compareTo(b.at));
+      result.addAll(ofDay);
+    }
+    return result;
   }
 
   /// The user stops a medicine from [on] (that day is no longer taken).

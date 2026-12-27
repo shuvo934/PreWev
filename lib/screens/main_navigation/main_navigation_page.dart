@@ -24,12 +24,16 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
 
   /// Tab numbers used by other screens.
   static const int _familyTab = 1;
+  static const int _recordsTab = 2;
 
   @override
   Widget build(BuildContext context) {
     // The 5 tab screens, in the same order as the bottom navigation.
     final pages = [
-      TodayPage(onOpenFamily: () => setState(() => _currentIndex = _familyTab)),
+      TodayPage(
+        onOpenFamily: () => setState(() => _currentIndex = _familyTab),
+        onOpenRecords: () => setState(() => _currentIndex = _recordsTab),
+      ),
       const FamilyPage(),
       const RecordsPage(),
       const AlertsPage(),

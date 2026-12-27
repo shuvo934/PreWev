@@ -8,9 +8,11 @@ class PhoneStep {
   final String id;
   final String title;
   final String howTo;
-  final Future<void> Function() open;
+  /// Opens the phone's settings for it; null = nothing to open (done
+  /// elsewhere, e.g. in recent apps).
+  final Future<void> Function()? open;
 
-  const PhoneStep({required this.id, required this.title, required this.howTo, required this.open});
+  const PhoneStep({required this.id, required this.title, required this.howTo, this.open});
 }
 
 /// Phone-maker settings that stop reminders if left alone (approved design
@@ -55,6 +57,9 @@ class PhoneGuide {
           how(autostart, s.phAutostartXiaomi),
           PhoneStep(id: 'lock', title: s.phLockTitle, howTo: s.phLockXiaomi, open: DeviceSettings.openOtherPermissions),
           how(battery, s.phBatteryXiaomi),
+          // G-b4 (D-042): MIUI's ✕ in recent apps stops a ringing alarm
+          // unless PreWev is locked there.
+          PhoneStep(id: 'recents', title: s.phRecentsTitle, howTo: s.phRecentsXiaomi),
         ],
       'oppo' => [how(autostart, s.phAutostartOppo), how(battery, s.phBatteryOppo)],
       'vivo' => [how(autostart, s.phAutostartVivo), how(battery, s.phBatteryVivo)],

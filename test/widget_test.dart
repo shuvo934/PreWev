@@ -5,12 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:prewev/main.dart';
+import 'package:prewev/models/dose_log.dart';
 import 'package:prewev/models/family_member.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/models/prescription.dart';
 import 'package:prewev/screens/family/member_form_page.dart';
 import 'package:prewev/screens/records/ocr_review_page.dart';
 import 'package:prewev/screens/records/prescription_detail_page.dart';
+import 'package:prewev/reminders/reminder_notices.dart';
 import 'package:prewev/reminders/reminder_sync.dart';
 import 'package:prewev/screens/reminders/alarm_ringing_page.dart';
 import 'package:prewev/screens/records/prescription_form_page.dart';
@@ -291,6 +293,115 @@ void main() {
     expect(find.byType(AlarmRingingPage), findsNothing);
   });
 
+  testWidgets('G-c1: the alarm screen writes "Taken" for the ticked members', (tester) async {
+    final family = await openAppWithSon(tester, name: 'Junayed Islam');
+    final me = family.primary!;
+    final son = family.members.firstWhere((m) => !m.isPrimary);
+    final today = DateTime.now();
+    final ten = DateTime(today.year, today.month, today.day, 22);
+    Future<void> quick(String memberId, String name) => testPrescriptions.addQuickMedicine(
+          memberId: memberId,
+          name: name,
+          doseAmount: 1,
+          doseUnit: DoseUnit.tablet,
+          times: const [DoseTime(22, 0)],
+          food: FoodTiming.after,
+          startDate: today,
+          durationKind: DurationKind.days,
+          durationDays: 5,
+        );
+    await tester.runAsync(() async {
+      await quick(me.id, 'Fexo 120mg');
+      await quick(son.id, 'A Fenac 25mg');
+    });
+
+    tester.state<NavigatorState>(find.byType(Navigator).first).pushNamed(
+          AlarmRingingPage.id,
+          arguments: AlarmRingingArgs(alarmId: 123457, slotTime: ten),
+        );
+    await tester.pumpAndSettle();
+    expect(find.text('All taken · Stop'), findsOneWidget);
+    expect(find.text('Untick anyone who has not taken it'), findsOneWidget);
+
+    // Untick Junayed: the big button offers a snooze for him only.
+    await tester.tap(find.byKey(Key('tick_${son.id}')));
+    await tester.pumpAndSettle();
+    expect(find.text('Save taken · Junayed in 10 min'), findsOneWidget);
+    expect(find.text('Not yet'), findsOneWidget);
+    // Tick him again, then "All taken · Stop".
+    await tester.tap(find.byKey(Key('tick_${son.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('alarm_taken')));
+    await tester.pump(const Duration(seconds: 4)); // tests have no alarm plugin: wait out its limits
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlarmRingingPage), findsNothing);
+
+    for (final member in [me, son]) {
+      final logs = await tester.runAsync(() => testPrescriptions.repository.doseLogs(member.id, today, today));
+      expect(logs!.values.single.status, DoseStatus.taken);
+      expect(logs.values.single.source, DoseSource.alarm);
+    }
+
+    // The same minute again: both are answered, so no card is shown.
+    tester.state<NavigatorState>(find.byType(Navigator).first).pushNamed(
+          AlarmRingingPage.id,
+          arguments: AlarmRingingArgs(alarmId: 123458, slotTime: ten),
+        );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('A Fenac 25mg'), findsNothing);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('G-c2: "সবাই খেয়েছি" on the early notice writes Taken; "ফিরিয়ে নিন" takes it back', (tester) async {
+    final family = await openAppWithSon(tester, name: 'Junayed Islam');
+    final me = family.primary!;
+    final son = family.members.firstWhere((m) => !m.isPrimary);
+    final today = DateTime.now();
+    final ten = DateTime(today.year, today.month, today.day, 22);
+    Future<void> quick(String memberId, String name) => testPrescriptions.addQuickMedicine(
+          memberId: memberId,
+          name: name,
+          doseAmount: 1,
+          doseUnit: DoseUnit.tablet,
+          times: const [DoseTime(22, 0)],
+          food: FoodTiming.after,
+          startDate: today,
+          durationKind: DurationKind.days,
+          durationDays: 5,
+        );
+    // The button handler uses the app's own stores when they exist.
+    FamilyStore.instance = family;
+    PrescriptionStore.instance = testPrescriptions;
+    addTearDown(() {
+      FamilyStore.instance = null;
+      PrescriptionStore.instance = null;
+    });
+    await tester.runAsync(() async {
+      await quick(me.id, 'Fexo 120mg');
+      await quick(son.id, 'A Fenac 25mg');
+      await ReminderNotices.handleAction('all_taken', '${ten.toIso8601String()}|');
+    });
+    for (final member in [me, son]) {
+      final logs = await tester.runAsync(() => testPrescriptions.repository.doseLogs(member.id, today, today));
+      expect(logs!.values.single.source, DoseSource.notice);
+    }
+
+    final medicines = [
+      for (final member in [me, son]) ...(await tester.runAsync(() => testPrescriptions.repository.medicinesForMember(member.id)))!,
+    ];
+    await tester.runAsync(() => ReminderNotices.handleAction(
+          'undo_taken',
+          '${ten.toIso8601String()}|${medicines.map((m) => m.id).join(',')}',
+        ));
+    final after = await tester.runAsync(() => testPrescriptions.repository.doseLogs(me.id, today, today));
+    expect(after, isEmpty);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('F4: Today warns when notifications are off and reminders exist', (tester) async {
     addTearDown(() => ReminderSync.instance.health.value = const ReminderHealth());
     await openApp(tester);
@@ -368,40 +479,198 @@ void main() {
     expect(find.textContaining('নমুনা তথ্য'), findsOneWidget);
     expect(find.text('২৮°C'), findsOneWidget);
 
-    // Paracetamol: medicine names are never translated.
     for (final text in [
       'আজকের ওষুধ',
-      'Paracetamol 500mg',
-      'সকাল ৮:০০ · ১টি · খাওয়ার পরে',
+      'এখনো কোনো ওষুধ যোগ করা হয়নি', // real data (G-b2): none added yet
       '৫ দিন বাকি',
-      'চলমান প্রেসক্রিপশন',
     ]) {
       await scrollTodayTo(tester, find.text(text));
       expect(find.text(text), findsOneWidget);
     }
   });
 
-  testWidgets('B3: a dose becomes "Taken" only after the user taps', (tester) async {
-    await openApp(tester);
+  /// ================= G-b2: TODAY'S MEDICINES, REAL DATA =================
+  /// Adds a "শুধু ওষুধ" medicine for [memberId] starting on today's dose day.
+  Future<void> addTodayMed(WidgetTester tester, String memberId, String name, List<DoseTime> times, {int every = 1}) async {
+    await tester.runAsync(() => testPrescriptions.addQuickMedicine(
+          memberId: memberId,
+          name: name,
+          doseAmount: 1,
+          doseUnit: DoseUnit.tablet,
+          times: times,
+          intervalDays: every,
+          food: FoodTiming.after,
+          startDate: Medicine.doseDayOf(DateTime.now()).subtract(Duration(days: every > 1 ? 1 : 0)),
+          durationKind: DurationKind.days,
+          durationDays: 10,
+        ));
+    await tester.pumpAndSettle();
+  }
 
-    // Paracetamol is already taken in the sample; Vitamin D3 is not.
-    final button = find.widgetWithText(FilledButton, 'Taken');
-    await scrollTodayTo(tester, button);
-    expect(button, findsOneWidget);
+  testWidgets('G-b2: a dose becomes "Taken" only after the user taps, and can be taken back', (tester) async {
+    final family = await openApp(tester);
+    final me = family.primary!.id;
+    await addTodayMed(tester, me, 'Napa 500mg', const [DoseTime(12, 0)]);
+    await addTodayMed(tester, me, 'Fexo 120mg', const [DoseTime(12, 0)]);
+    await addTodayMed(tester, me, 'Montair 10mg', const [DoseTime(21, 0)]);
 
-    await tester.tap(button);
+    await scrollTodayTo(tester, find.byKey(const Key('doses_taken')));
+    expect(find.text('0 of 3 taken'), findsOneWidget);
+    expect(find.text('Napa 500mg'), findsOneWidget);
+
+    // "সবগুলো খেয়েছি" marks both 12:00 doses; 9 PM stays.
+    await tester.tap(find.text('Took them all'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 3 taken'), findsOneWidget);
+    expect(find.text('All taken'), findsOneWidget);
+    expect(find.textContaining('Taken '), findsNWidgets(2)); // "Taken 2:35" chips
+
+    // Tap a green chip: the sheet takes it back.
+    final napa = (await tester.runAsync(() => testPrescriptions.repository.medicinesForMember(me)))!
+        .firstWhere((m) => m.name == 'Napa 500mg');
+    await tester.tap(find.byKey(Key('marked_${napa.id}_12:00')));
+    await tester.pumpAndSettle();
+    expect(find.text('Take back'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('undo_mark')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 3 taken'), findsOneWidget);
+    expect(find.byKey(Key('take_${napa.id}_12:00')), findsOneWidget);
+  });
+
+  testWidgets('G-b2 fix1: doses group by part of the day; a reminder that is off says so', (tester) async {
+    final family = await openApp(tester);
+    final me = family.primary!.id;
+    await addTodayMed(tester, me, 'Montair 10mg', const [DoseTime(12, 23)]);
+    await addTodayMed(tester, me, 'Napa 500mg', const [DoseTime(13, 10)]);
+    await tester.runAsync(() => testPrescriptions.addQuickMedicine(
+          memberId: me,
+          name: 'Fexo 120mg',
+          doseAmount: 1,
+          doseUnit: DoseUnit.tablet,
+          times: const [DoseTime(14, 15)],
+          food: FoodTiming.after,
+          startDate: Medicine.doseDayOf(DateTime.now()),
+          durationKind: DurationKind.days,
+          durationDays: 5,
+          reminderOn: false,
+        ));
     await tester.pumpAndSettle();
 
-    // No button left: both doses now show the "Taken" badge.
-    expect(find.widgetWithText(FilledButton, 'Taken'), findsNothing);
-    expect(find.text('Taken'), findsNWidgets(2));
+    await scrollTodayTo(tester, find.byKey(const Key('doses_taken')));
+    // One "Noon" group with three different times, not three groups.
+    expect(find.text('Noon'), findsOneWidget);
+    expect(find.text('Took them all'), findsOneWidget);
+    await scrollTodayTo(tester, find.textContaining('Reminder off'));
+    expect(find.textContaining('Reminder off'), findsOneWidget); // only Fexo
+  });
+
+  testWidgets('G-b3: earlier unmarked doses show a box on Today and a page to answer them', (tester) async {
+    final family = await openApp(tester);
+    final me = family.primary!.id;
+    final today = Medicine.doseDayOf(DateTime.now());
+    final start = DateTime(today.year, today.month, today.day - 3);
+    await tester.runAsync(() async {
+      final record = await testPrescriptions.addQuickMedicine(
+        memberId: me,
+        name: 'Napa 500mg',
+        doseAmount: 1,
+        doseUnit: DoseUnit.tablet,
+        times: const [DoseTime(8, 0), DoseTime(22, 0)],
+        food: FoodTiming.after,
+        startDate: start,
+        durationKind: DurationKind.days,
+        durationDays: 10,
+      );
+      // As if it had been added 3 days ago (the app never back-dates this).
+      await lastTestDatabase.update('medicines', {'created_at': start.toUtc().toIso8601String()},
+          where: 'prescription_id = ?', whereArgs: [record.id]);
+      // Any store change tells the screens to read again.
+      await testPrescriptions.unmarkDose('none', today, const DoseTime(0, 0));
+    });
+    await tester.pumpAndSettle();
+
+    // 3 earlier days × 2 doses.
+    expect(find.text('6 doses in the last 7 days are not marked'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('pending_banner')));
+    await tester.pumpAndSettle();
+    expect(find.text('Unmarked doses'), findsOneWidget);
+    expect(find.textContaining('Yesterday · '), findsOneWidget);
+
+    final napa = (await tester.runAsync(() => testPrescriptions.repository.medicinesForMember(me)))!.single;
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
+    await tester.tap(find.byKey(Key('taken_${napa.id}_${yesterday.day}_08:00')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('unknown_${napa.id}_${yesterday.day}_22:00')));
+    await tester.pumpAndSettle();
+    // Both answered: yesterday is gone from the list.
+    expect(find.textContaining('Yesterday · '), findsNothing);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('4 doses in the last 7 days are not marked'), findsOneWidget);
+    final logs = await tester.runAsync(() => testPrescriptions.repository.doseLogs(me, yesterday, yesterday));
+    expect(logs!.values.map((l) => l.status).toSet(), {DoseStatus.taken, DoseStatus.unknown});
+  });
+
+  testWidgets('G-b4: running records on Today; a finished one offers "Mark complete"', (tester) async {
+    final family = await openApp(tester);
+    final me = family.primary!.id;
+    final today = Medicine.doseDayOf(DateTime.now());
+    Future<void> add(String name, String reason, int startDaysAgo, int days) async {
+      await tester.runAsync(() => testPrescriptions.addQuickMedicine(
+            memberId: me,
+            name: name,
+            reason: reason,
+            doseAmount: 1,
+            doseUnit: DoseUnit.tablet,
+            times: const [DoseTime(9, 0)],
+            food: FoodTiming.after,
+            startDate: DateTime(today.year, today.month, today.day - startDaysAgo),
+            durationKind: DurationKind.days,
+            durationDays: days,
+          ));
+      await tester.pumpAndSettle();
+    }
+
+    await add('Fexo 120mg', 'Cold', 10, 3); // ended a week ago
+    await add('Napa 500mg', 'Fever', 1, 5); // still running
+
+    await scrollTodayTo(tester, find.text('Active prescription'));
+    expect(find.text('Cold · All medicines have ended'), findsOneWidget);
+    expect(find.text('Fever · 1 medicine running'), findsOneWidget);
+    expect(find.text('Running'), findsOneWidget);
+    await scrollTodayTo(tester, find.text('Mark complete'));
+    await tester.tap(find.text('Mark complete'));
+    await tester.pumpAndSettle();
+    // The record opens; it is NOT completed by the button (D-009).
+    expect(find.text('Fexo 120mg'), findsOneWidget);
+    final records = await tester.runAsync(() => testPrescriptions.repository.prescriptionsOf(me));
+    expect(records!.every((p) => p.isActive), isTrue);
+  });
+
+  testWidgets('G-b2: no medicine today shows the next one; another member sees only theirs', (tester) async {
+    final family = await openAppWithSon(tester);
+    final son = family.members.firstWhere((m) => !m.isPrimary).id;
+    // Every 3 days, started yesterday: nothing today.
+    await addTodayMed(tester, family.primary!.id, 'Vitamin D3', const [DoseTime(9, 0)], every: 3);
+    await addTodayMed(tester, son, 'Napa Syrup', const [DoseTime(20, 0)]);
+
+    await scrollTodayTo(tester, find.text('No medicines today'));
+    expect(find.textContaining('Next: Vitamin D3'), findsOneWidget);
+    expect(find.text('Napa Syrup'), findsNothing); // the son's medicine is not mine
+
+    await tester.runAsync(() => family.selectMember(son));
+    await tester.pumpAndSettle();
+    await scrollTodayTo(tester, find.text('Napa Syrup'));
+    expect(find.text('Napa Syrup'), findsOneWidget);
+    expect(find.textContaining('Vitamin D3'), findsNothing);
   });
 
   testWidgets('B3: Today screen in English shows English time and numbers', (tester) async {
     await openApp(tester);
 
     expect(find.text('28°C'), findsOneWidget);
-    for (final text in ['8:00 AM · 1 tablet · After food', '5 days left']) {
+    for (final text in ['No medicines added yet', '5 days left']) {
       await scrollTodayTo(tester, find.text(text));
       expect(find.text(text), findsOneWidget);
     }

@@ -5,6 +5,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:prewev/database/app_database.dart';
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/models/dose_log.dart';
 import 'package:prewev/models/family_member.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/models/prescription.dart';
@@ -484,5 +485,128 @@ void main() {
     expect(en.wheelHour(22), '10 PM');
     expect(en.wheelTime(22, 37), '10:37 PM');
     expect(en.wheelRange(20, 3), 'Hours: 8 PM to 3 AM · Minutes: 00 to 59');
+  });
+
+  /// ================= ধাপ G-b1: খেয়েছি, চিহ্ন বাকি =================
+
+  /// Makes a medicine look as if it was added on [when] (tests run later
+  /// than the made-up days, and doses before "added" are never pending).
+  Future<Medicine> addedOn(Medicine m, DateTime when) async {
+    await db.update('medicines', {'created_at': when.toUtc().toIso8601String()}, where: 'id = ?', whereArgs: [m.id]);
+    return (await repo.medicinesOf(m.prescriptionId)).firstWhere((x) => x.id == m.id);
+  }
+
+  test('G-b1: marking a dose, answering again, and taking it back', () async {
+    final rx = await doctorRx(ahsan);
+    final napa = await medFor(rx, 'Napa', 5);
+    await repo.markDose(napa, day(2), const DoseTime(8, 0));
+    var logs = await repo.doseLogs(ahsan.id, day(2), day(2));
+    expect(logs.length, 1);
+    expect(logs.values.single.status, DoseStatus.taken);
+    expect(logs.values.single.source, DoseSource.app);
+
+    // The same dose again replaces the answer: still one log.
+    await repo.markDose(napa, day(2), const DoseTime(8, 0), status: DoseStatus.notTaken, source: DoseSource.pending);
+    logs = await repo.doseLogs(ahsan.id, day(2), day(2));
+    expect(logs.length, 1);
+    expect(logs.values.single.status, DoseStatus.notTaken);
+
+    // ফিরিয়ে নিন: no log, so "not marked" again.
+    await repo.unmarkDose(napa.id, day(2), const DoseTime(8, 0));
+    expect(await repo.doseLogs(ahsan.id, day(2), day(2)), isEmpty);
+
+    // Another member's logs never show (strict isolation).
+    final rafiRx = await doctorRx(rafi);
+    final syrup = await medFor(rafiRx, 'Napa Syrup', 5);
+    await repo.markDose(syrup, day(2), const DoseTime(8, 0));
+    expect(await repo.doseLogs(ahsan.id, day(1), day(5)), isEmpty);
+  });
+
+  test('G-b1: "সবগুলো খেয়েছি" marks every dose of that time', () async {
+    final rx = await doctorRx(ahsan);
+    await medFor(rx, 'Napa', 5);
+    await medFor(rx, 'Fexo', 5);
+    final doses = await repo.dosesOn(ahsan.id, day(1));
+    expect(doses.map((d) => '${d.time.text} ${d.medicine.name}'), ['08:00 Fexo', '08:00 Napa', '22:00 Fexo', '22:00 Napa']);
+    await repo.markDoses(doses.where((d) => d.time == const DoseTime(22, 0)).toList());
+    final logs = await repo.doseLogs(ahsan.id, day(1), day(1));
+    expect(logs.length, 2);
+    expect(logs.values.every((l) => l.time == const DoseTime(22, 0)), isTrue);
+  });
+
+  test('G-b1: "চিহ্ন বাকি" lists earlier unmarked doses, newest day first', () async {
+    final rx = await doctorRx(ahsan);
+    final napa = await addedOn(await medFor(rx, 'Napa', 10), day1);
+    await repo.markDose(napa, day(3), const DoseTime(22, 0));
+    await repo.markDose(napa, day(2), const DoseTime(8, 0), status: DoseStatus.unknown, source: DoseSource.pending);
+
+    // Day 4, 10 am: days 1–3 are earlier days; today's doses are not listed.
+    final pending = await repo.pendingDoses(ahsan.id, now: DateTime(2026, 12, 24, 10));
+    expect(pending.map((d) => '${d.doseDay.day} ${d.time.text}'), ['23 08:00', '22 22:00', '21 08:00', '21 22:00']);
+
+    // 1 am on day 4 is still day 3's night (D-040): day 3 is "today".
+    final atNight = await repo.pendingDoses(ahsan.id, now: DateTime(2026, 12, 24, 1));
+    expect(atNight.map((d) => d.doseDay.day).toSet(), {22, 21});
+  });
+
+  test('G-b1: "চিহ্ন বাকি" looks back 7 days only', () async {
+    final rx = await doctorRx(ahsan);
+    await addedOn(await medFor(rx, 'Napa', 30), day1);
+    final pending = await repo.pendingDoses(ahsan.id, now: DateTime(2026, 12, 21 + 11, 10)); // day 12
+    expect(pending.length, 7 * 2);
+    expect(pending.first.doseDay, day(11));
+    expect(pending.last.doseDay, day(5));
+  });
+
+  test('G-b1: a new schedule leaves out the doses before it; a new name does not', () async {
+    final rx = await doctorRx(ahsan);
+    final napa = await addedOn(await medFor(rx, 'Napa', 10), day1);
+
+    final renamed = await repo.updateMedicine(napa.copyWith(name: 'Napa Extra'));
+    expect(renamed.scheduleChangedAt, isNull);
+
+    final retimed = await repo.updateMedicine(napa.copyWith(times: const [DoseTime(9, 0), DoseTime(22, 0)]));
+    expect(retimed.scheduleChangedAt, isNotNull);
+    final saved = (await repo.medicinesOf(rx.id)).single;
+    expect(saved.scheduleChangedAt, isNotNull); // kept in the database
+    // The change happened "now" (after the made-up days): nothing pending.
+    expect(await repo.pendingDoses(ahsan.id, now: DateTime(2026, 12, 24, 10)), isEmpty);
+  });
+
+  test('G-b1: every-N-days medicines plan doses on their own days only', () async {
+    final rx = await doctorRx(ahsan);
+    await repo.addMedicine(
+      prescriptionId: rx.id,
+      name: 'Vitamin D3',
+      doseAmount: 1,
+      doseUnit: DoseUnit.tablet,
+      times: const [DoseTime(9, 0)],
+      intervalDays: 3,
+      startDate: day1,
+      durationKind: DurationKind.days,
+      durationDays: 9,
+    );
+    expect((await repo.dosesOn(ahsan.id, day(1))).length, 1);
+    expect(await repo.dosesOn(ahsan.id, day(2)), isEmpty);
+    expect((await repo.dosesOn(ahsan.id, day(4))).length, 1);
+  });
+
+  test('G-b4: last day of each medicine, and when a whole record has ended', () async {
+    final rx = await doctorRx(ahsan);
+    final five = await medFor(rx, 'Napa', 5);
+    final three = await medFor(rx, 'Fexo', 3);
+    expect(five.lastDay, day(5));
+    expect(three.lastDay, day(3));
+    expect(PrescriptionRepository.allEndedOn([five, three]), day(6)); // the day after the last one
+    expect(PrescriptionRepository.allEndedOn([]), isNull);
+
+    // Stopped on day 2 = last taken on day 1.
+    expect(five.copyWith(stoppedOn: day(2)).lastDay, day(1));
+    // নিয়মিত চলবে never ends, so the record never "ends" by itself.
+    final ongoing = five.copyWith(durationKind: DurationKind.ongoing);
+    expect(ongoing.lastDay, isNull);
+    expect(PrescriptionRepository.allEndedOn([ongoing, three]), isNull);
+    // …until it is stopped.
+    expect(PrescriptionRepository.allEndedOn([ongoing.copyWith(stoppedOn: day(4)), three]), day(4));
   });
 }

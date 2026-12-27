@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/mock_data/today_mock_data.dart';
-import 'package:prewev/models/medicine_dose.dart';
 import 'package:prewev/screens/reminders/reminder_warning_banner.dart';
-import 'package:prewev/screens/today/widgets/active_prescription_card.dart';
 import 'package:prewev/screens/today/widgets/greeting_section.dart';
 import 'package:prewev/screens/today/widgets/next_vaccine_card.dart';
+import 'package:prewev/screens/today/widgets/pending_doses_banner.dart';
+import 'package:prewev/screens/today/widgets/running_prescriptions_card.dart';
 import 'package:prewev/screens/today/widgets/sample_data_banner.dart';
 import 'package:prewev/screens/today/widgets/today_medicines_card.dart';
 import 'package:prewev/screens/today/widgets/viewing_member_banner.dart';
@@ -15,43 +15,36 @@ import 'package:prewev/widgets/language_switch.dart';
 import 'package:prewev/widgets/prewev_logo.dart';
 import 'package:prewev/widgets/profile_pill.dart';
 
-/// "আজ" (Today) tab — approved design TODAY-0.1, with SAMPLE data (Step B3).
+/// "আজ" (Today) tab — approved design TODAY-0.1 (Step B3).
 ///
 /// Each card is its own small widget in screens/today/widgets/.
-/// Real data replaces the sample in ধাপ G.
+/// ধাপ G-b2: "আজকের ওষুধ" shows the chosen member's real doses (G1–G4).
+/// ধাপ G-b4: "চলমান প্রেসক্রিপশন" is real too (G5). Weather and vaccine
+/// are still sample data.
 /// ধাপ D-3: the profile pill (choose a member) is in the header, and a blue
 /// notice shows while another member's information is chosen (D5).
 class TodayPage extends StatefulWidget {
   /// Opens the Family tab ("পরিবার ব্যবস্থাপনা" in the member sheet).
   final VoidCallback? onOpenFamily;
 
-  const TodayPage({super.key, this.onOpenFamily});
+  /// Opens the Records tab ("সব ওষুধ দেখুন").
+  final VoidCallback? onOpenRecords;
+
+  const TodayPage({super.key, this.onOpenFamily, this.onOpenRecords});
 
   @override
   State<TodayPage> createState() => _TodayPageState();
 }
 
 class _TodayPageState extends State<TodayPage> {
-  /// Today's doses. Copied from the sample so "খেয়েছি" can change them.
-  /// Changes are kept only while the app is open (sample data).
-  late List<MedicineDose> _doses;
-
-  @override
-  void initState() {
-    super.initState();
-    _doses = List.of(TodayMockData.medicines);
-  }
-
-  /// The user tapped "খেয়েছি" on one dose.
-  void _markTaken(int index) {
-    setState(() => _doses[index] = _doses[index].markTaken());
-  }
-
   @override
   Widget build(BuildContext context) {
+    final family = FamilyScope.of(context);
     // The greeting is always for the user (the primary account), even while
     // another member's information is chosen.
-    final firstName = FamilyScope.of(context).primary?.firstName ?? '';
+    final firstName = family.primary?.firstName ?? '';
+    // Medicines are the chosen member's own (strict isolation).
+    final member = family.selected;
 
     return Scaffold(
       body: SafeArea(
@@ -66,15 +59,18 @@ class _TodayPageState extends State<TodayPage> {
                   const SizedBox(height: 12),
                   const ViewingMemberBanner(),
                   const ReminderWarningBanner(),
+                  // G7: earlier doses left unmarked (shows nothing if none).
+                  if (member != null) PendingDosesBanner(memberId: member.id),
                   const SampleDataBanner(),
                   const SizedBox(height: 12),
                   const WeatherCard(weather: TodayMockData.weather),
                   const SizedBox(height: 12),
-                  TodayMedicinesCard(doses: _doses, onMarkTaken: _markTaken),
+                  if (member != null) TodayMedicinesCard(memberId: member.id, onSeeAll: widget.onOpenRecords),
                   const SizedBox(height: 12),
                   NextVaccineCard(vaccine: TodayMockData.nextVaccine),
                   const SizedBox(height: 12),
-                  const ActivePrescriptionCard(prescription: TodayMockData.activePrescription),
+                  // G5: real records; hidden when none is running.
+                  if (member != null) RunningPrescriptionsCard(memberId: member.id),
                 ],
               ),
             ),

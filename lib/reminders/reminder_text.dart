@@ -36,9 +36,13 @@ class ReminderText {
   }
 
   /// "আপনি (Kayum): Fexo 120mg, Montair 10mg · Junayed: A Fenac 25mg"
-  static String body(AppStrings s, ReminderSlot slot) {
+  /// [markLastDay]: "Montair 10mg (আজ শেষ দিন)" on a medicine's last day
+  /// (the early notice, D-043).
+  static String body(AppStrings s, ReminderSlot slot, {bool markLastDay = false}) {
+    final day = Medicine.doseDayOf(slot.at);
+    String name(Medicine m) => markLastDay && m.endDate == day ? '${m.name} (${s.lastDayToday})' : m.name;
     return [
-      for (final (m, medicines) in slot.byMember) '${member(s, m)}: ${medicines.map((x) => x.name).join(', ')}',
+      for (final (m, medicines) in slot.byMember) '${member(s, m)}: ${medicines.map(name).join(', ')}',
     ].join(' · ');
   }
 

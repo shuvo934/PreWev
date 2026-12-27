@@ -20,6 +20,8 @@ class ReminderLog {
     if (kDebugMode) debugPrint('PreWev log: $line');
     try {
       final prefs = await SharedPreferences.getInstance();
+      // Lines may come from the background too (G-c2 notice buttons).
+      await prefs.reload();
       final lines = [...?prefs.getStringList(_key), '$stamp  $line'];
       await prefs.setStringList(_key, lines.length > _keep ? lines.sublist(lines.length - _keep) : lines);
       changes.value++;
@@ -28,6 +30,7 @@ class ReminderLog {
 
   static Future<List<String>> read() async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
     return (prefs.getStringList(_key) ?? const <String>[]).reversed.toList();
   }
 

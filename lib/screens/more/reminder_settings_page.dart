@@ -276,8 +276,10 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
                       ],
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  _smallButton(colors, s.phOpen, step.open),
+                  if (step.open case final open?) ...[
+                    const SizedBox(width: 6),
+                    _smallButton(colors, s.phOpen, open),
+                  ],
                 ],
               ),
             ),

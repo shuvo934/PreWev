@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/models/family_member.dart';
 import 'package:prewev/models/medicine.dart';
+import 'package:prewev/models/prescription.dart';
 import 'package:prewev/reminders/alarm_service.dart';
 import 'package:prewev/reminders/alarm_sound_settings.dart';
 import 'package:prewev/reminders/reminder_log.dart';
@@ -13,6 +15,7 @@ import 'package:prewev/reminders/reminder_permissions.dart';
 import 'package:prewev/reminders/reminder_planner.dart';
 import 'package:prewev/reminders/reminder_skips.dart';
 import 'package:prewev/reminders/reminder_text.dart';
+import 'package:prewev/repositories/prescription_repository.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/utilities/app_settings.dart';
@@ -78,7 +81,12 @@ class ReminderSync with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _soon();
+    if (state == AppLifecycleState.resumed) {
+      // A notice button may have changed doses in the background (G-c2):
+      // Today and the lists read again.
+      _prescriptions?.touch();
+      _soon();
+    }
   }
 
   void _soon() {
@@ -113,6 +121,38 @@ class ReminderSync with WidgetsBindingObserver {
     }
   }
 
+  /// "সম্পন্ন করুন" (D-041 ৩): for every record not completed yet whose
+  /// medicines all end, a notice at 10 am on the day after the last one.
+  Future<void> _syncCompletionNotices(
+    List<FamilyMember> members,
+    Map<String, List<Medicine>> medicines,
+    PrescriptionStore prescriptions,
+    AppStrings s,
+  ) async {
+    final notices = <({String prescriptionId, DateTime at, String title, String body})>[];
+    for (final member in members) {
+      for (final p in await prescriptions.repository.prescriptionsOf(member.id)) {
+        if (!p.isActive) continue;
+        final ofRecord = (medicines[member.id] ?? const <Medicine>[]).where((m) => m.prescriptionId == p.id).toList();
+        final day = PrescriptionRepository.allEndedOn(ofRecord);
+        if (day == null) continue;
+        final doctor = (p.doctorName ?? '').trim();
+        final topic = (p.title ?? '').trim();
+        final label = [
+          if (doctor.isNotEmpty) doctor else if (p.kind == PrescriptionKind.noPrescription) s.noRxChip,
+          if (topic.isNotEmpty) topic,
+        ].join(' · ');
+        notices.add((
+          prescriptionId: p.id,
+          at: DateTime(day.year, day.month, day.day, 10),
+          title: s.rxDoneTitle(member.firstName),
+          body: s.rxDoneBody(label),
+        ));
+      }
+    }
+    await ReminderNotices.syncCompletionNotices(notices);
+  }
+
   Future<void> _syncOnce() async {
     final family = _family;
     final prescriptions = _prescriptions;
@@ -124,7 +164,19 @@ class ReminderSync with WidgetsBindingObserver {
       medicines[member.id] = await prescriptions.repository.medicinesForMember(member.id);
     }
     final now = DateTime.now();
-    final skips = await ReminderSkips.load();
+    final skips = <DateTime, Set<String>>{
+      for (final e in (await ReminderSkips.load()).entries) e.key: {...e.value},
+    };
+    // ধাপ G-c1 (D-043): a dose already answered (e.g. "খেয়েছি" on Today)
+    // does not ring; if every dose of a minute is answered, no alarm.
+    final firstDay = DateTime(now.year, now.month, now.day - 1);
+    final lastDay = DateTime(now.year, now.month, now.day + ReminderPlanner.daysAhead + 1);
+    for (final member in members) {
+      final logs = await prescriptions.repository.doseLogs(member.id, firstDay, lastDay);
+      for (final log in logs.values) {
+        skips.putIfAbsent(Medicine.ringTime(log.doseDay, log.time), () => {}).add(log.medicineId);
+      }
+    }
     // One day more than we set, to know if courses go on after the window.
     final ahead = ReminderPlanner.plan(
       members: members,
@@ -149,45 +201,81 @@ class ReminderSync with WidgetsBindingObserver {
     final toSet = health.value.blocked ? const <ReminderSlot>[] : slots;
 
     // Remove alarms that are no longer needed. Past ones are left alone:
-    // they have rung already, or are ringing right now.
+    // they have rung already, or are ringing right now. G-d: we look at
+    // what the phone really holds (a sync cut short may have set some we
+    // did not save); if that cannot be read, at our saved list as before.
     final prefs = await SharedPreferences.getInstance();
     final wanted = {for (final slot in toSet) slot.alarmId};
-    for (final saved in prefs.getStringList(_savedKey) ?? const <String>[]) {
-      final parts = saved.split('|');
-      if (parts.length != 2) continue;
-      final id = int.tryParse(parts[0]);
-      final at = DateTime.tryParse(parts[1]);
-      if (id == null || at == null || wanted.contains(id) || !at.isAfter(now)) {
-        continue;
+    final existing = await AlarmService.current();
+    final held = <int, DateTime>{
+      for (final alarm in existing.values)
+        if (ReminderPlanner.isMedicineAlarmId(alarm.id)) alarm.id: alarm.dateTime,
+    };
+    if (existing.isEmpty) {
+      for (final saved in prefs.getStringList(_savedKey) ?? const <String>[]) {
+        final parts = saved.split('|');
+        final id = parts.length == 2 ? int.tryParse(parts[0]) : null;
+        final at = parts.length == 2 ? DateTime.tryParse(parts[1]) : null;
+        if (id != null && at != null) held[id] = at;
       }
+    }
+    for (final MapEntry(key: id, value: at) in held.entries) {
+      if (wanted.contains(id) || !at.isAfter(now)) continue;
       await AlarmService.stop(id);
       await ReminderLog.add('removed alarm ${ReminderLog.time(at)}');
     }
 
-    // Set (or replace) every upcoming slot with today's words and sound.
+    // G-d (Owner, 12-27): Xiaomi may stop the app a few seconds after the
+    // user leaves it. So: (1) an alarm the phone already holds exactly as
+    // wanted is not set again — one changed medicine = one or two calls;
+    // (2) the next 2 days go first, then their early notices, then the
+    // later days. A sync cut short still leaves the near alarms in place,
+    // and the next sync sets whatever is missing.
     final snoozeLabel = s.remSnooze(AlarmSoundSettings.instance.snoozeMinutes);
-    for (final slot in toSet) {
-      await AlarmService.setMedicineAlarm(
-        id: slot.alarmId,
-        at: slot.at,
-        title: ReminderText.title(s, slot.at),
-        body: ReminderText.body(s, slot),
-        stopLabel: s.remStop,
-        slotTimes: [slot.at],
-        snoozeLabel: snoozeLabel,
-      );
+    final soon = now.add(const Duration(days: 2));
+    var changed = 0;
+    Future<void> setAlarms(Iterable<ReminderSlot> part) async {
+      for (final slot in part) {
+        final title = ReminderText.title(s, slot.at);
+        final body = ReminderText.body(s, slot);
+        final same = AlarmService.sameMedicineAlarm(
+          existing[slot.alarmId],
+          id: slot.alarmId,
+          at: slot.at,
+          title: title,
+          body: body,
+          stopLabel: s.remStop,
+          slotTimes: [slot.at],
+          snoozeLabel: snoozeLabel,
+        );
+        if (same) continue;
+        await AlarmService.setMedicineAlarm(
+          id: slot.alarmId,
+          at: slot.at,
+          title: title,
+          body: body,
+          stopLabel: s.remStop,
+          slotTimes: [slot.at],
+          snoozeLabel: snoozeLabel,
+        );
+        changed++;
+      }
     }
-    // The early notices (F6) follow the same alarms.
+
+    await setAlarms(toSet.where((slot) => slot.at.isBefore(soon)));
+    // The early notices (F6) follow the same alarms (unchanged ones are kept).
     if (toSet.isEmpty) {
       await ReminderNotices.cancelAll();
     } else {
       await ReminderNotices.sync(toSet, AlarmSoundSettings.instance.earlyMinutes, s);
     }
+    await setAlarms(toSet.where((slot) => !slot.at.isBefore(soon)));
     await ReminderNotices.syncOpenAppReminder(continues && toSet.isNotEmpty ? toSet.last.at : null, s);
+    await _syncCompletionNotices(members, medicines, prescriptions, s);
 
     await prefs.setStringList(_savedKey, [for (final slot in toSet) '${slot.alarmId}|${slot.at.toIso8601String()}']);
     await ReminderLog.add(
-      'sync: ${toSet.length} alarms set'
+      'sync: ${toSet.length} alarms ($changed set now)'
       '${toSet.isEmpty ? '' : ', next ${ReminderLog.time(toSet.first.at)}'}'
       '${health.value.blocked ? ' (blocked: notifications or exact alarms off)' : ''}',
     );

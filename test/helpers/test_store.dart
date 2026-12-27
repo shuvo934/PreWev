@@ -39,9 +39,14 @@ Future<FamilyStore> createTestStore({bool withPrimary = true}) async {
   return (await createTestStores(withPrimary: withPrimary)).family;
 }
 
+/// The database made by the last [createTestStores] (tests that need to
+/// set something the app never sets by hand, e.g. when a medicine was added).
+late Database lastTestDatabase;
+
 /// A FamilyStore and a PrescriptionStore sharing one fresh test database.
 Future<({FamilyStore family, PrescriptionStore prescriptions})> createTestStores({bool withPrimary = true}) async {
   final db = await openTestDatabase();
+  lastTestDatabase = db;
   final store = FamilyStore(FamilyMemberRepository(db));
   await store.load();
   if (withPrimary) {

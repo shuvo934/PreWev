@@ -17,7 +17,7 @@ class AppDatabase {
   static const String fileName = 'prewev.db';
 
   /// Current database version = the highest number in [migrations].
-  static const int version = 7;
+  static const int version = 8;
 
   /// SQL steps for each version. Step N runs once, when a phone moves
   /// from version N-1 to N.
@@ -168,6 +168,25 @@ class AppDatabase {
     7: [
       'ALTER TABLE medicines ADD COLUMN times_per_day INTEGER NOT NULL DEFAULT 3',
       'ALTER TABLE medicines ADD COLUMN interval_days INTEGER NOT NULL DEFAULT 1',
+    ],
+    // ধাপ G: what the user said about each dose (D-039, D-042), and when a
+    // medicine's schedule last changed. A dose nobody marked has no row.
+    8: [
+      'ALTER TABLE medicines ADD COLUMN schedule_changed_at TEXT',
+      '''
+      CREATE TABLE dose_logs (
+        id           TEXT PRIMARY KEY,
+        medicine_id  TEXT NOT NULL REFERENCES medicines (id) ON DELETE CASCADE,
+        member_id    TEXT NOT NULL REFERENCES family_members (id) ON DELETE CASCADE,
+        dose_day     TEXT NOT NULL,
+        dose_time    TEXT NOT NULL,
+        status       TEXT NOT NULL,
+        marked_at    TEXT NOT NULL,
+        source       TEXT NOT NULL,
+        UNIQUE (medicine_id, dose_day, dose_time)
+      )
+      ''',
+      'CREATE INDEX idx_dose_logs_member_day ON dose_logs (member_id, dose_day)',
     ],
   };
 

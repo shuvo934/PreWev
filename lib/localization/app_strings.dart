@@ -57,7 +57,33 @@ class AppStrings {
     'greet_evening': 'শুভ সন্ধ্যা',
     'greet_night': 'শুভ রাত্রি',
     'greet_sub': 'সুস্থ থাকুন, নিরাপদ থাকুন',
-    'sample_banner': 'নমুনা তথ্য: এগুলো শুধু design দেখানোর জন্য। আসল তথ্য পরের ধাপে আসবে।',
+    'sample_banner': 'নমুনা তথ্য: আবহাওয়া আর টিকা এখনো শুধু design দেখানোর জন্য। ওষুধ আর প্রেসক্রিপশন আসল।',
+    'meds_all_ended': 'সব ওষুধের মেয়াদ শেষ',
+    'rx_running_chip': 'চলছে',
+    'no_meds_in_rx': 'এখনো ওষুধ যোগ হয়নি',
+    'all_taken': 'সব খাওয়া হয়েছে',
+    'mark_all_taken': 'সবগুলো খেয়েছি',
+    'not_taken': 'খাইনি',
+    'dont_remember': 'মনে নেই',
+    'dose_late': 'সময় পেরিয়েছে · এখনো চিহ্ন দেওয়া হয়নি',
+    'last_day_today': 'আজ শেষ দিন',
+    'alarm_skipped_today': 'alarm আজ বন্ধ',
+    'reminder_off': 'reminder বন্ধ',
+    'see_arrow': 'দেখুন →',
+    'pending_title': 'চিহ্ন বাকি',
+    'pending_help': 'গত ৭ দিনের যে ডোজে চিহ্ন দেননি। মনে থাকলে বলুন; মনে না থাকলে "মনে নেই" — তখন আর মনে করাবে না। PreWev নিজে থেকে কিছুই ধরে নেয় না।',
+    'pending_none': 'সব ডোজে চিহ্ন দেওয়া হয়েছে।',
+    'yesterday': 'গতকাল',
+    'see_all_meds': 'সব ওষুধ দেখুন →',
+    'no_meds_today': 'আজ কোনো ওষুধ নেই',
+    'no_meds_yet': 'এখনো কোনো ওষুধ যোগ করা হয়নি',
+    'no_meds_yet_sub': 'প্রেসক্রিপশন বা শুধু ওষুধ যোগ করলে আজকের ওষুধ এখানে দেখাবে।',
+    'undo_mark': 'ফিরিয়ে নিন',
+    'undo_help': 'ভুল করে চেপে থাকলে ফিরিয়ে নিন। তখন ওষুধটা আবার "খেয়েছি" বোতামসহ দেখাবে।',
+    'from_app': 'আজ পাতা থেকে',
+    'from_pending': 'চিহ্ন বাকি পাতা থেকে',
+    'from_alarm': 'alarm পর্দা থেকে',
+    'from_notice': 'notification থেকে',
     'today_medicines': 'আজকের ওষুধ',
     'taken': 'খেয়েছি',
     'mark_taken': 'খেয়েছি',
@@ -355,6 +381,11 @@ class AppStrings {
     'rem_test_title': 'PreWev পরীক্ষা alarm',
     'rem_test_body': 'এটা পরীক্ষা। ঠিক সময়ে বাজলে reminder ঠিকমতো কাজ করবে।',
     'rem_stop': 'বন্ধ করুন',
+    'rem_stop_only': 'শুধু বন্ধ করুন',
+    'rem_untick_hint': 'যিনি খাননি, তাঁর টিক তুলুন',
+    'rem_all_taken_stop': 'সবাই খেয়েছি · বন্ধ করুন',
+    'rem_taken_stop': 'খেয়েছি · বন্ধ করুন',
+    'rem_not_yet': 'খাইনি এখনো',
     'rem_sound_saved': 'সাউন্ড বাছা হয়েছে',
     'rem_sound_big': 'ফাইলটা ২০ MB-এর বড়',
     'rem_err': 'Alarm বসানো গেল না। আবার চেষ্টা করুন।',
@@ -377,10 +408,14 @@ class AppStrings {
     'rem_early_hint': 'আগেই খেয়ে ফেললে সেখান থেকে আজকের alarm বন্ধ করা যাবে।',
     'rem_off': 'বন্ধ',
     'rem_early_title': '{n} মিনিট পরে {time}-এর ওষুধ',
-    'rem_early_body': 'আগেই খেয়ে ফেলেছেন? তাহলে আজকের alarm বন্ধ করতে পারেন।',
+    'rem_early_body': 'আগেই খেয়ে ফেলেছেন?',
+    'rem_early_all_taken': 'সবাই খেয়েছি',
+    'rem_early_off': 'আজ বন্ধ',
+    'rem_taken_title': '✓ {time}-এর সবার ওষুধ "খেয়েছি" লেখা হয়েছে',
+    'rem_taken_body': 'আজ এই সময়ের alarm বাজবে না।',
     'rem_early_action': 'আজ {time}-এর alarm বন্ধ করুন',
     'rem_skipped_title': 'আজ {time}-এর alarm বন্ধ',
-    'rem_skipped_body': 'সব সদস্যের জন্য। কাল থেকে আবার ঠিক সময়ে বাজবে।',
+    'rem_skipped_body': 'কিছু লেখা হয়নি — আজ পাতায় পরে চিহ্ন দিতে পারবেন। কাল থেকে আবার ঠিক সময়ে বাজবে।',
     'rem_undo': 'ফিরিয়ে আনুন',
     'rem_early_channel': 'আগাম reminder',
     'rem_perm_battery': 'Battery saver থেকে ছাড়',
@@ -397,6 +432,8 @@ class AppStrings {
     'ph_autostart_xiaomi': 'Autostart তালিকায় PreWev চালু করুন।',
     'ph_lock_xiaomi': 'Other permissions-এ "Show on Lock screen" আর "Display pop-up windows while running in the background" Allow করুন।',
     'ph_battery_xiaomi': 'Battery saver → "No restrictions" বাছুন।',
+    'ph_recents_title': 'Recent apps-এ PreWev lock',
+    'ph_recents_xiaomi': 'Recent apps খুলে PreWev-এর ছবি চেপে ধরুন, তালা চিহ্নে চাপুন। তাহলে ✕ (সব পরিষ্কার) চাপলেও বাজতে থাকা alarm থামবে না।',
     'ph_autostart_oppo': '"Auto launch" / "Allow auto-start" তালিকায় PreWev চালু করুন।',
     'ph_battery_oppo': 'Battery → "Allow background activity" চালু করুন।',
     'ph_autostart_vivo': '"Background start" / "Autostart" তালিকায় PreWev চালু করুন।',
@@ -443,7 +480,33 @@ class AppStrings {
     'greet_evening': 'Good evening',
     'greet_night': 'Good night',
     'greet_sub': 'Stay healthy, stay safe',
-    'sample_banner': 'Sample data: shown only to preview the design. Real data comes in later steps.',
+    'sample_banner': 'Sample data: weather and vaccines are still only a design preview. Medicines and prescriptions are real.',
+    'meds_all_ended': 'All medicines have ended',
+    'rx_running_chip': 'Running',
+    'no_meds_in_rx': 'No medicines added yet',
+    'all_taken': 'All taken',
+    'mark_all_taken': 'Took them all',
+    'not_taken': 'Not taken',
+    'dont_remember': 'Don\'t remember',
+    'dose_late': 'Time passed · not marked yet',
+    'last_day_today': 'Last day today',
+    'alarm_skipped_today': 'Alarm off today',
+    'reminder_off': 'Reminder off',
+    'see_arrow': 'See →',
+    'pending_title': 'Unmarked doses',
+    'pending_help': 'Doses of the last 7 days you did not mark. Say what you remember; if you don\'t, choose "Don\'t remember" and it will not ask again. PreWev never assumes anything.',
+    'pending_none': 'Every dose is marked.',
+    'yesterday': 'Yesterday',
+    'see_all_meds': 'See all medicines →',
+    'no_meds_today': 'No medicines today',
+    'no_meds_yet': 'No medicines added yet',
+    'no_meds_yet_sub': 'Add a prescription or a medicine, and today\'s medicines show here.',
+    'undo_mark': 'Take back',
+    'undo_help': 'Pressed it by mistake? Take it back, and the medicine shows the "Taken" button again.',
+    'from_app': 'from Today',
+    'from_pending': 'from the unmarked list',
+    'from_alarm': 'from the alarm screen',
+    'from_notice': 'from the notification',
     'today_medicines': 'Today’s medicines',
     'taken': 'Taken',
     'mark_taken': 'Taken',
@@ -741,6 +804,11 @@ class AppStrings {
     'rem_test_title': 'PreWev test alarm',
     'rem_test_body': 'This is a test. If it rings on time, reminders will work.',
     'rem_stop': 'Stop',
+    'rem_stop_only': 'Just stop',
+    'rem_untick_hint': 'Untick anyone who has not taken it',
+    'rem_all_taken_stop': 'All taken · Stop',
+    'rem_taken_stop': 'Taken · Stop',
+    'rem_not_yet': 'Not yet',
     'rem_sound_saved': 'Sound chosen',
     'rem_sound_big': 'The file is larger than 20 MB',
     'rem_err': 'Could not set the alarm. Please try again.',
@@ -763,10 +831,14 @@ class AppStrings {
     'rem_early_hint': 'If you have already taken them, you can turn off today’s alarm from it.',
     'rem_off': 'Off',
     'rem_early_title': '{time} medicines in {n} min',
-    'rem_early_body': 'Already taken? Then you can turn off today’s alarm.',
+    'rem_early_body': 'Already taken?',
+    'rem_early_all_taken': 'All taken',
+    'rem_early_off': 'Off today',
+    'rem_taken_title': '✓ All {time} medicines saved as taken',
+    'rem_taken_body': 'This alarm will not ring today.',
     'rem_early_action': 'Turn off today’s {time} alarm',
     'rem_skipped_title': 'Today’s {time} alarm is off',
-    'rem_skipped_body': 'For every member. It rings on time again from tomorrow.',
+    'rem_skipped_body': 'Nothing was saved — you can mark it on Today later. It rings on time again from tomorrow.',
     'rem_undo': 'Undo',
     'rem_early_channel': 'Early reminders',
     'rem_perm_battery': 'No battery restrictions',
@@ -783,6 +855,8 @@ class AppStrings {
     'ph_autostart_xiaomi': 'Turn PreWev on in the Autostart list.',
     'ph_lock_xiaomi': 'In Other permissions, allow "Show on Lock screen" and "Display pop-up windows while running in the background".',
     'ph_battery_xiaomi': 'Battery saver → choose "No restrictions".',
+    'ph_recents_title': 'Lock PreWev in recent apps',
+    'ph_recents_xiaomi': 'Open recent apps, press and hold PreWev, tap the lock. Then ✕ (clear all) will not stop a ringing alarm.',
     'ph_autostart_oppo': 'Turn PreWev on under "Auto launch" / "Allow auto-start".',
     'ph_battery_oppo': 'Battery → turn on "Allow background activity".',
     'ph_autostart_vivo': 'Turn PreWev on under "Background start" / "Autostart".',
@@ -835,6 +909,79 @@ class AppStrings {
   String get moreLater => text('more_later');
   String get greetSub => text('greet_sub');
   String get sampleBanner => text('sample_banner');
+
+  /// ================= TODAY'S MEDICINES (ধাপ G) =================
+  String get allTaken => text('all_taken');
+  String get markAllTaken => text('mark_all_taken');
+  String get notTaken => text('not_taken');
+  String get dontRemember => text('dont_remember');
+  String get doseLate => text('dose_late');
+  String get lastDayToday => text('last_day_today');
+  String get alarmSkippedToday => text('alarm_skipped_today');
+  String get reminderOff => text('reminder_off');
+  String get seeArrow => text('see_arrow');
+  String get medsAllEnded => text('meds_all_ended');
+  String get rxRunningChip => text('rx_running_chip');
+  String get noMedsInRx => text('no_meds_in_rx');
+
+  /// "২টি ওষুধ চলছে" / "2 medicines running"
+  String medsRunning(int n) => language == 'bn' ? '${number(n)}টি ওষুধ চলছে' : '$n ${n == 1 ? 'medicine' : 'medicines'} running';
+
+  /// Notification title: "আহসানের প্রেসক্রিপশনের সব ওষুধ শেষ".
+  String rxDoneTitle(String name) =>
+      language == 'bn' ? '$name-এর প্রেসক্রিপশনের সব ওষুধ শেষ' : "All of $name's prescription medicines have ended";
+
+  /// Notification text: "ডা. করিম আহমেদ · সর্দি। App-এ গিয়ে "সম্পন্ন" করুন।"
+  String rxDoneBody(String label) =>
+      language == 'bn' ? '$label। App-এ গিয়ে "সম্পন্ন" করুন।' : '$label. Open the app and mark it complete.';
+  String get pendingTitle => text('pending_title');
+  String get pendingHelp => text('pending_help');
+  String get pendingNone => text('pending_none');
+  String get yesterday => text('yesterday');
+
+  /// "গত ৭ দিনে ৩টা ডোজে চিহ্ন দেওয়া হয়নি" / "3 doses in the last 7 days are not marked"
+  String pendingCount(int n) => language == 'bn'
+      ? 'গত ৭ দিনে ${number(n)}টা ডোজে চিহ্ন দেওয়া হয়নি'
+      : '$n ${n == 1 ? 'dose' : 'doses'} in the last 7 days ${n == 1 ? 'is' : 'are'} not marked';
+
+  /// "বৃহস্পতিবার" / "Thursday" (DateTime.weekday: 1 = Monday).
+  String weekdayName(int weekday) => (language == 'bn'
+      ? const ['সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার', 'রবিবার']
+      : const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'])[weekday - 1];
+  String get seeAllMeds => text('see_all_meds');
+  String get noMedsToday => text('no_meds_today');
+  String get noMedsYet => text('no_meds_yet');
+  String get noMedsYetSub => text('no_meds_yet_sub');
+  String get undoMark => text('undo_mark');
+  String get undoHelp => text('undo_help');
+  String get fromApp => text('from_app');
+  String get fromPending => text('from_pending');
+  String get fromAlarm => text('from_alarm');
+  String get fromNotice => text('from_notice');
+
+  /// "২/৫ খাওয়া হয়েছে" / "2 of 5 taken"
+  String dosesTaken(int done, int total) =>
+      language == 'bn' ? '${number(done)}/${number(total)} খাওয়া হয়েছে' : '$done of $total taken';
+
+  /// "৮:১০" / "8:10": a clock time without সকাল/AM, for small chips.
+  String clock(DateTime at) {
+    final hour12 = at.hour % 12 == 0 ? 12 : at.hour % 12;
+    return number('$hour12:${at.minute.toString().padLeft(2, '0')}');
+  }
+
+  /// "খেয়েছি ৮:১০" / "Taken 8:10"
+  String takenAt(DateTime at) => '$taken ${clock(at)}';
+
+  /// "প্রতি ৭ দিন পরপর" / "Every 7 days"
+  String everyNDays(int n) => language == 'bn' ? 'প্রতি ${number(n)} দিন পরপর' : 'Every $n days';
+
+  /// "পরের ওষুধ: Vitamin D3 · ৩১ ডিসেম্বর, সকাল ৯:০০"
+  String nextMedicine(String name, String when) => language == 'bn' ? 'পরের ওষুধ: $name · $when' : 'Next: $name · $when';
+
+  /// "দুপুর ২:৩৫-এ "খেয়েছি" লেখা হয়েছে · alarm পর্দা থেকে"
+  String markedNote(String time, String status, String source) => language == 'bn'
+      ? '$time-এ "$status" লেখা হয়েছে · $source'
+      : '"$status" saved at $time · $source';
   String get todayMedicines => text('today_medicines');
   String get taken => text('taken');
   String get markTaken => text('mark_taken');
@@ -1281,6 +1428,16 @@ class AppStrings {
   String get remTestTitle => text('rem_test_title');
   String get remTestBody => text('rem_test_body');
   String get remStop => text('rem_stop');
+  String get remStopOnly => text('rem_stop_only');
+  String get remUntickHint => text('rem_untick_hint');
+  String get remAllTakenStop => text('rem_all_taken_stop');
+  String get remTakenStop => text('rem_taken_stop');
+  String get remNotYet => text('rem_not_yet');
+
+  /// "খেয়েছি লিখুন · Junayed ১০ মিনিট পরে" / "Save taken · Junayed in 10 min"
+  String remTakenSnoozeRest(String names, int minutes) => language == 'bn'
+      ? 'খেয়েছি লিখুন · $names ${number(minutes)} মিনিট পরে'
+      : 'Save taken · $names in $minutes min';
   String get remSoundSaved => text('rem_sound_saved');
   String get remSoundBig => text('rem_sound_big');
   String get remErr => text('rem_err');
@@ -1306,6 +1463,8 @@ class AppStrings {
   String get phAutostartXiaomi => text('ph_autostart_xiaomi');
   String get phLockXiaomi => text('ph_lock_xiaomi');
   String get phBatteryXiaomi => text('ph_battery_xiaomi');
+  String get phRecentsTitle => text('ph_recents_title');
+  String get phRecentsXiaomi => text('ph_recents_xiaomi');
   String get phAutostartOppo => text('ph_autostart_oppo');
   String get phBatteryOppo => text('ph_battery_oppo');
   String get phAutostartVivo => text('ph_autostart_vivo');
@@ -1319,6 +1478,10 @@ class AppStrings {
   String get remEarlyHint => text('rem_early_hint');
   String get remOff => text('rem_off');
   String get remEarlyBody => text('rem_early_body');
+  String get remEarlyAllTaken => text('rem_early_all_taken');
+  String get remEarlyOff => text('rem_early_off');
+  String get remTakenBody => text('rem_taken_body');
+  String remTakenTitle(String time) => text('rem_taken_title').replaceAll('{time}', time);
   String get remSkippedBody => text('rem_skipped_body');
   String get remUndo => text('rem_undo');
   String get remEarlyChannel => text('rem_early_channel');

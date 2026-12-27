@@ -286,6 +286,24 @@ void main() {
     await old.close();
   });
 
+  test('G-b1: a version-7 database upgrades to version 8 with dose logs', () async {
+    final old = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 7,
+        singleInstance: false,
+        onConfigure: AppDatabase.onConfigure,
+        onCreate: (database, _) => AppDatabase.runMigrations(database, 0, 7),
+      ),
+    );
+    await AppDatabase.onUpgrade(old, 7, 8);
+    final columns = [for (final row in await old.rawQuery('PRAGMA table_info(medicines)')) row['name']];
+    expect(columns, contains('schedule_changed_at'));
+    final tables = await old.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'dose_logs'");
+    expect(tables.length, 1);
+    await old.close();
+  });
+
   test('M-a: a version-6 database upgrades to version 7; old medicines become 3 times, every day', () async {
     final old = await databaseFactoryFfi.openDatabase(
       inMemoryDatabasePath,

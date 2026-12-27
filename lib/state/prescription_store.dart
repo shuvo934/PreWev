@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:prewev/models/dose_log.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/models/prescription.dart';
 import 'package:prewev/repositories/prescription_repository.dart';
@@ -21,6 +22,34 @@ class PrescriptionStore extends ChangeNotifier {
   final PrescriptionRepository repository;
 
   PrescriptionStore(this.repository);
+
+  /// Something changed outside this store (e.g. a notice button in the
+  /// background, G-c2): screens read again.
+  void touch() => notifyListeners();
+
+  /// ================= DOSES (ধাপ G) =================
+  /// Each change tells listeners, so Today and "চিহ্ন বাকি" read again.
+
+  Future<void> markDose(
+    Medicine medicine,
+    DateTime doseDay,
+    DoseTime time, {
+    DoseStatus status = DoseStatus.taken,
+    DoseSource source = DoseSource.app,
+  }) async {
+    await repository.markDose(medicine, doseDay, time, status: status, source: source);
+    notifyListeners();
+  }
+
+  Future<void> markDoses(List<PlannedDose> doses, {DoseSource source = DoseSource.app}) async {
+    await repository.markDoses(doses, source: source);
+    notifyListeners();
+  }
+
+  Future<void> unmarkDose(String medicineId, DateTime doseDay, DoseTime time) async {
+    await repository.unmarkDose(medicineId, doseDay, time);
+    notifyListeners();
+  }
 
   /// ================= PRESCRIPTIONS =================
 

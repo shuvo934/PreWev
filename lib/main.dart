@@ -21,6 +21,7 @@ import 'package:prewev/screens/records/test_result_page.dart';
 import 'package:prewev/screens/records/prescription_detail_page.dart';
 import 'package:prewev/screens/records/prescription_form_page.dart';
 import 'package:prewev/screens/reminders/alarm_ringing_page.dart';
+import 'package:prewev/screens/today/pending_doses_page.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/theme/app_theme.dart';
@@ -139,6 +140,7 @@ class PrewevApp extends StatelessWidget {
                   TestResultPage.id: (context) => const TestResultPage(),
                   ReminderSettingsPage.id: (context) => const ReminderSettingsPage(),
                   AlarmRingingPage.id: (context) => const AlarmRingingPage(),
+                  PendingDosesPage.id: (context) => const PendingDosesPage(),
                 },
               ),
             ),

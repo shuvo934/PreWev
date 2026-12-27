@@ -43,3 +43,5 @@
 - (F-b) Xiaomi-তে lock-এর উপরে alarm পর্দার জন্য MIUI-র "Show on Lock screen" অনুমতিও লাগতে পারে (F-c নির্দেশনা)।
 - (F-c) reminder পাতার "Alarm-এর লগ" শুধু পরীক্ষার জন্য — Play Store-এ দেওয়ার আগে লুকাতে হবে।
 - (Owner, 2026-12-24) APK অনেক বড় আর app খুলতে সময় নেয়। কারণ: একটা APK-তে সব ধরনের phone-এর code (arm, arm64, x86), ML Kit, PDF, SQLCipher; আর খোলার সময় encrypted DB খোলা (চাবি বানানো ধীর), alarm/notification চালু — সব `runApp`-এর আগে। পরে আলাদা ধাপে: Play Store-এ AAB (প্রতিটা phone শুধু নিজের অংশ পায়), পরীক্ষার জন্য `--split-per-abi`, splash পর্দা, আর জরুরি নয় এমন কাজ app দেখানোর পরে।
+
+- (G-0, Xiaomi) recent apps-এর ✕ (সব পরিষ্কার) চলমান alarm-এর শব্দ থামিয়ে দেয় (MIUI জোর করে বন্ধ করে; app থেকে আটকানো যায় না)। ~১ মিনিট পরে notification ফেরে, শব্দ ছাড়া; তার "snooze"/"বন্ধ" কাজ করে, কিন্তু notification-এ চাপলে alarm পর্দা না এসে সাধারণ app খোলে। পরের alarm-গুলো ঠিক থাকে। সমাধান: phone guide-এ Xiaomi ধাপ "Recent apps-এ PreWev lock করুন" (G-b)। ফেরা notification থেকে alarm পর্দা খোলা — পরে দেখা হবে।

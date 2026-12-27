@@ -17,6 +17,8 @@ class ReminderSkips {
   /// slot time → medicine ids that were due then.
   static Future<Map<DateTime, Set<String>>> load() async {
     final prefs = await SharedPreferences.getInstance();
+    // A notice button may have changed it in the background (G-c2).
+    await prefs.reload();
     final raw = prefs.getString(_key);
     if (raw == null) return {};
     try {

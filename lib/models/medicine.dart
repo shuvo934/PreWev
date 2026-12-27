@@ -135,6 +135,11 @@ class Medicine {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Last time its times, times a day, every-N-days or start date changed
+  /// (ধাপ G, D-042). null = never changed since it was added. Doses
+  /// before this are not listed as "চিহ্ন বাকি". Set by the repository.
+  final DateTime? scheduleChangedAt;
+
   const Medicine({
     required this.id,
     required this.prescriptionId,
@@ -155,7 +160,23 @@ class Medicine {
     this.reminderOn = true,
     required this.createdAt,
     required this.updatedAt,
+    this.scheduleChangedAt,
   });
+
+  /// From when its doses can be "চিহ্ন বাকি": when it was added, or when
+  /// its schedule last changed.
+  DateTime get trackedSince => (scheduleChangedAt ?? createdAt).toLocal();
+
+  /// true if [other] has a different schedule (times, times a day,
+  /// every-N-days or start date). Name, dose or food do not count.
+  bool scheduleDiffersFrom(Medicine other) {
+    final a = [...times]..sort((x, y) => x.text.compareTo(y.text));
+    final b = [...other.times]..sort((x, y) => x.text.compareTo(y.text));
+    return a.map((t) => t.text).join(',') != b.map((t) => t.text).join(',') ||
+        timesPerDay != other.timesPerDay ||
+        intervalDays != other.intervalDays ||
+        dateOnly(startDate) != dateOnly(other.startDate);
+  }
 
   /// ================= COURSE DATES =================
 
@@ -231,6 +252,18 @@ class Medicine {
     return DateTime(at.year, at.month, at.day - extra);
   }
 
+  /// The last day it is taken: the day before it was stopped, or its end
+  /// date. null = it never ends (নিয়মিত চলবে, not stopped).
+  DateTime? get lastDay {
+    final stopped = stoppedOn;
+    if (stopped != null) {
+      final before = dateOnly(stopped).subtract(const Duration(days: 1));
+      final end = endDate;
+      return end != null && end.isBefore(before) ? end : before;
+    }
+    return endDate;
+  }
+
   /// true once the course is over on [date]: its last day has passed,
   /// or the user stopped it. An ongoing medicine ends only when stopped.
   bool hasEndedBy(DateTime date) {
@@ -304,6 +337,10 @@ class Medicine {
       reminderOn: (map['reminder_on'] as int) == 1,
       createdAt: DateTime.parse(map['created_at'] as String),
       updatedAt: DateTime.parse(map['updated_at'] as String),
+      scheduleChangedAt: switch (map['schedule_changed_at']) {
+        final String text => DateTime.parse(text),
+        _ => null,
+      },
     );
   }
 
@@ -325,6 +362,7 @@ class Medicine {
     String? instructions,
     bool? reminderOn,
     DateTime? updatedAt,
+    DateTime? scheduleChangedAt,
   }) {
     return Medicine(
       id: id,
@@ -346,6 +384,7 @@ class Medicine {
       reminderOn: reminderOn ?? this.reminderOn,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      scheduleChangedAt: scheduleChangedAt ?? this.scheduleChangedAt,
     );
   }
 }
