@@ -11,34 +11,39 @@ import 'package:prewev/theme/app_colors.dart';
 class AppTheme {
   static const String englishFont = 'Poppins';
   static const String banglaFont = 'HindSiliguri';
+  static const String banglaDigitsFont = 'PreWevDigits';
+
+  /// Order matters: Bangla digits font first, then the Bangla font.
+  static const List<String> fallbackFonts = [banglaDigitsFont, banglaFont];
 
   static ThemeData get light => _buildTheme(AppColors.light, Brightness.light);
   static ThemeData get dark => _buildTheme(AppColors.dark, Brightness.dark);
 
   static ThemeData _buildTheme(AppColors colors, Brightness brightness) {
-    final colorScheme = brightness == Brightness.light
-        ? ColorScheme.light(
-            primary: colors.primary,
-            onPrimary: colors.onPrimary,
-            primaryContainer: colors.container,
-            onPrimaryContainer: colors.onContainer,
-            secondary: colors.primaryLight,
-            surface: colors.surface,
-            onSurface: colors.text1,
-            error: colors.danger,
-            outline: colors.border,
-          )
-        : ColorScheme.dark(
-            primary: colors.primary,
-            onPrimary: colors.onPrimary,
-            primaryContainer: colors.container,
-            onPrimaryContainer: colors.onContainer,
-            secondary: colors.primaryLight,
-            surface: colors.surface,
-            onSurface: colors.text1,
-            error: colors.danger,
-            outline: colors.border,
-          );
+    final colorScheme =
+        brightness == Brightness.light
+            ? ColorScheme.light(
+              primary: colors.primary,
+              onPrimary: colors.onPrimary,
+              primaryContainer: colors.container,
+              onPrimaryContainer: colors.onContainer,
+              secondary: colors.primaryLight,
+              surface: colors.surface,
+              onSurface: colors.text1,
+              error: colors.danger,
+              outline: colors.border,
+            )
+            : ColorScheme.dark(
+              primary: colors.primary,
+              onPrimary: colors.onPrimary,
+              primaryContainer: colors.container,
+              onPrimaryContainer: colors.onContainer,
+              secondary: colors.primaryLight,
+              surface: colors.surface,
+              onSurface: colors.text1,
+              error: colors.danger,
+              outline: colors.border,
+            );
 
     final textTheme = _textTheme(colors);
 
@@ -48,7 +53,7 @@ class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: colors.background,
       fontFamily: englishFont,
-      fontFamilyFallback: const [banglaFont],
+      fontFamilyFallback: fallbackFonts,
       textTheme: textTheme,
       dividerColor: colors.border,
 
@@ -72,7 +77,7 @@ class AppTheme {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
             fontFamily: englishFont,
-            fontFamilyFallback: const [banglaFont],
+            fontFamilyFallback: fallbackFonts,
             fontSize: 12,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             color: selected ? colors.primary : colors.text2,
@@ -94,13 +99,48 @@ class AppTheme {
   /// taller than usual so that Bangla letters are not cut off.
   static TextTheme _textTheme(AppColors colors) {
     return TextTheme(
-      displaySmall: TextStyle(fontSize: 28, height: 1.35, fontWeight: FontWeight.w700, color: colors.text1),
-      titleLarge: TextStyle(fontSize: 22, height: 1.4, fontWeight: FontWeight.w600, color: colors.text1),
-      titleMedium: TextStyle(fontSize: 18, height: 1.45, fontWeight: FontWeight.w600, color: colors.text1),
-      bodyLarge: TextStyle(fontSize: 16, height: 1.6, fontWeight: FontWeight.w400, color: colors.text1),
-      bodyMedium: TextStyle(fontSize: 14, height: 1.6, fontWeight: FontWeight.w400, color: colors.text2),
-      labelLarge: TextStyle(fontSize: 14, height: 1.45, fontWeight: FontWeight.w500, color: colors.text1),
-      bodySmall: TextStyle(fontSize: 12, height: 1.45, fontWeight: FontWeight.w400, color: colors.text3),
+      displaySmall: TextStyle(
+        fontSize: 28,
+        height: 1.35,
+        fontWeight: FontWeight.w700,
+        color: colors.text1,
+      ),
+      titleLarge: TextStyle(
+        fontSize: 22,
+        height: 1.4,
+        fontWeight: FontWeight.w600,
+        color: colors.text1,
+      ),
+      titleMedium: TextStyle(
+        fontSize: 18,
+        height: 1.45,
+        fontWeight: FontWeight.w600,
+        color: colors.text1,
+      ),
+      bodyLarge: TextStyle(
+        fontSize: 16,
+        height: 1.6,
+        fontWeight: FontWeight.w400,
+        color: colors.text1,
+      ),
+      bodyMedium: TextStyle(
+        fontSize: 14,
+        height: 1.6,
+        fontWeight: FontWeight.w400,
+        color: colors.text2,
+      ),
+      labelLarge: TextStyle(
+        fontSize: 14,
+        height: 1.45,
+        fontWeight: FontWeight.w500,
+        color: colors.text1,
+      ),
+      bodySmall: TextStyle(
+        fontSize: 12,
+        height: 1.45,
+        fontWeight: FontWeight.w400,
+        color: colors.text3,
+      ),
     );
   }
 }

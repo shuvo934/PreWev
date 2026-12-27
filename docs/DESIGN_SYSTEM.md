@@ -43,6 +43,7 @@ Flutter-এ এই মানগুলো থাকবে `lib/theme/` folder-এ
 
 ## ২. Font ও লেখার মাপ
 - Poppins (English), সাথে Hind Siliguri (বাংলা) fallback হিসেবে। Weight: 400, 500, 600, 700।
+- বাংলা সংখ্যা ০–৯: আলাদা ছোট font **PreWevDigits** (Noto Sans Bengali-এর আকার, Hind Siliguri-র চওড়া মাপ), Hind Siliguri-র আগে fallback-এ। কারণ Hind-এর "১" Owner-এর পছন্দ হয়নি (D-044)।
 
 | Style | মাপ / লাইন / weight |
 |---|---|

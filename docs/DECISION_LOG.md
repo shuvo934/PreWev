@@ -262,3 +262,8 @@
 - আজ পাতা থেকে আগেই সবার খেয়েছি দিলে ওই alarm বাজবে না; কারো বাকি থাকলে বাজবে, শুধু বাকিদের কার্ড।
 - আগাম notification: "সবাই খেয়েছি" / "আজ বন্ধ", app না খুলে, পরে "ফিরিয়ে নিন" / "ফিরিয়ে আনুন"। Phone-এ পরীক্ষা জরুরি।
 - "আজ শেষ দিন" alarm পর্দায় আর আগাম notification-এ।
+
+## D-044 — বাংলা সংখ্যার font (2026-12-27)
+- Hind Siliguri-র "১" Owner-এর পছন্দ হয়নি। বাংলা লেখা Hind-এই থাকবে, শুধু ০–৯ সংখ্যা Noto Sans Bengali থেকে।
+- নতুন font family `PreWevDigits` (৪ weight, প্রতিটা ~৪ KB), শুধু U+09E6–09EF; চওড়া Hind-এর সমান, উচ্চতা/weight মিলিয়ে দেখা। OFL license।
+- `AppTheme.fallbackFonts = [PreWevDigits, HindSiliguri]`। কোনো package লাগেনি।

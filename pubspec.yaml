@@ -93,3 +93,13 @@ flutter:
           weight: 600
         - asset: assets/fonts/HindSiliguri-Bold.ttf
           weight: 700
+    - family: PreWevDigits
+      fonts:
+        - asset: assets/fonts/PreWevDigits-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PreWevDigits-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PreWevDigits-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PreWevDigits-Bold.ttf
+          weight: 700
