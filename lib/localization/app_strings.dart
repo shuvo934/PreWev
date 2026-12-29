@@ -1453,6 +1453,45 @@ class AppStrings {
   String get remVacSub => text('rem_vac_sub');
   String get remSection => text('rem_section');
 
+  /// ================= R6–R7: NEXT-DAY SUMMARY (D-056) =================
+  bool get _isBn => language == 'bn';
+  String get summarySection => _isBn ? 'পরের দিনের সারাংশ' : 'Next-day summary';
+  String get summarySwitch => _isBn ? 'গতকালের হিসাব' : "Yesterday's summary";
+  String get summarySwitchSub => _isBn
+      ? 'আগের দিনের যেসব ওষুধ বা টিকা লেখা হয়নি, তার একটা notification'
+      : "A notification about the day before's medicines or vaccines not marked";
+  String get summaryTimeTitle => _isBn ? 'কখন আসবে' : 'When it comes';
+  String get summaryTimeSub => _isBn ? 'রোজ একবার' : 'Once a day';
+  String get summaryNote => _isBn
+      ? 'শুধু যেসব ওষুধের reminder চালু, সেগুলো গোনা হয়; টিকা — টিকার দিন পার হয়ে গেলে কিন্তু দেওয়া বা বাদ লেখা না থাকলে। সব লেখা থাকলে notification আসে না।'
+      : 'Only medicines with the reminder on count; vaccines — when the vaccine day has passed but it is not marked given or left out. Nothing missing, no notification.';
+  String get summaryPick => _isBn ? 'সারাংশ কখন আসবে' : 'When the summary comes';
+  String summarySaved(String time) => _isBn ? 'সারাংশ আসবে রোজ $time-এ' : 'The summary comes every day at $time';
+  String get summaryChannel => _isBn ? 'গতকালের হিসাব' : "Yesterday's summary";
+  String get summaryChannelSub =>
+      _isBn ? 'আগের দিনের লেখা না হওয়া ওষুধ ও টিকা' : "The day before's medicines and vaccines not marked";
+
+  /// "গতকাল ৩টা ওষুধ আর ১টা টিকা লেখা হয়নি"
+  String summaryTitle(int medicines, int vaccines) {
+    if (_isBn) {
+      final parts = [
+        if (medicines > 0) '${number(medicines)}টা ওষুধ',
+        if (vaccines > 0) '${number(vaccines)}টা টিকা',
+      ];
+      return 'গতকাল ${parts.join(' আর ')} লেখা হয়নি';
+    }
+    final parts = [
+      if (medicines > 0) '$medicines ${medicines == 1 ? 'medicine' : 'medicines'}',
+      if (vaccines > 0) '$vaccines ${vaccines == 1 ? 'vaccine' : 'vaccines'}',
+    ];
+    return 'Yesterday: ${parts.join(' and ')} not marked';
+  }
+
+  String summaryVaccine(String name) => _isBn ? '$name টিকা' : '$name vaccine';
+  String summaryMore(int people) => _isBn ? 'আরও ${number(people)}জন' : '$people more people';
+  String get summaryHint =>
+      _isBn ? 'খেয়ে বা দিয়ে থাকলে app খুলে লিখে রাখুন।' : 'If it was taken or given, open the app and mark it.';
+
   /// R1: "১টা বাকি" on the general card.
   String remMissing(int n) => language == 'bn' ? '${number(n)}টা বাকি' : '$n to fix';
   String get remSub => text('rem_sub');

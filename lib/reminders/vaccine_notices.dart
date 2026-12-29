@@ -112,7 +112,7 @@ class VaccineNotices {
           for (final item in items) {
             if (item.late) continue;
             final day = DateTime(item.due.year, item.due.month, item.due.day);
-            (byDay[day] ??= []).add((memberId: member.id, name: member.firstName, doses: _doseNames(s, item)));
+            (byDay[day] ??= []).add((memberId: member.id, name: member.firstName, doses: doseNames(s, item)));
           }
         }
       }
@@ -197,7 +197,7 @@ class VaccineNotices {
   }
 
   /// "MR (১ম ডোজ)", "TCV", "Hepatitis B (৩য় ডোজ)".
-  static List<String> _doseNames(AppStrings s, UpcomingVaccine item) {
+  static List<String> doseNames(AppStrings s, UpcomingVaccine item) {
     String one(String name, int dose, bool single) => single ? name : '$name (${s.vacDose(dose)})';
     final visit = item.visit;
     if (visit != null) {

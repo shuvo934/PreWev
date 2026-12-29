@@ -4,6 +4,7 @@ import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/localization/vaccine_strings.dart';
 import 'package:prewev/reminders/alarm_service.dart';
 import 'package:prewev/reminders/alarm_sound_settings.dart';
+import 'package:prewev/reminders/daily_summary.dart';
 import 'package:prewev/reminders/device_settings.dart';
 import 'package:prewev/reminders/phone_guide.dart';
 import 'package:prewev/reminders/reminder_log.dart';
@@ -190,8 +191,94 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
         const SizedBox(height: 10),
         Text(s.remSoundNote, style: TextStyle(fontSize: 12, height: 1.6, color: colors.text2)),
         const SizedBox(height: 16),
+        // R7 (D-056): the next-day summary.
+        _sectionTitle(colors, s.summarySection),
+        ListenableBuilder(
+          listenable: DailySummarySettings.instance,
+          builder: (context, _) => _summaryPart(s, colors),
+        ),
+        const SizedBox(height: 16),
         _logSection(s, colors),
       ];
+
+  /// R7: "গতকালের হিসাব" switch, and when it comes (faded while off).
+  Widget _summaryPart(AppStrings s, AppColors colors) {
+    final settings = DailySummarySettings.instance;
+    final time = settings.time;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _switchRow(
+          colors,
+          key: 'summary_on',
+          icon: Icons.summarize_outlined,
+          title: s.summarySwitch,
+          subtitle: s.summarySwitchSub,
+          value: settings.on,
+          onChanged: settings.setOn,
+        ),
+        const SizedBox(height: 10),
+        IgnorePointer(
+          ignoring: !settings.on,
+          child: Opacity(
+            opacity: settings.on ? 1 : 0.45,
+            child: Material(
+              color: colors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: colors.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: const Key('summary_time'),
+                onTap: _pickSummaryTime,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      _iconTile(colors, Icons.schedule_rounded),
+                      const SizedBox(width: 12),
+                      Expanded(child: _titleAndSub(colors, s.summaryTimeTitle, s.summaryTimeSub)),
+                      const SizedBox(width: 8),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            DateFormatHelper.formatTime(time.hour, time.minute, s.language),
+                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: colors.text1),
+                          ),
+                          Text(
+                            s.vacAlarmChange,
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.primary),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(s.summaryNote, style: TextStyle(fontSize: 12, height: 1.6, color: colors.text2)),
+      ],
+    );
+  }
+
+  Future<void> _pickSummaryTime() async {
+    final s = AppStrings.of(context);
+    final picked = await showDayTimeWheel(
+      context,
+      title: s.summaryPick,
+      help: s.summaryTimeSub,
+      initial: DailySummarySettings.instance.time,
+    );
+    if (picked == null) return;
+    await DailySummarySettings.instance.setTime(picked);
+    if (!mounted) return;
+    showAppToast(context, s.summarySaved(DateFormatHelper.formatTime(picked.hour, picked.minute, s.language)));
+  }
 
   /// R3: snooze and the early notice.
   List<Widget> _medicinePart(AppStrings s, AppColors colors) => [

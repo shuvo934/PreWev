@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/database/app_database.dart';
 import 'package:prewev/reminders/alarm_ringing.dart';
+import 'package:prewev/reminders/daily_summary.dart';
 import 'package:prewev/reminders/alarm_service.dart';
 import 'package:prewev/reminders/alarm_sound_settings.dart';
 import 'package:prewev/reminders/reminder_notices.dart';
@@ -53,6 +54,8 @@ Future<void> main() async {
   await AlarmSoundSettings.instance.load();
   // ধাপ H-e1: the vaccine-day alarm time and its snooze.
   await VaccineAlarmSettings.instance.load();
+  // R7 (D-056): the next-day summary's switch and time.
+  await DailySummarySettings.instance.load();
   await AlarmService.init();
 
   // Medicine alarms (ধাপ F-b): keep them in step with the medicines, and
@@ -69,6 +72,8 @@ Future<void> main() async {
   unawaited(VaccineNotices.start());
   // The vaccine-day alarm (ধাপ H-e2): its own ids, medicine alarms first.
   unawaited(VaccineAlarms.start());
+  // The next-day summary (D-056): a normal notification, never an alarm.
+  unawaited(DailySummary.start());
 
   runApp(const PrewevApp());
 }
