@@ -4,6 +4,7 @@ import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/screens/records/attachment_viewer_page.dart';
 import 'package:prewev/screens/records/prescription_form_page.dart';
+import 'package:prewev/screens/records/widgets/add_prescription_sheet.dart';
 import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/utilities/attachment_picker.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
@@ -11,6 +12,7 @@ import 'package:prewev/utilities/ocr_reader.dart';
 import 'package:prewev/utilities/prescription_parser.dart';
 import 'package:prewev/widgets/attachment_thumb.dart';
 import 'package:prewev/widgets/bin_icon.dart';
+import 'package:prewev/widgets/confirm_dialog.dart';
 import 'package:prewev/widgets/form_bits.dart';
 
 /// "পড়া লেখা যাচাই" (approved design E3, ধাপ E-c).
@@ -18,6 +20,11 @@ import 'package:prewev/widgets/form_bits.dart';
 /// Reads the photo or PDF on the phone, then shows each possible medicine
 /// with "যাচাই করুন". Only medicines the user marks "ঠিক আছে" go forward;
 /// nothing is saved on this page (spec 8.1).
+///
+/// D-054 (designs E3b–E3d): "বদলান" picks another photo or PDF and reads it
+/// again (asking first if medicines were confirmed or fixed). "এগিয়ে যান"
+/// keeps this page underneath, so back from the details form returns here
+/// exactly as it was; saving there closes both pages.
 ///
 /// Open with: Navigator.pushNamed(context, OcrReviewPage.id, arguments: pendingAttachment)
 class OcrReviewPage extends StatefulWidget {
@@ -36,6 +43,9 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
   bool _failed = false;
   List<MedicineSuggestion> _suggestions = [];
   final Set<MedicineSuggestion> _confirmed = {};
+
+  /// Medicines the user fixed with ✏️ (lost too if the photo is changed).
+  final Set<MedicineSuggestion> _fixed = {};
   DateTime? _date;
 
   @override
@@ -48,6 +58,7 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
   }
 
   Future<void> _read() async {
+    _failed = false;
     try {
       final text = await OcrReader.read(_attachment);
       final parsed = PrescriptionParser.parse(text);
@@ -97,21 +108,77 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
           Expanded(
             child: Align(
               alignment: Alignment.centerLeft,
-              child: FilledButton.icon(
-                onPressed: () => Navigator.of(context).pushNamed(AttachmentViewerPage.id, arguments: _attachment),
-                icon: const Icon(Icons.zoom_in_rounded, size: 18),
-                label: Text(s.ocrViewOriginal),
-                style: FilledButton.styleFrom(
-                  backgroundColor: colors.container,
-                  foregroundColor: colors.onContainer,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () => Navigator.of(context).pushNamed(AttachmentViewerPage.id, arguments: _attachment),
+                    icon: const Icon(Icons.zoom_in_rounded, size: 18),
+                    label: Text(s.ocrViewOriginal),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.container,
+                      foregroundColor: colors.onContainer,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  // E3b: another photo or PDF, read again.
+                  FilledButton.icon(
+                    key: const Key('ocr_change'),
+                    onPressed: _reading ? null : _change,
+                    icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                    label: Text(s.ocrChange),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.container,
+                      foregroundColor: colors.onContainer,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  /// E3c–E3d: asks first if anything would be lost, then the three sources.
+  /// Choosing nothing keeps everything as it was.
+  Future<void> _change() async {
+    final s = AppStrings.of(context);
+    final confirmed = _suggestions.where(_confirmed.contains).length;
+    final fixed = _suggestions.where(_fixed.contains).length;
+    if (confirmed > 0 || fixed > 0) {
+      final yes = await showConfirmDialog(
+        context,
+        title: s.ocrChangeAsk,
+        body: s.ocrChangeBody(confirmed, fixed),
+        confirmLabel: s.ocrChange,
+        danger: false,
+        icon: Icons.swap_horiz_rounded,
+      );
+      if (!yes || !mounted) return;
+    }
+    final source = await showAttachmentSourceSheet(
+      context,
+      title: s.ocrChangeTitle,
+      subtitle: s.ocrChangeSub,
+      note: s.ocrChangeNote,
+    );
+    if (source == null || !mounted) return;
+    final picked = await pickAttachment(context, source);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _attachment = picked;
+      _suggestions = [];
+      _confirmed.clear();
+      _fixed.clear();
+      _date = null;
+      _reading = true;
+    });
+    await _read();
   }
 
   Widget _readingBox(AppStrings s, AppColors colors) {
@@ -275,6 +342,7 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
       setState(() {
         // A corrected name is the user's own reading now.
         m.confidence = SuggestionConfidence.check;
+        _fixed.add(m);
       });
     }
   }
@@ -294,7 +362,8 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
           child: FilledButton.icon(
             onPressed: _reading
                 ? null
-                : () => Navigator.of(context).pushReplacementNamed(
+                // Not a replacement: back from the form returns here (D-054).
+                : () => Navigator.of(context).pushNamed(
                       PrescriptionFormPage.id,
                       arguments: PrescriptionFormArgs(attachment: _attachment, medicines: confirmed, date: _date),
                     ),

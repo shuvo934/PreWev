@@ -39,13 +39,19 @@ Future<void> showAddPrescriptionSheet(BuildContext context) async {
 
 /// "কোথা থেকে নেবেন?": ছবি তুলুন · Gallery · PDF, for adding a file to a
 /// prescription that already exists. Returns null if closed.
-Future<AttachmentSource?> showAttachmentSourceSheet(BuildContext context) async {
+/// [title], [subtitle] and [note] replace the usual texts (E3d).
+Future<AttachmentSource?> showAttachmentSourceSheet(
+  BuildContext context, {
+  String? title,
+  String? subtitle,
+  String? note,
+}) async {
   final choice = await showModalBottomSheet<_Choice>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-    builder: (_) => const _AddPrescriptionSheet(filesOnly: true),
+    builder: (_) => _AddPrescriptionSheet(filesOnly: true, title: title, subtitle: subtitle, note: note),
   );
   return switch (choice) {
     _Choice.camera => AttachmentSource.camera,
@@ -58,8 +64,11 @@ Future<AttachmentSource?> showAttachmentSourceSheet(BuildContext context) async 
 class _AddPrescriptionSheet extends StatelessWidget {
   /// true: only the three file sources (adding a file later).
   final bool filesOnly;
+  final String? title;
+  final String? subtitle;
+  final String? note;
 
-  const _AddPrescriptionSheet({this.filesOnly = false});
+  const _AddPrescriptionSheet({this.filesOnly = false, this.title, this.subtitle, this.note});
 
   @override
   Widget build(BuildContext context) {
@@ -79,10 +88,10 @@ class _AddPrescriptionSheet extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(filesOnly ? s.chooseSource : s.newPrescription, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: colors.text1)),
-                  if (!filesOnly) ...[
+                  Text(title ?? (filesOnly ? s.chooseSource : s.newPrescription), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: colors.text1)),
+                  if (!filesOnly || subtitle != null) ...[
                     const SizedBox(height: 2),
-                    Text(s.addRxSheetSub, style: TextStyle(fontSize: 13, color: colors.text2)),
+                    Text(subtitle ?? s.addRxSheetSub, style: TextStyle(fontSize: 13, color: colors.text2)),
                   ],
                 ],
               ),
@@ -100,7 +109,7 @@ class _AddPrescriptionSheet extends StatelessWidget {
             ],
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(s.rxSheetNote, style: TextStyle(fontSize: 12, height: 1.55, color: colors.text2)),
+              child: Text(note ?? s.rxSheetNote, style: TextStyle(fontSize: 12, height: 1.55, color: colors.text2)),
             ),
           ],
         ),

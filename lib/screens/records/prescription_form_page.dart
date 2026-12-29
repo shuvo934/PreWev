@@ -5,6 +5,7 @@ import 'package:prewev/localization/vaccine_strings.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/models/prescription.dart';
 import 'package:prewev/reminders/vaccine_alarm_settings.dart';
+import 'package:prewev/screens/records/ocr_review_page.dart';
 import 'package:prewev/screens/records/prescription_detail_page.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
@@ -460,8 +461,13 @@ class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
               ? s.vacTimeMoved(DateFormatHelper.formatTime(vaccineTime.hour, vaccineTime.minute, s.language))
               : s.nowAddMeds,
         );
-        // The details page is where medicines are added.
-        navigator.pushReplacementNamed(PrescriptionDetailPage.id, arguments: created.id);
+        // The details page is where medicines are added. The OCR check page
+        // under this form closes too (D-054), so back never saves twice.
+        navigator.pushNamedAndRemoveUntil(
+          PrescriptionDetailPage.id,
+          (route) => route.settings.name != PrescriptionFormPage.id && route.settings.name != OcrReviewPage.id,
+          arguments: created.id,
+        );
       } else {
         String? clean(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
         await store.updatePrescription(Prescription(

@@ -336,6 +336,11 @@ class AppStrings {
     'ocr_none': 'কোনো ওষুধের নাম পাওয়া যায়নি। হাতে লেখা বা বাংলা প্রেসক্রিপশন যন্ত্র পড়তে পারে না। এগিয়ে গিয়ে নিজে লিখে দিন।',
     'ocr_failed': 'লেখা পড়া যায়নি। এগিয়ে গিয়ে নিজে লিখে দিন।',
     'ocr_view_original': 'আসল দেখুন',
+    'ocr_change': 'বদলান',
+    'ocr_change_title': 'ছবি বা PDF বদলান',
+    'ocr_change_sub': 'নতুনটা আবার পড়া হবে',
+    'ocr_change_note': 'কিছু না বেছে ফিরলে আগের ছবি আর ওষুধ যেমন ছিল তেমনই থাকবে।',
+    'ocr_change_ask': 'ছবি বা PDF বদলাবেন?',
     'ocr_check': 'যাচাই করুন',
     'ocr_doubtful': 'সম্ভবত ভুল পড়া',
     'ocr_confirmed': 'নিশ্চিত ✓',
@@ -759,6 +764,11 @@ class AppStrings {
     'ocr_none': 'No medicine names were found. Handwritten or Bangla prescriptions cannot be read by the machine. Continue and type them yourself.',
     'ocr_failed': "The text couldn't be read. Continue and type the details yourself.",
     'ocr_view_original': 'See original',
+    'ocr_change': 'Change',
+    'ocr_change_title': 'Change the photo or PDF',
+    'ocr_change_sub': 'The new one will be read again',
+    'ocr_change_note': 'Go back without choosing and the photo and medicines stay as they are.',
+    'ocr_change_ask': 'Change the photo or PDF?',
     'ocr_check': 'Check this',
     'ocr_doubtful': 'Possibly misread',
     'ocr_confirmed': 'Confirmed ✓',
@@ -1576,6 +1586,25 @@ class AppStrings {
   String get ocrNone => text('ocr_none');
   String get ocrFailed => text('ocr_failed');
   String get ocrViewOriginal => text('ocr_view_original');
+  String get ocrChange => text('ocr_change');
+  String get ocrChangeTitle => text('ocr_change_title');
+  String get ocrChangeSub => text('ocr_change_sub');
+  String get ocrChangeNote => text('ocr_change_note');
+  String get ocrChangeAsk => text('ocr_change_ask');
+
+  /// E3c: what will be lost — confirmed medicines first, else fixed ones.
+  String ocrChangeBody(int confirmed, int fixed) {
+    if (language == 'bn') {
+      final what = confirmed > 0
+          ? '${number(confirmed)}টা ওষুধে "ঠিক আছে" দেওয়া হয়েছে'
+          : '${number(fixed)}টা ওষুধ ঠিক করা হয়েছে';
+      return '$what। বদলালে নতুন ছবি বা PDF আবার পড়া হবে, আর এই ওষুধগুলো চলে যাবে।';
+    }
+    final what = confirmed > 0
+        ? '$confirmed ${confirmed == 1 ? 'medicine is' : 'medicines are'} marked "Looks right"'
+        : '$fixed ${fixed == 1 ? 'medicine was' : 'medicines were'} fixed';
+    return '$what. If you change it, the new photo or PDF is read again and these medicines go.';
+  }
   String get ocrCheck => text('ocr_check');
   String get ocrDoubtful => text('ocr_doubtful');
   String get ocrConfirmed => text('ocr_confirmed');

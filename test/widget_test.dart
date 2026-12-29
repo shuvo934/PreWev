@@ -2206,6 +2206,88 @@ void main() {
       findsOneWidget,
     ); // the টিকা section
   });
+
+  /// ================= D-054: CHANGE THE PHOTO, BACK KEEPS THE CHECK =================
+  testWidgets('E3b–E3d: "Change" asks first when medicines are confirmed; back from the form keeps the check', (
+    tester,
+  ) async {
+    OcrReader.testReader =
+        (_) async => '''
+1. A Fenac 50mg Tab.
+0+0+1 | After meals [PC ] | By mouth (oral) [PO ] | 7 days
+2. Angenta Tab.
+1+0+1 | After meals [PC ] | By mouth (oral) [PO ] | 10 days
+''';
+    addTearDown(() => OcrReader.testReader = null);
+
+    final family = await openApp(tester);
+    await openRecordsTab(tester);
+    final photo = PendingAttachment(
+      kind: PrescriptionFileKind.image,
+      bytes: Uint8List.fromList(tinyPng),
+    );
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .pushNamed(OcrReviewPage.id, arguments: photo);
+    await tester.pumpAndSettle();
+
+    // Nothing confirmed yet: "Change" goes straight to the sources.
+    await tester.tap(find.byKey(const Key('ocr_change')));
+    await tester.pumpAndSettle();
+    expect(find.text('Change the photo or PDF'), findsOneWidget);
+    expect(find.text('Write by hand'), findsNothing);
+    await tester.tapAt(const Offset(10, 10)); // close without choosing
+    await tester.pumpAndSettle();
+    expect(find.text('Possible medicines found (2)'), findsOneWidget);
+
+    // One confirmed: "Change" asks first; Cancel keeps it.
+    final ocrList =
+        find
+            .descendant(
+              of: find.byKey(const Key('ocr_list')),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+    await tester.scrollUntilVisible(find.text('Looks right').first, 120, scrollable: ocrList);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Looks right').first);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('ocr_change')), -120, scrollable: ocrList);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ocr_change')));
+    await tester.pumpAndSettle();
+    expect(find.text('Change the photo or PDF?'), findsOneWidget);
+    expect(find.textContaining('1 medicine is marked'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Continue (1 confirmed)'), findsOneWidget);
+
+    // Continue, then back: the check page is still there, as it was.
+    await tester.tap(find.text('Continue (1 confirmed)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Medicines to add (1)'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(OcrReviewPage), findsOneWidget);
+    expect(find.text('Continue (1 confirmed)'), findsOneWidget);
+
+    // Saving closes both pages: back from the details goes to Records.
+    await tester.tap(find.text('Continue (1 confirmed)'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('rx_problem')), 'Pain');
+    await tester.tap(find.text('Save and add medicines'));
+    await pumpUntilFound(tester, find.text('Saved. Now add the medicines.'));
+    await tester.pumpAndSettle();
+    expect(find.byType(OcrReviewPage), findsNothing);
+    expect(find.byType(PrescriptionFormPage), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(OcrReviewPage), findsNothing);
+    final saved = await tester.runAsync(
+      () => testPrescriptions.repository.countFor(family.primary!.id),
+    );
+    expect(saved, 1); // saved once
+  });
 }
 
 /// A real 1 × 1 pixel PNG, used as a "photo" in tests.
