@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:prewev/reminders/vaccine_notices.dart';
+import 'package:prewev/reminders/vaccine_alarm_settings.dart';
 import 'package:prewev/main.dart';
 import 'package:prewev/models/dose_log.dart';
 import 'package:prewev/models/family_member.dart';
@@ -243,6 +245,15 @@ void main() {
     await openApp(tester);
     await tester.tap(navLabel('More'));
     await tester.pumpAndSettle();
+    // R1 added two cards above, so the theme card is lower down: scroll
+    // until it is built, then bring it fully on screen before tapping.
+    await tester.scrollUntilVisible(
+      find.text('Dark'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.ensureVisible(find.text('Dark'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
@@ -293,7 +304,7 @@ void main() {
     await tester.tap(find.byKey(const Key('open_reminder_settings')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Medicine & vaccine reminders'), findsOneWidget);
+    expect(find.text('General reminder settings'), findsOneWidget); // R2
     expect(find.text('Exact-time alarms'), findsOneWidget);
     // The sound card is lower down the list: scroll to it first.
     final list =
@@ -2208,86 +2219,139 @@ void main() {
   });
 
   /// ================= D-054: CHANGE THE PHOTO, BACK KEEPS THE CHECK =================
-  testWidgets('E3b–E3d: "Change" asks first when medicines are confirmed; back from the form keeps the check', (
-    tester,
-  ) async {
-    OcrReader.testReader =
-        (_) async => '''
+  testWidgets(
+    'E3b–E3d: "Change" asks first when medicines are confirmed; back from the form keeps the check',
+    (tester) async {
+      OcrReader.testReader =
+          (_) async => '''
 1. A Fenac 50mg Tab.
 0+0+1 | After meals [PC ] | By mouth (oral) [PO ] | 7 days
 2. Angenta Tab.
 1+0+1 | After meals [PC ] | By mouth (oral) [PO ] | 10 days
 ''';
-    addTearDown(() => OcrReader.testReader = null);
+      addTearDown(() => OcrReader.testReader = null);
 
-    final family = await openApp(tester);
-    await openRecordsTab(tester);
-    final photo = PendingAttachment(
-      kind: PrescriptionFileKind.image,
-      bytes: Uint8List.fromList(tinyPng),
-    );
-    tester
-        .state<NavigatorState>(find.byType(Navigator).first)
-        .pushNamed(OcrReviewPage.id, arguments: photo);
-    await tester.pumpAndSettle();
+      final family = await openApp(tester);
+      await openRecordsTab(tester);
+      final photo = PendingAttachment(
+        kind: PrescriptionFileKind.image,
+        bytes: Uint8List.fromList(tinyPng),
+      );
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed(OcrReviewPage.id, arguments: photo);
+      await tester.pumpAndSettle();
 
-    // Nothing confirmed yet: "Change" goes straight to the sources.
-    await tester.tap(find.byKey(const Key('ocr_change')));
-    await tester.pumpAndSettle();
-    expect(find.text('Change the photo or PDF'), findsOneWidget);
-    expect(find.text('Write by hand'), findsNothing);
-    await tester.tapAt(const Offset(10, 10)); // close without choosing
-    await tester.pumpAndSettle();
-    expect(find.text('Possible medicines found (2)'), findsOneWidget);
+      // Nothing confirmed yet: "Change" goes straight to the sources.
+      await tester.tap(find.byKey(const Key('ocr_change')));
+      await tester.pumpAndSettle();
+      expect(find.text('Change the photo or PDF'), findsOneWidget);
+      expect(find.text('Write by hand'), findsNothing);
+      await tester.tapAt(const Offset(10, 10)); // close without choosing
+      await tester.pumpAndSettle();
+      expect(find.text('Possible medicines found (2)'), findsOneWidget);
 
-    // One confirmed: "Change" asks first; Cancel keeps it.
-    final ocrList =
-        find
-            .descendant(
-              of: find.byKey(const Key('ocr_list')),
-              matching: find.byType(Scrollable),
-            )
-            .first;
-    await tester.scrollUntilVisible(find.text('Looks right').first, 120, scrollable: ocrList);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Looks right').first);
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byKey(const Key('ocr_change')), -120, scrollable: ocrList);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('ocr_change')));
-    await tester.pumpAndSettle();
-    expect(find.text('Change the photo or PDF?'), findsOneWidget);
-    expect(find.textContaining('1 medicine is marked'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(find.text('Continue (1 confirmed)'), findsOneWidget);
+      // One confirmed: "Change" asks first; Cancel keeps it.
+      final ocrList =
+          find
+              .descendant(
+                of: find.byKey(const Key('ocr_list')),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+      await tester.scrollUntilVisible(
+        find.text('Looks right').first,
+        120,
+        scrollable: ocrList,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Looks right').first);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('ocr_change')),
+        -120,
+        scrollable: ocrList,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('ocr_change')));
+      await tester.pumpAndSettle();
+      expect(find.text('Change the photo or PDF?'), findsOneWidget);
+      expect(find.textContaining('1 medicine is marked'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Continue (1 confirmed)'), findsOneWidget);
 
-    // Continue, then back: the check page is still there, as it was.
-    await tester.tap(find.text('Continue (1 confirmed)'));
-    await tester.pumpAndSettle();
-    expect(find.text('Medicines to add (1)'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.byType(OcrReviewPage), findsOneWidget);
-    expect(find.text('Continue (1 confirmed)'), findsOneWidget);
+      // Continue, then back: the check page is still there, as it was.
+      await tester.tap(find.text('Continue (1 confirmed)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Medicines to add (1)'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(OcrReviewPage), findsOneWidget);
+      expect(find.text('Continue (1 confirmed)'), findsOneWidget);
 
-    // Saving closes both pages: back from the details goes to Records.
-    await tester.tap(find.text('Continue (1 confirmed)'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('rx_problem')), 'Pain');
-    await tester.tap(find.text('Save and add medicines'));
-    await pumpUntilFound(tester, find.text('Saved. Now add the medicines.'));
-    await tester.pumpAndSettle();
-    expect(find.byType(OcrReviewPage), findsNothing);
-    expect(find.byType(PrescriptionFormPage), findsNothing);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.byType(OcrReviewPage), findsNothing);
-    final saved = await tester.runAsync(
-      () => testPrescriptions.repository.countFor(family.primary!.id),
-    );
-    expect(saved, 1); // saved once
-  });
+      // Saving closes both pages: back from the details goes to Records.
+      await tester.tap(find.text('Continue (1 confirmed)'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('rx_problem')), 'Pain');
+      await tester.tap(find.text('Save and add medicines'));
+      await pumpUntilFound(tester, find.text('Saved. Now add the medicines.'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OcrReviewPage), findsNothing);
+      expect(find.byType(PrescriptionFormPage), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(OcrReviewPage), findsNothing);
+      final saved = await tester.runAsync(
+        () => testPrescriptions.repository.countFor(family.primary!.id),
+      );
+      expect(saved, 1); // saved once
+    },
+  );
+
+  /// ================= D-055: REMINDER SETTINGS IN THREE PARTS =================
+  testWidgets(
+    'R1–R5: three reminder cards; the vaccine alarm has its own switch',
+    (tester) async {
+      addTearDown(() {
+        VaccineNotices.enabled.value = true;
+        VaccineAlarmSettings.instance.setAlarmOn(true);
+      });
+      await openApp(tester);
+      await tester.tap(navLabel('More'));
+      await tester.pumpAndSettle();
+      expect(find.text('General reminder settings'), findsOneWidget);
+      expect(find.text('Medicine reminders'), findsOneWidget);
+      expect(find.text('Vaccine reminders'), findsOneWidget);
+
+      // Medicine part: snooze and the early notice, no sound or test button.
+      await tester.tap(find.byKey(const Key('open_medicine_reminders')));
+      await tester.pumpAndSettle();
+      expect(find.text('Snooze: ring again after'), findsOneWidget);
+      expect(find.text('Test: alarm in 1 minute'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      // Vaccine part: the alarm switch; with notifications also off, a warning.
+      VaccineNotices.enabled.value = false;
+      await tester.tap(find.byKey(const Key('open_vaccine_reminders')));
+      await tester.pumpAndSettle();
+      expect(find.text('Vaccine-day alarm'), findsOneWidget);
+      expect(
+        find.textContaining('No vaccine reminders will come'),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const Key('vaccine_alarm_on')));
+      await tester.pumpAndSettle();
+      expect(VaccineAlarmSettings.instance.alarmOn, isFalse);
+      expect(
+        find.textContaining('No vaccine reminders will come'),
+        findsOneWidget,
+      );
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('vaccine_alarm_on'), isFalse);
+    },
+  );
 }
 
 /// A real 1 × 1 pixel PNG, used as a "photo" in tests.

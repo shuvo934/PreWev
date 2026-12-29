@@ -231,7 +231,8 @@ class VaccineAlarms {
       final byDay = await dueByDay(today);
       // Owner's rule (as for medicines): no alarm without notifications,
       // because the alarm's Stop button lives in its notification.
-      final allowed = await ReminderPermissions.notificationsOn() != false;
+      // R4 (D-055): the user can also turn the vaccine alarm off by itself.
+      final allowed = VaccineAlarmSettings.instance.alarmOn && await ReminderPermissions.notificationsOn() != false;
       final days = allowed ? byDay.keys.toList() : const <DateTime>[];
       final wanted = plan(days, VaccineAlarmSettings.instance.time, now);
       final keep = {...wanted.keys, for (final d in days) idFor(d)};

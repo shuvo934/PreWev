@@ -738,7 +738,7 @@ class VaccineTimesLine extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             key: const Key('vaccine_times_line'),
-            onTap: () => Navigator.of(context).pushNamed(ReminderSettingsPage.id),
+            onTap: () => Navigator.of(context).pushNamed(ReminderSettingsPage.id, arguments: ReminderSettingsPart.vaccine),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(
@@ -748,14 +748,17 @@ class VaccineTimesLine extends StatelessWidget {
                   Expanded(
                     child: Text.rich(
                       TextSpan(
-                        children: [
-                          TextSpan(text: s.vacTimesBefore),
-                          TextSpan(
-                            text: DateFormatHelper.formatTime(time.hour, time.minute, s.language),
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          TextSpan(text: s.vacTimesAfter(VaccineNotices.enabled.value)),
-                        ],
+                        // R4: the alarm can be off on its own.
+                        children: VaccineAlarmSettings.instance.alarmOn
+                            ? [
+                                TextSpan(text: s.vacTimesBefore),
+                                TextSpan(
+                                  text: DateFormatHelper.formatTime(time.hour, time.minute, s.language),
+                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                                TextSpan(text: s.vacTimesAfter(VaccineNotices.enabled.value)),
+                              ]
+                            : [TextSpan(text: s.vacTimesAlarmOff(VaccineNotices.enabled.value))],
                       ),
                       style: TextStyle(fontSize: 12.5, height: 1.5, color: colors.onInfoContainer),
                     ),

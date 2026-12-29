@@ -303,10 +303,9 @@ extension VaccineStrings on AppStrings {
 
   // ================= VACCINE-DAY ALARM (H21–H24, ধাপ H-e1) =================
   String get vacSection => _bn ? 'টিকা' : 'Vaccines';
-  String get vacAlarmTitle => _bn ? 'টিকার দিনের alarm' : 'Vaccine-day alarm';
-  String get vacAlarmSub => _bn
-      ? 'টিকার দিন এই সময়ে alarm বাজবে · সব সদস্যের জন্য একটাই সময়'
-      : 'Rings at this time on a vaccine day · one time for all members';
+  // R4: the switch above is "টিকার দিনের alarm"; this card is its time.
+  String get vacAlarmTitle => _bn ? 'alarm-এর সময়' : 'Alarm time';
+  String get vacAlarmSub => _bn ? 'সব সদস্যের জন্য একটাই সময়' : 'One time for all members';
   String get vacAlarmChange => _bn ? 'বদলান' : 'Change';
   String get vacAlarmPick => _bn ? 'টিকার alarm-এর সময় বাছুন' : 'Pick the vaccine alarm time';
   String get vacAlarmWheelHelp =>
@@ -358,6 +357,19 @@ extension VaccineStrings on AppStrings {
   String vacTimeMoved(String vaccineTime) => _bn
       ? '$vaccineTime-এ টিকার alarm আছে, তাই কিছু ওষুধের সময় ৪ মিনিট সরানো হয়েছে। দরকার হলে ওষুধে চাপ দিয়ে বদলান।'
       : 'The vaccine alarm is at $vaccineTime, so some medicine times were moved by 4 minutes. Tap a medicine to change it.';
+
+  /// R4: the vaccine-day alarm switch, and the warning when both are off.
+  String get vacAlarmSwitch => _bn ? 'টিকার দিনের alarm' : 'Vaccine-day alarm';
+  String get vacAlarmSwitchSub => _bn ? 'টিকার দিন নিচের সময়ে alarm বাজবে' : 'Rings at the time below on a vaccine day';
+  String get vacBothOff => _bn
+      ? 'টিকার কোনো reminder আসবে না। টিকার দিন আজ পাতায় "পরবর্তী টিকা"-তে দেখা যাবে।'
+      : 'No vaccine reminders will come. Vaccine days still show in "Next vaccine" on Today.';
+  String vacTimesAlarmOff(bool noticesOn) {
+    if (_bn) {
+      return noticesOn ? 'টিকার alarm বন্ধ · ৩ দিন আগে ও সেদিন সকাল ৯টায় notification' : 'টিকার alarm ও notification বন্ধ';
+    }
+    return noticesOn ? 'Vaccine alarm off · notification 3 days before and that day at 9 AM' : 'Vaccine alarm and notifications off';
+  }
 
   /// H24, the line at the top of the vaccine part: before and after the
   /// bold time.

@@ -22,11 +22,19 @@ import 'package:prewev/widgets/app_toast.dart';
 
 /// "ওষুধের reminder" settings (approved designs F3, F5, F7 — ধাপ F-a part).
 ///
-/// Open with: Navigator.pushNamed(context, ReminderSettingsPage.id)
+/// Open with: Navigator.pushNamed(context, ReminderSettingsPage.id,
+///   arguments: ReminderSettingsPart.vaccine)   // no argument = general
 ///
-/// Has: the permissions, snooze minutes (F-b), the alarm sound (phone
-/// default or a file from the phone, with a test button), vibration, and a
-/// test alarm one minute later. The early notice comes in F-b2.
+/// D-055 (designs R1–R5): one page, three parts, each opened from its own
+/// card on আরও:
+/// - general: permissions, phone settings, full screen, sound, vibration,
+///   log and the test alarm (medicine and vaccine alarms both follow it);
+/// - medicine: snooze and the early notice;
+/// - vaccine: the vaccine-day alarm switch, its time and "পরে মনে করান",
+///   the notification switch, and the ৩-মিনিট rule.
+/// The settings themselves are the same as before; only where they show.
+enum ReminderSettingsPart { general, medicine, vaccine }
+
 class ReminderSettingsPage extends StatefulWidget {
   static const String id = 'reminder_settings_page';
 
@@ -37,6 +45,11 @@ class ReminderSettingsPage extends StatefulWidget {
 }
 
 class _ReminderSettingsPageState extends State<ReminderSettingsPage> with WidgetsBindingObserver {
+  ReminderSettingsPart get _part {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    return args is ReminderSettingsPart ? args : ReminderSettingsPart.general;
+  }
+
   bool? _notificationsOn;
   bool? _exactOn;
   bool? _fullScreenOn;
@@ -86,109 +99,223 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     final colors = AppColors.of(context);
+    final part = _part;
+    final title = switch (part) {
+      ReminderSettingsPart.general => s.remCommonTitle,
+      ReminderSettingsPart.medicine => s.remMedTitle,
+      ReminderSettingsPart.vaccine => s.remVacTitle,
+    };
+    final children = switch (part) {
+      ReminderSettingsPart.general => _generalPart(s, colors),
+      ReminderSettingsPart.medicine => _medicinePart(s, colors),
+      ReminderSettingsPart.vaccine => _vaccinePart(s, colors),
+    };
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.remTitle)),
+      appBar: AppBar(title: Text(title)),
       body: Column(
         children: [
           Expanded(
             child: ListView(
               key: const Key('reminder_settings_list'),
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-              children: [
-                const ReminderWarningBanner(),
-                _note(colors, s.remIntro),
-                const SizedBox(height: 16),
-                _sectionTitle(colors, s.remPerms),
-                _permissionRow(
-                  colors,
-                  icon: Icons.notifications_none_rounded,
-                  title: s.remPermNotif,
-                  subtitle: s.remPermNotifSub,
-                  on: _notificationsOn,
-                  buttonLabel: s.remTurnOn,
-                  onTap: _turnOnNotifications,
-                ),
-                _permissionRow(
-                  colors,
-                  icon: Icons.schedule_rounded,
-                  title: s.remPermExact,
-                  subtitle: s.remPermExactSub,
-                  on: _exactOn,
-                  buttonLabel: s.remTurnOn,
-                  onTap: ReminderPermissions.askExactAlarms,
-                ),
-                _permissionRow(
-                  colors,
-                  icon: Icons.lock_outline_rounded,
-                  title: s.remPermFull,
-                  subtitle: s.remPermFullSub,
-                  on: _fullScreenOn,
-                  buttonLabel: s.remTurnOn,
-                  onTap: DeviceSettings.openFullScreenSettings,
-                ),
-                _permissionRow(
-                  colors,
-                  icon: Icons.battery_charging_full_rounded,
-                  title: s.remPermBattery,
-                  subtitle: s.remPermBatterySub,
-                  on: _batteryOn,
-                  buttonLabel: s.remTurnOn,
-                  onTap: DeviceSettings.openBatterySettings,
-                ),
-                _phoneGuide(s, colors),
-                const SizedBox(height: 6),
-                ListenableBuilder(
-                  listenable: AlarmSoundSettings.instance,
-                  builder: (context, _) => _fullScreenToggle(s, colors),
-                ),
-                const SizedBox(height: 16),
-                _sectionTitle(colors, s.remSnoozeLabel),
-                ListenableBuilder(
-                  listenable: AlarmSoundSettings.instance,
-                  builder: (context, _) => _snoozeChoices(s, colors),
-                ),
-                const SizedBox(height: 16),
-                _sectionTitle(colors, s.remEarlyLabel),
-                ListenableBuilder(
-                  listenable: AlarmSoundSettings.instance,
-                  builder: (context, _) => _earlyChoices(s, colors),
-                ),
-                const SizedBox(height: 16),
-                _sectionTitle(colors, s.remSound),
-                ListenableBuilder(
-                  listenable: AlarmSoundSettings.instance,
-                  builder: (context, _) => Column(
-                    children: [
-                      _soundCard(context, s, colors),
-                      const SizedBox(height: 10),
-                      _vibrateRow(s, colors),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(s.remSoundNote, style: TextStyle(fontSize: 12, height: 1.6, color: colors.text2)),
-                const SizedBox(height: 16),
-                // ধাপ H-d2 / H-e1 (design H21): the vaccine part, separate from
-                // the medicine alarms.
-                _sectionTitle(colors, s.vacSection),
-                ListenableBuilder(
-                  listenable: VaccineAlarmSettings.instance,
-                  builder: (context, _) => _vaccineAlarmPart(s, colors),
-                ),
-                const SizedBox(height: 12),
-                ValueListenableBuilder<bool>(
-                  valueListenable: VaccineNotices.enabled,
-                  builder: (context, on, _) => _vaccineToggle(s, colors, on),
-                ),
-                const SizedBox(height: 12),
-                _note(colors, s.vacAlarmRuleNote),
-                const SizedBox(height: 16),
-                _logSection(s, colors),
-              ],
+              children: [const ReminderWarningBanner(), ...children],
             ),
           ),
-          _testBar(s, colors),
+          if (part == ReminderSettingsPart.general) _testBar(s, colors),
+        ],
+      ),
+    );
+  }
+
+  /// R2: what both medicine and vaccine alarms follow.
+  List<Widget> _generalPart(AppStrings s, AppColors colors) => [
+        _note(colors, s.remCommonIntro),
+        const SizedBox(height: 16),
+        _sectionTitle(colors, s.remPerms),
+        _permissionRow(
+          colors,
+          icon: Icons.notifications_none_rounded,
+          title: s.remPermNotif,
+          subtitle: s.remPermNotifSub,
+          on: _notificationsOn,
+          buttonLabel: s.remTurnOn,
+          onTap: _turnOnNotifications,
+        ),
+        _permissionRow(
+          colors,
+          icon: Icons.schedule_rounded,
+          title: s.remPermExact,
+          subtitle: s.remPermExactSub,
+          on: _exactOn,
+          buttonLabel: s.remTurnOn,
+          onTap: ReminderPermissions.askExactAlarms,
+        ),
+        _permissionRow(
+          colors,
+          icon: Icons.lock_outline_rounded,
+          title: s.remPermFull,
+          subtitle: s.remPermFullSub,
+          on: _fullScreenOn,
+          buttonLabel: s.remTurnOn,
+          onTap: DeviceSettings.openFullScreenSettings,
+        ),
+        _permissionRow(
+          colors,
+          icon: Icons.battery_charging_full_rounded,
+          title: s.remPermBattery,
+          subtitle: s.remPermBatterySub,
+          on: _batteryOn,
+          buttonLabel: s.remTurnOn,
+          onTap: DeviceSettings.openBatterySettings,
+        ),
+        _phoneGuide(s, colors),
+        const SizedBox(height: 6),
+        ListenableBuilder(
+          listenable: AlarmSoundSettings.instance,
+          builder: (context, _) => _fullScreenToggle(s, colors),
+        ),
+        const SizedBox(height: 16),
+        _sectionTitle(colors, s.remSound),
+        ListenableBuilder(
+          listenable: AlarmSoundSettings.instance,
+          builder: (context, _) => Column(
+            children: [
+              _soundCard(context, s, colors),
+              const SizedBox(height: 10),
+              _vibrateRow(s, colors),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(s.remSoundNote, style: TextStyle(fontSize: 12, height: 1.6, color: colors.text2)),
+        const SizedBox(height: 16),
+        _logSection(s, colors),
+      ];
+
+  /// R3: snooze and the early notice.
+  List<Widget> _medicinePart(AppStrings s, AppColors colors) => [
+        _note(colors, s.remIntro),
+        const SizedBox(height: 16),
+        _sectionTitle(colors, s.remSnoozeLabel),
+        ListenableBuilder(
+          listenable: AlarmSoundSettings.instance,
+          builder: (context, _) => _snoozeChoices(s, colors),
+        ),
+        const SizedBox(height: 16),
+        _sectionTitle(colors, s.remEarlyLabel),
+        ListenableBuilder(
+          listenable: AlarmSoundSettings.instance,
+          builder: (context, _) => _earlyChoices(s, colors),
+        ),
+        const SizedBox(height: 16),
+        _generalLink(s, colors),
+      ];
+
+  /// R4–R5: the vaccine-day alarm and the notifications, each with its own
+  /// switch (both on by default).
+  List<Widget> _vaccinePart(AppStrings s, AppColors colors) => [
+        ListenableBuilder(
+          listenable: Listenable.merge([VaccineAlarmSettings.instance, VaccineNotices.enabled]),
+          builder: (context, _) {
+            final alarmOn = VaccineAlarmSettings.instance.alarmOn;
+            final noticesOn = VaccineNotices.enabled.value;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _switchRow(
+                  colors,
+                  key: 'vaccine_alarm_on',
+                  icon: Icons.notifications_active_outlined,
+                  title: s.vacAlarmSwitch,
+                  subtitle: s.vacAlarmSwitchSub,
+                  value: alarmOn,
+                  onChanged: VaccineAlarmSettings.instance.setAlarmOn,
+                ),
+                const SizedBox(height: 10),
+                // Off: the time and "পরে মনে করান" stay visible but faded.
+                IgnorePointer(
+                  ignoring: !alarmOn,
+                  child: Opacity(opacity: alarmOn ? 1 : 0.45, child: _vaccineAlarmPart(s, colors)),
+                ),
+                const SizedBox(height: 12),
+                _vaccineToggle(s, colors, noticesOn),
+                if (!alarmOn && !noticesOn) ...[
+                  const SizedBox(height: 12),
+                  _warning(colors, s.vacBothOff),
+                ],
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 12),
+        _note(colors, s.vacAlarmRuleNote),
+        const SizedBox(height: 16),
+        _generalLink(s, colors),
+      ];
+
+  /// "সাধারণ reminder setting" at the bottom of the medicine and vaccine parts.
+  Widget _generalLink(AppStrings s, AppColors colors) {
+    return Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: colors.border)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: const Key('open_general_reminders'),
+        onTap: () => Navigator.of(context).pushNamed(ReminderSettingsPage.id),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              _iconTile(colors, Icons.settings_outlined),
+              const SizedBox(width: 12),
+              Expanded(child: _titleAndSub(colors, s.remCommonTitle, s.remCommonLinkSub)),
+              Icon(Icons.chevron_right_rounded, color: colors.text3),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _switchRow(
+    AppColors colors, {
+    required String key,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        children: [
+          _iconTile(colors, icon),
+          const SizedBox(width: 12),
+          Expanded(child: _titleAndSub(colors, title, subtitle)),
+          Switch(key: Key(key), value: value, onChanged: onChanged),
+        ],
+      ),
+    );
+  }
+
+  /// R5: amber warning.
+  Widget _warning(AppColors colors, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(color: colors.amberContainer, borderRadius: BorderRadius.circular(14)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.warning_amber_rounded, size: 20, color: colors.onAmberContainer),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 13, height: 1.55, color: colors.onAmberContainer))),
         ],
       ),
     );

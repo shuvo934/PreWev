@@ -31,6 +31,7 @@ class VaccineAlarmSettings extends ChangeNotifier {
   /// Saved names on the phone. Do not change them.
   static const String _minuteKey = 'vaccine_alarm_minute_of_day';
   static const String _snoozeKey = 'vaccine_alarm_snooze_minutes';
+  static const String _onKey = 'vaccine_alarm_on';
 
   /// Default alarm time: সকাল ৮:৩০ (Owner, 12-28).
   static const DoseTime defaultTime = DoseTime(8, 30);
@@ -44,9 +45,14 @@ class VaccineAlarmSettings extends ChangeNotifier {
 
   DoseTime _time = defaultTime;
   int _snoozeMinutes = 30;
+  bool _alarmOn = true;
 
   DoseTime get time => _time;
   int get snoozeMinutes => _snoozeMinutes;
+
+  /// R4 (D-055): the vaccine-day alarm can be turned off on its own
+  /// (the notifications have their own switch). On by default.
+  bool get alarmOn => _alarmOn;
 
   Future<void> load() async {
     try {
@@ -55,9 +61,11 @@ class VaccineAlarmSettings extends ChangeNotifier {
       _time = minute == null || minute < 0 || minute >= 24 * 60 ? defaultTime : DoseTime(minute ~/ 60, minute % 60);
       final snooze = prefs.getInt(_snoozeKey) ?? 30;
       _snoozeMinutes = snoozeChoices.contains(snooze) ? snooze : 30;
+      _alarmOn = prefs.getBool(_onKey) ?? true;
     } catch (_) {
       _time = defaultTime;
       _snoozeMinutes = 30;
+      _alarmOn = true;
     }
     notifyListeners();
   }
@@ -67,6 +75,14 @@ class VaccineAlarmSettings extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_minuteKey, time.hour * 60 + time.minute);
+  }
+
+  Future<void> setAlarmOn(bool on) async {
+    if (on == _alarmOn) return;
+    _alarmOn = on;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_onKey, on);
   }
 
   Future<void> setSnoozeMinutes(int minutes) async {

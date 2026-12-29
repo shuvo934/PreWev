@@ -357,6 +357,15 @@ class AppStrings {
     'meds_to_add_note': 'সময় ধরা হবে সকাল ৮টা, দুপুর ২টা, রাত ১০টা। পরে প্রতিটা ওষুধ খুলে বদলাতে পারবেন।',
     'db_error': 'আপনার তথ্য খোলা যায়নি। App পুরো বন্ধ করে আবার খুলুন।',
     'rem_title': 'ওষুধ ও টিকার reminder',
+    'rem_common_title': 'সাধারণ reminder setting',
+    'rem_common_sub': 'অনুমতি, phone-এর setting, সাউন্ড, কাঁপুনি, পরীক্ষা alarm',
+    'rem_common_intro': 'ওষুধ আর টিকা, দুটোর alarm-ই এই setting মেনে চলে।',
+    'rem_common_link_sub': 'সাউন্ড, কাঁপুনি, অনুমতি — ওষুধ ও টিকা দুটোর জন্য',
+    'rem_med_title': 'ওষুধের reminder',
+    'rem_med_sub': 'Snooze, আগাম notification',
+    'rem_vac_title': 'টিকার reminder',
+    'rem_vac_sub': 'টিকার দিনের alarm ও notification',
+    'rem_section': 'reminder',
     'rem_sub': 'Alarm, সাউন্ড ও অনুমতি',
     'rem_intro': 'সব সদস্যের যেসব ওষুধের reminder চালু, সেগুলোর alarm সামনের ৭ দিনের জন্য বসানো থাকে। একই মিনিটে কয়েকজনের ওষুধ থাকলে একবারই বাজে। কোনো ওষুধের reminder বন্ধ করতে রেকর্ড → ওষুধ-এ switch বন্ধ করুন।',
     'rem_perms': 'অনুমতি',
@@ -785,6 +794,15 @@ class AppStrings {
     'meds_to_add_note': 'Times are set to 8 AM, 2 PM and 10 PM. You can open each medicine later to change them.',
     'db_error': 'Could not open your data. Please close the app fully and open it again.',
     'rem_title': 'Medicine & vaccine reminders',
+    'rem_common_title': 'General reminder settings',
+    'rem_common_sub': 'Permissions, phone settings, sound, vibration, test alarm',
+    'rem_common_intro': 'Both medicine and vaccine alarms follow these settings.',
+    'rem_common_link_sub': 'Sound, vibration, permissions — for medicines and vaccines',
+    'rem_med_title': 'Medicine reminders',
+    'rem_med_sub': 'Snooze, early notice',
+    'rem_vac_title': 'Vaccine reminders',
+    'rem_vac_sub': 'Vaccine-day alarm and notifications',
+    'rem_section': 'Reminders',
     'rem_sub': 'Alarm, sound and permissions',
     'rem_intro': 'Alarms are set for the next 7 days for every member’s medicines with the reminder on. Several medicines at the same minute ring once. To stop one medicine’s reminder, turn off its switch in Records → Medicines.',
     'rem_perms': 'Permissions',
@@ -1425,6 +1443,18 @@ class AppStrings {
   String get addResult => text('add_result');
   String get hasResultLabel => text('has_result');
   String get remTitle => text('rem_title');
+  String get remCommonTitle => text('rem_common_title');
+  String get remCommonSub => text('rem_common_sub');
+  String get remCommonIntro => text('rem_common_intro');
+  String get remCommonLinkSub => text('rem_common_link_sub');
+  String get remMedTitle => text('rem_med_title');
+  String get remMedSub => text('rem_med_sub');
+  String get remVacTitle => text('rem_vac_title');
+  String get remVacSub => text('rem_vac_sub');
+  String get remSection => text('rem_section');
+
+  /// R1: "১টা বাকি" on the general card.
+  String remMissing(int n) => language == 'bn' ? '${number(n)}টা বাকি' : '$n to fix';
   String get remSub => text('rem_sub');
   String get remIntro => text('rem_intro');
   String get remPerms => text('rem_perms');

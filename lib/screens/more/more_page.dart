@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/localization/vaccine_strings.dart';
+import 'package:prewev/reminders/device_settings.dart';
+import 'package:prewev/reminders/reminder_permissions.dart';
 import 'package:prewev/screens/more/reminder_settings_page.dart';
 import 'package:prewev/screens/vaccines/vaccine_library_page.dart';
 import 'package:prewev/theme/app_colors.dart';
@@ -34,7 +36,26 @@ class MorePage extends StatelessWidget {
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.text3),
             ),
           ),
+          // R1 (D-055): three reminder cards instead of one.
           _reminderCard(context),
+          const SizedBox(height: 12),
+          _partCard(
+            context,
+            key: 'open_medicine_reminders',
+            icon: Icons.medication_outlined,
+            title: s.remMedTitle,
+            subtitle: s.remMedSub,
+            part: ReminderSettingsPart.medicine,
+          ),
+          const SizedBox(height: 12),
+          _partCard(
+            context,
+            key: 'open_vaccine_reminders',
+            icon: Icons.vaccines_outlined,
+            title: s.remVacTitle,
+            subtitle: s.remVacSub,
+            part: ReminderSettingsPart.vaccine,
+          ),
           const SizedBox(height: 12),
           _vaccineLibraryCard(context),
           const SizedBox(height: 12),
@@ -50,7 +71,8 @@ class MorePage extends StatelessWidget {
     );
   }
 
-  /// ================= MEDICINE REMINDERS (ধাপ F) =================
+  /// ================= REMINDERS (ধাপ F, R1) =================
+  /// "সাধারণ reminder setting", with "১টা বাকি" while a permission is off.
   Widget _reminderCard(BuildContext context) {
     final s = AppStrings.of(context);
     final colors = AppColors.of(context);
@@ -65,7 +87,68 @@ class MorePage extends StatelessWidget {
             children: [
               _settingIcon(context, Icons.alarm_rounded),
               const SizedBox(width: 12),
-              Expanded(child: _titleAndSubtitle(context, s.remTitle, s.remSub)),
+              Expanded(child: _titleAndSubtitle(context, s.remCommonTitle, s.remCommonSub)),
+              FutureBuilder<int>(
+                future: _missingPermissions(),
+                builder: (context, snapshot) {
+                  final n = snapshot.data ?? 0;
+                  if (n == 0) return const SizedBox.shrink();
+                  return Container(
+                    margin: const EdgeInsets.only(left: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: colors.amberContainer, borderRadius: BorderRadius.circular(999)),
+                    child: Text(
+                      s.remMissing(n),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.onAmberContainer),
+                    ),
+                  );
+                },
+              ),
+              Icon(Icons.chevron_right_rounded, color: colors.text3),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// How many of the four permissions are off (unknown ones are not counted).
+  static Future<int> _missingPermissions() async {
+    try {
+      final all = [
+        await ReminderPermissions.notificationsOn(),
+        await ReminderPermissions.exactAlarmsOn(),
+        await DeviceSettings.canUseFullScreen(),
+        await DeviceSettings.batteryExempt(),
+      ];
+      return all.where((on) => on == false).length;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// R1: "ওষুধের reminder" / "টিকার reminder".
+  Widget _partCard(
+    BuildContext context, {
+    required String key,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required ReminderSettingsPart part,
+  }) {
+    final colors = AppColors.of(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: Key(key),
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => Navigator.of(context).pushNamed(ReminderSettingsPage.id, arguments: part),
+        child: AppCard(
+          child: Row(
+            children: [
+              _settingIcon(context, icon),
+              const SizedBox(width: 12),
+              Expanded(child: _titleAndSubtitle(context, title, subtitle)),
               Icon(Icons.chevron_right_rounded, color: colors.text3),
             ],
           ),

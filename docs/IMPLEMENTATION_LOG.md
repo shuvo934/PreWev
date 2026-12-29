@@ -386,3 +386,5 @@
 - H31–H34 test পাস (+186); analyze-এর ১টা info (?? operator) হাতে ঠিক।
 - H31–H34 Owner phone পরীক্ষা পাস (অন্য টিকা দিয়েছেন? → MMR card, MR বাদ দেওয়া ভাগে, চিহ্ন ও dialog ঠিক)।
 - D-054 / E3b–E3d (2026-12-29): যাচাই পাতায় "বদলান" (confirm বা ঠিক করা থাকলে আগে জিজ্ঞেস; তিনটা উৎসের sheet; না বাছলে সব আগের মতো; বাছলে আবার পড়া)। "এগিয়ে যান" এখন pushNamed — back করলে যাচাই পাতা আগের অবস্থায়; save-এর পর pushNamedAndRemoveUntil দিয়ে যাচাই ও তথ্য পাতা দুটোই বন্ধ। test: widget_test-এ ১টা।
+- D-054 / E3b–E3d Owner phone পরীক্ষা পাস (বদলান + dialog, back-এ যাচাই পাতা, save-এর পর একবারই)।
+- D-055 / R1–R5 (2026-12-29): reminder setting এক পাতা, তিন ভাগ (ReminderSettingsPart: general/medicine/vaccine, route argument)। আরও-তে তিনটা card; সাধারণ card-এ বন্ধ অনুমতির সংখ্যা। টিকার alarm-এর নিজের switch (pref vaccine_alarm_on, শুরুতে চালু; VaccineAlarms.sync-এ বন্ধ হলে কোনো টিকার alarm বসে না)। notification বন্ধ থাকলে alarm না বসার পুরোনো নিয়ম (OS অনুমতি) আগের মতো। দুটোই বন্ধ হলে সতর্কতা। টিকা ভাগের সময়ের লাইন → টিকার reminder পাতা। ৩ মিনিটের নিয়ম alarm বন্ধ থাকলেও চলে। test: widget_test-এ ১টা নতুন, ১টা লাইন বদল।
