@@ -1,14 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/localization/vaccine_strings.dart';
 import 'package:prewev/reminders/alarm_service.dart';
 import 'package:prewev/reminders/alarm_sound_settings.dart';
 import 'package:prewev/reminders/device_settings.dart';
 import 'package:prewev/reminders/phone_guide.dart';
 import 'package:prewev/reminders/reminder_log.dart';
 import 'package:prewev/reminders/reminder_permissions.dart';
+import 'package:prewev/models/medicine.dart';
+import 'package:prewev/reminders/vaccine_alarm_settings.dart';
+import 'package:prewev/reminders/vaccine_notices.dart';
 import 'package:prewev/reminders/reminder_sync.dart';
+import 'package:prewev/screens/records/widgets/time_wheel_sheet.dart';
 import 'package:prewev/screens/reminders/reminder_warning_banner.dart';
+import 'package:prewev/state/family_store.dart';
+import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/widgets/app_toast.dart';
@@ -162,6 +169,21 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
                 const SizedBox(height: 10),
                 Text(s.remSoundNote, style: TextStyle(fontSize: 12, height: 1.6, color: colors.text2)),
                 const SizedBox(height: 16),
+                // ধাপ H-d2 / H-e1 (design H21): the vaccine part, separate from
+                // the medicine alarms.
+                _sectionTitle(colors, s.vacSection),
+                ListenableBuilder(
+                  listenable: VaccineAlarmSettings.instance,
+                  builder: (context, _) => _vaccineAlarmPart(s, colors),
+                ),
+                const SizedBox(height: 12),
+                ValueListenableBuilder<bool>(
+                  valueListenable: VaccineNotices.enabled,
+                  builder: (context, on, _) => _vaccineToggle(s, colors, on),
+                ),
+                const SizedBox(height: 12),
+                _note(colors, s.vacAlarmRuleNote),
+                const SizedBox(height: 16),
                 _logSection(s, colors),
               ],
             ),
@@ -308,6 +330,188 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
         ],
       ),
     );
+  }
+
+  /// H7: vaccine notifications on or off (3 days before and on the day).
+  Widget _vaccineToggle(AppStrings s, AppColors colors, bool on) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        children: [
+          _iconTile(colors, Icons.vaccines_outlined),
+          const SizedBox(width: 12),
+          Expanded(child: _titleAndSub(colors, s.vacNoticeToggle, s.vacNoticeToggleSub)),
+          Switch(key: const Key('vaccine_notices'), value: on, onChanged: VaccineNotices.setEnabled),
+        ],
+      ),
+    );
+  }
+
+  /// ================= VACCINE ALARM (H21, H23) =================
+
+  /// The alarm time card ("বদলান") and the "পরে মনে করান" choices.
+  Widget _vaccineAlarmPart(AppStrings s, AppColors colors) {
+    final settings = VaccineAlarmSettings.instance;
+    final time = settings.time;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Material(
+          color: colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: colors.border),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const Key('vaccine_alarm_time'),
+            onTap: () => _pickVaccineTime(),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  _iconTile(colors, Icons.notifications_active_outlined),
+                  const SizedBox(width: 12),
+                  Expanded(child: _titleAndSub(colors, s.vacAlarmTitle, s.vacAlarmSub)),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        DateFormatHelper.formatTime(time.hour, time.minute, s.language),
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: colors.text1),
+                      ),
+                      Text(
+                        s.vacAlarmChange,
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.primary),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.only(left: 2, bottom: 6),
+          child: Text(
+            s.vacSnoozeTitle,
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: colors.text1),
+          ),
+        ),
+        Row(
+          children: [
+            for (final minutes in VaccineAlarmSettings.snoozeChoices) ...[
+              if (minutes != VaccineAlarmSettings.snoozeChoices.first) const SizedBox(width: 6),
+              Expanded(
+                child: _choice(
+                  colors,
+                  key: 'vac_snooze_$minutes',
+                  label: s.vacSnoozeChoice(minutes),
+                  selected: settings.snoozeMinutes == minutes,
+                  onTap: () => settings.setSnoozeMinutes(minutes),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Opens the 24-hour wheel. A time within 3 minutes of any medicine
+  /// (all members) shows the H23 dialog, and the wheel opens again.
+  Future<void> _pickVaccineTime([DoseTime? start]) async {
+    final s = AppStrings.of(context);
+    final family = FamilyScope.of(context);
+    final prescriptions = PrescriptionScope.of(context);
+    final picked = await showDayTimeWheel(
+      context,
+      title: s.vacAlarmPick,
+      help: s.vacAlarmWheelHelp,
+      initial: start ?? VaccineAlarmSettings.instance.time,
+    );
+    if (picked == null) return;
+    final medicines = <String, List<Medicine>>{};
+    for (final member in family.members) {
+      medicines[member.id] = await prescriptions.repository.medicinesForMember(member.id);
+    }
+    final clashes = VaccineAlarmSettings.medicinesNear(
+      picked,
+      members: family.members,
+      medicines: medicines,
+      today: DateTime.now(),
+    );
+    if (clashes.isEmpty) {
+      await VaccineAlarmSettings.instance.setTime(picked);
+      if (!mounted) return;
+      showAppToast(context, s.vacAlarmSaved(DateFormatHelper.formatTime(picked.hour, picked.minute, s.language)));
+      return;
+    }
+    if (!mounted) return;
+    final again = await _showVaccineClash(s, picked, clashes);
+    // "অন্য সময় বাছুন": the wheel opens again at the same time.
+    if (again && mounted) await _pickVaccineTime(picked);
+  }
+
+  /// H23: "এই সময়ে ওষুধের alarm আছে" with the list. true = pick again.
+  Future<bool> _showVaccineClash(AppStrings s, DoseTime picked, List<MedicineClash> clashes) async {
+    final colors = AppColors.of(context);
+    String time(DoseTime t) => DateFormatHelper.formatTime(t.hour, t.minute, s.language);
+    final again = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('vaccine_clash_dialog'),
+        backgroundColor: colors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text(s.vacClashSetTitle, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: colors.text1)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(s.vacClashSetHead(time(picked)), style: TextStyle(fontSize: 14, height: 1.6, color: colors.text2)),
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(color: colors.surface2, borderRadius: BorderRadius.circular(12)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final c in clashes)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Text(
+                        '• ${c.memberName} · ${c.medicineName} · ${time(c.time)}',
+                        style: TextStyle(fontSize: 13.5, color: colors.text1),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(s.vacClashSetFoot, style: TextStyle(fontSize: 13, height: 1.55, color: colors.text2)),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            key: const Key('vaccine_clash_again'),
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: Text(s.vacClashSetButton),
+          ),
+        ],
+      ),
+    );
+    return again ?? false;
   }
 
   /// ================= SNOOZE (F5) =================

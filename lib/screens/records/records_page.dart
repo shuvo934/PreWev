@@ -8,17 +8,25 @@ import 'package:prewev/screens/records/prescription_detail_page.dart';
 import 'package:prewev/screens/records/widgets/add_prescription_sheet.dart';
 import 'package:prewev/screens/records/widgets/medicines_tab.dart';
 import 'package:prewev/screens/records/widgets/record_bits.dart';
+import 'package:prewev/screens/records/widgets/vaccines_tab.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
-import 'package:prewev/widgets/coming_soon_view.dart';
 import 'package:prewev/widgets/member_photo_avatar.dart';
 import 'package:prewev/widgets/pill_icon.dart';
 
 /// "রেকর্ড" tab (approved design E1): প্রেসক্রিপশন · ওষুধ · টিকা.
 /// Shows only the chosen member's records (D-013).
 class RecordsPage extends StatefulWidget {
+  /// Section numbers (0 = প্রেসক্রিপশন, 1 = ওষুধ, 2 = টিকা).
+  static const int vaccinesSection = 2;
+
+  /// Another screen asks for a section before opening this tab, e.g. the
+  /// Today card "সব টিকা দেখুন" (H6). The tab stays alive in the bottom
+  /// navigation, so it listens for the request.
+  static final ValueNotifier<int?> sectionRequest = ValueNotifier<int?>(null);
+
   const RecordsPage({super.key});
 
   @override
@@ -28,6 +36,30 @@ class RecordsPage extends StatefulWidget {
 class _RecordsPageState extends State<RecordsPage> {
   /// 0 = প্রেসক্রিপশন, 1 = ওষুধ, 2 = টিকা
   int _section = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final wanted = RecordsPage.sectionRequest.value;
+    if (wanted != null) {
+      _section = wanted;
+      RecordsPage.sectionRequest.value = null;
+    }
+    RecordsPage.sectionRequest.addListener(_takeRequest);
+  }
+
+  @override
+  void dispose() {
+    RecordsPage.sectionRequest.removeListener(_takeRequest);
+    super.dispose();
+  }
+
+  void _takeRequest() {
+    final wanted = RecordsPage.sectionRequest.value;
+    if (wanted == null) return;
+    RecordsPage.sectionRequest.value = null;
+    if (mounted) setState(() => _section = wanted);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +88,7 @@ class _RecordsPageState extends State<RecordsPage> {
                   : switch (_section) {
                       0 => _PrescriptionList(memberId: member.id),
                       1 => MedicinesTab(memberId: member.id),
-                      _ => ComingSoonView(icon: Icons.vaccines_outlined, message: s.vaccinesSoon),
+                      _ => VaccinesTab(key: ValueKey(member.id), member: member),
                     },
             ),
           ],

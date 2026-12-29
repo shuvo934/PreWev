@@ -57,7 +57,7 @@ class AppStrings {
     'greet_evening': 'শুভ সন্ধ্যা',
     'greet_night': 'শুভ রাত্রি',
     'greet_sub': 'সুস্থ থাকুন, নিরাপদ থাকুন',
-    'sample_banner': 'নমুনা তথ্য: আবহাওয়া আর টিকা এখনো শুধু design দেখানোর জন্য। ওষুধ আর প্রেসক্রিপশন আসল।',
+    'sample_banner': 'নমুনা তথ্য: আবহাওয়া এখনো শুধু design দেখানোর জন্য। ওষুধ, প্রেসক্রিপশন আর টিকা আসল।',
     'meds_all_ended': 'সব ওষুধের মেয়াদ শেষ',
     'rx_running_chip': 'চলছে',
     'no_meds_in_rx': 'এখনো ওষুধ যোগ হয়নি',
@@ -351,7 +351,7 @@ class AppStrings {
     'meds_to_add': 'যে ওষুধ যোগ হবে',
     'meds_to_add_note': 'সময় ধরা হবে সকাল ৮টা, দুপুর ২টা, রাত ১০টা। পরে প্রতিটা ওষুধ খুলে বদলাতে পারবেন।',
     'db_error': 'আপনার তথ্য খোলা যায়নি। App পুরো বন্ধ করে আবার খুলুন।',
-    'rem_title': 'ওষুধের reminder',
+    'rem_title': 'ওষুধ ও টিকার reminder',
     'rem_sub': 'Alarm, সাউন্ড ও অনুমতি',
     'rem_intro': 'সব সদস্যের যেসব ওষুধের reminder চালু, সেগুলোর alarm সামনের ৭ দিনের জন্য বসানো থাকে। একই মিনিটে কয়েকজনের ওষুধ থাকলে একবারই বাজে। কোনো ওষুধের reminder বন্ধ করতে রেকর্ড → ওষুধ-এ switch বন্ধ করুন।',
     'rem_perms': 'অনুমতি',
@@ -480,7 +480,7 @@ class AppStrings {
     'greet_evening': 'Good evening',
     'greet_night': 'Good night',
     'greet_sub': 'Stay healthy, stay safe',
-    'sample_banner': 'Sample data: weather and vaccines are still only a design preview. Medicines and prescriptions are real.',
+    'sample_banner': 'Sample data: the weather is still only a design preview. Medicines, prescriptions and vaccines are real.',
     'meds_all_ended': 'All medicines have ended',
     'rx_running_chip': 'Running',
     'no_meds_in_rx': 'No medicines added yet',
@@ -774,7 +774,7 @@ class AppStrings {
     'meds_to_add': 'Medicines to add',
     'meds_to_add_note': 'Times are set to 8 AM, 2 PM and 10 PM. You can open each medicine later to change them.',
     'db_error': 'Could not open your data. Please close the app fully and open it again.',
-    'rem_title': 'Medicine reminders',
+    'rem_title': 'Medicine & vaccine reminders',
     'rem_sub': 'Alarm, sound and permissions',
     'rem_intro': 'Alarms are set for the next 7 days for every member’s medicines with the reminder on. Several medicines at the same minute ring once. To stop one medicine’s reminder, turn off its switch in Records → Medicines.',
     'rem_perms': 'Permissions',
@@ -1130,6 +1130,21 @@ class AppStrings {
   String get deleteMember => text('delete_member');
   String get deleteBody => text('delete_body');
   String get deleteItemProfile => text('delete_item_profile');
+
+  /// "২টি প্রেসক্রিপশন, তার ওষুধ ও ছবি" (D4, real counts)
+  String deleteItemPrescriptions(int n, {required bool withFiles}) => language == 'bn'
+      ? '${number(n)}টি প্রেসক্রিপশন${withFiles ? ', তার ওষুধ ও ছবি' : ' ও তার ওষুধ'}'
+      : '$n ${n == 1 ? 'prescription' : 'prescriptions'}${withFiles ? ', medicines and photos' : ' and medicines'}';
+
+  /// "৫টি টিকার রেকর্ড ও কার্ডের ছবি"
+  String deleteItemVaccines(int n, {required bool withPhotos}) => language == 'bn'
+      ? '${number(n)}টি টিকার রেকর্ড${withPhotos ? ' ও কার্ডের ছবি' : ''}'
+      : '$n vaccine ${n == 1 ? 'record' : 'records'}${withPhotos ? ' and card photos' : ''}';
+
+  /// "সামনে নেওয়ার ২টা টিকা" (planned, nothing marked yet)
+  String deleteItemPlanned(int n) => language == 'bn'
+      ? 'সামনে নেওয়ার ${number(n)}টা টিকা'
+      : '$n planned ${n == 1 ? 'vaccine' : 'vaccines'}';
   String get deleteWarning => text('delete_warning');
   String get deleteConfirm => text('delete_confirm');
   String get errDelete => text('err_delete');

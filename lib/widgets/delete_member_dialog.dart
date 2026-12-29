@@ -2,28 +2,83 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/models/family_member.dart';
+import 'package:prewev/repositories/prescription_repository.dart';
+import 'package:prewev/repositories/vaccine_repository.dart';
 import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/widgets/bin_icon.dart';
 
 /// Asks "রাফি ইসলামকে মুছে ফেলবেন?" before a member is deleted
 /// (approved design D4). Returns true only if মুছে ফেলুন / Delete is pressed.
 ///
-/// The list shows only what really exists today: profile details and photo.
-/// From step E on, real counts are added here (for example
-/// "২টি প্রেসক্রিপশন ও তাদের ছবি"), never made-up numbers.
-/// "আগে backup নিয়ে রাখতে পারেন" comes back once backup exists (step L).
-Future<bool> showDeleteMemberDialog(BuildContext context, FamilyMember member) async {
+/// The list shows only what really exists: profile details and photo, then
+/// the real number of prescriptions and vaccine records ([counts], read from
+/// the database while the dialog is open). A line with 0 is not shown.
+/// Never made-up numbers. Still to come: "স্বাস্থ্য প্রোফাইল" (step I) and
+/// "আগে backup নিয়ে রাখতে পারেন" (backup step).
+Future<bool> showDeleteMemberDialog(
+  BuildContext context,
+  FamilyMember member, {
+  Future<MemberDataCounts>? counts,
+}) async {
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (_) => _DeleteMemberDialog(member: member),
+    builder: (_) => _DeleteMemberDialog(member: member, counts: counts),
   );
   return confirmed ?? false;
 }
 
+/// What a member has, for the delete question (D4).
+class MemberDataCounts {
+  final int prescriptions;
+  final int prescriptionFiles;
+  final int vaccineRecords;
+  final int vaccinePhotos;
+
+  /// Vaccines planned with no dose marked yet.
+  final int plannedVaccines;
+
+  const MemberDataCounts({
+    this.prescriptions = 0,
+    this.prescriptionFiles = 0,
+    this.vaccineRecords = 0,
+    this.vaccinePhotos = 0,
+    this.plannedVaccines = 0,
+  });
+
+  /// Reads the numbers. If the database cannot be read, all stay 0
+  /// (the dialog then shows only the profile line).
+  static Future<MemberDataCounts> load(
+    String memberId, {
+    required PrescriptionRepository prescriptions,
+    required VaccineRepository vaccines,
+  }) async {
+    try {
+      return MemberDataCounts(
+        prescriptions: await prescriptions.countFor(memberId),
+        prescriptionFiles: await prescriptions.fileCountFor(memberId),
+        vaccineRecords: await vaccines.countFor(memberId),
+        vaccinePhotos: await vaccines.photoCountFor(memberId),
+        plannedVaccines: await vaccines.plannedOnlyCountFor(memberId),
+      );
+    } catch (_) {
+      return const MemberDataCounts();
+    }
+  }
+
+  /// The lines under "এই সদস্যের এই তথ্যগুলোও মুছে যাবে:".
+  List<String> lines(AppStrings s) => [
+        s.deleteItemProfile,
+        if (prescriptions > 0) s.deleteItemPrescriptions(prescriptions, withFiles: prescriptionFiles > 0),
+        if (vaccineRecords > 0) s.deleteItemVaccines(vaccineRecords, withPhotos: vaccinePhotos > 0),
+        if (plannedVaccines > 0) s.deleteItemPlanned(plannedVaccines),
+      ];
+}
+
 class _DeleteMemberDialog extends StatelessWidget {
   final FamilyMember member;
+  final Future<MemberDataCounts>? counts;
 
-  const _DeleteMemberDialog({required this.member});
+  const _DeleteMemberDialog({required this.member, this.counts});
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +116,24 @@ class _DeleteMemberDialog extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(color: colors.background, borderRadius: BorderRadius.circular(12)),
-              child: Text('• ${s.deleteItemProfile}', style: TextStyle(fontSize: 14, color: colors.text1)),
+              // The profile line shows at once; the counted lines follow
+              // as soon as the database answers.
+              child: FutureBuilder<MemberDataCounts>(
+                future: counts,
+                builder: (context, snapshot) {
+                  final lines = (snapshot.data ?? const MemberDataCounts()).lines(s);
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final line in lines)
+                        Padding(
+                          padding: EdgeInsets.only(top: line == lines.first ? 0 : 6),
+                          child: Text('• $line', style: TextStyle(fontSize: 14, height: 1.45, color: colors.text1)),
+                        ),
+                    ],
+                  );
+                },
+              ),
             ),
             const SizedBox(height: 14),
             Text(

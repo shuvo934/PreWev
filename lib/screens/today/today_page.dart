@@ -19,8 +19,8 @@ import 'package:prewev/widgets/profile_pill.dart';
 ///
 /// Each card is its own small widget in screens/today/widgets/.
 /// ধাপ G-b2: "আজকের ওষুধ" shows the chosen member's real doses (G1–G4).
-/// ধাপ G-b4: "চলমান প্রেসক্রিপশন" is real too (G5). Weather and vaccine
-/// are still sample data.
+/// ধাপ G-b4: "চলমান প্রেসক্রিপশন" is real too (G5).
+/// ধাপ H-d1: "পরবর্তী টিকা" is real too (H6). Only the weather is sample data.
 /// ধাপ D-3: the profile pill (choose a member) is in the header, and a blue
 /// notice shows while another member's information is chosen (D5).
 class TodayPage extends StatefulWidget {
@@ -67,7 +67,8 @@ class _TodayPageState extends State<TodayPage> {
                   const SizedBox(height: 12),
                   if (member != null) TodayMedicinesCard(memberId: member.id, onSeeAll: widget.onOpenRecords),
                   const SizedBox(height: 12),
-                  NextVaccineCard(vaccine: TodayMockData.nextVaccine),
+                  // H6: real vaccines of the chosen member.
+                  if (member != null) NextVaccineCard(member: member, onOpenRecords: widget.onOpenRecords),
                   const SizedBox(height: 12),
                   // G5: real records; hidden when none is running.
                   if (member != null) RunningPrescriptionsCard(memberId: member.id),

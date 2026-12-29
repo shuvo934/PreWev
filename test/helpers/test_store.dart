@@ -1,11 +1,16 @@
+import 'dart:io';
+
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:prewev/database/app_database.dart';
 import 'package:prewev/models/family_member.dart';
 import 'package:prewev/repositories/family_member_repository.dart';
 import 'package:prewev/repositories/prescription_repository.dart';
+import 'package:prewev/repositories/vaccine_repository.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
+import 'package:prewev/state/vaccine_store.dart';
+import 'package:prewev/vaccines/vaccine_catalog_loader.dart';
 
 /// Helpers shared by the tests.
 ///
@@ -59,5 +64,11 @@ Future<({FamilyStore family, PrescriptionStore prescriptions})> createTestStores
       isPrimary: true,
     );
   }
+  // Vaccine records share the same test database (ধাপ H).
+  // The vaccine list is read straight from the file (no asset loading in tests).
+  VaccineStore.instance = VaccineStore(
+    VaccineRepository(db),
+    catalog: VaccineCatalogLoader.parse(File('assets/vaccines/vaccine_data.json').readAsStringSync()),
+  );
   return (family: store, prescriptions: PrescriptionStore(PrescriptionRepository(db)));
 }

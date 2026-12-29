@@ -6,6 +6,8 @@ import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/models/family_member.dart';
 import 'package:prewev/screens/family/widgets/member_form.dart';
 import 'package:prewev/state/family_store.dart';
+import 'package:prewev/state/prescription_store.dart';
+import 'package:prewev/state/vaccine_store.dart';
 import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/widgets/app_toast.dart';
 import 'package:prewev/widgets/bin_icon.dart';
@@ -144,14 +146,22 @@ class _MemberFormPageState extends State<MemberFormPage> {
   }
 
   /// ================= DELETE (D4) =================
-  /// Asks first. Deleting also removes the photo (the database does it).
+  /// Asks first, with the real counts. Deleting also removes the photo,
+  /// prescriptions and vaccine records (the database does it), and the
+  /// vaccine reminders follow (they listen to the family).
   /// If the deleted member was selected, the app shows the primary account.
   Future<void> _delete(FamilyMember member) async {
     final s = AppStrings.of(context);
     final store = FamilyScope.of(context);
     final navigator = Navigator.of(context);
 
-    final confirmed = await showDeleteMemberDialog(context, member);
+    // D4: the real number of prescriptions and vaccine records.
+    final counts = MemberDataCounts.load(
+      member.id,
+      prescriptions: PrescriptionScope.of(context).repository,
+      vaccines: VaccineScope.of(context).repository,
+    );
+    final confirmed = await showDeleteMemberDialog(context, member, counts: counts);
     if (!confirmed || !mounted) return;
 
     setState(() => _saving = true);

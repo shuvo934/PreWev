@@ -21,7 +21,9 @@ class PhotoPickResult {
 
 /// Shows "ছবি তুলুন / Gallery থেকে বেছে নিন / ছবি সরান" and returns what
 /// happened, or null if the user closed the sheet without choosing.
-Future<PhotoPickResult?> showPhotoPickerSheet(BuildContext context, {required bool hasPhoto}) async {
+/// [maxSize]: the longest side in pixels (512 for profile photos; a vaccine
+/// card needs more so its writing stays readable).
+Future<PhotoPickResult?> showPhotoPickerSheet(BuildContext context, {required bool hasPhoto, int maxSize = 512}) async {
   final choice = await showModalBottomSheet<String>(
     context: context,
     showDragHandle: true,
@@ -37,9 +39,9 @@ Future<PhotoPickResult?> showPhotoPickerSheet(BuildContext context, {required bo
     // before giving it to us (about 512 pixels, good JPEG quality).
     final file = await ImagePicker().pickImage(
       source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery,
-      maxWidth: 512,
-      maxHeight: 512,
-      imageQuality: 80,
+      maxWidth: maxSize.toDouble(),
+      maxHeight: maxSize.toDouble(),
+      imageQuality: maxSize > 512 ? 85 : 80,
     );
     if (file == null) return null; // user went back without a photo
     return PhotoPickResult.picked(await file.readAsBytes());

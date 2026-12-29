@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,9 +8,13 @@ import 'package:prewev/reminders/alarm_ringing.dart';
 import 'package:prewev/reminders/alarm_service.dart';
 import 'package:prewev/reminders/alarm_sound_settings.dart';
 import 'package:prewev/reminders/reminder_notices.dart';
+import 'package:prewev/reminders/vaccine_alarm_settings.dart';
+import 'package:prewev/reminders/vaccine_alarms.dart';
+import 'package:prewev/reminders/vaccine_notices.dart';
 import 'package:prewev/reminders/reminder_sync.dart';
 import 'package:prewev/repositories/family_member_repository.dart';
 import 'package:prewev/repositories/prescription_repository.dart';
+import 'package:prewev/repositories/vaccine_repository.dart';
 import 'package:prewev/screens/database_error_page.dart';
 import 'package:prewev/screens/family/member_form_page.dart';
 import 'package:prewev/screens/first_run/first_run_page.dart';
@@ -20,10 +26,15 @@ import 'package:prewev/screens/records/ocr_review_page.dart';
 import 'package:prewev/screens/records/test_result_page.dart';
 import 'package:prewev/screens/records/prescription_detail_page.dart';
 import 'package:prewev/screens/records/prescription_form_page.dart';
+import 'package:prewev/screens/records/vaccine_add_page.dart';
+import 'package:prewev/screens/records/vaccine_picker_page.dart';
 import 'package:prewev/screens/reminders/alarm_ringing_page.dart';
 import 'package:prewev/screens/today/pending_doses_page.dart';
+import 'package:prewev/screens/vaccines/vaccine_info_page.dart';
+import 'package:prewev/screens/vaccines/vaccine_library_page.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
+import 'package:prewev/state/vaccine_store.dart';
 import 'package:prewev/theme/app_theme.dart';
 import 'package:prewev/utilities/app_settings.dart';
 
@@ -40,6 +51,8 @@ Future<void> main() async {
 
   // Alarms (ধাপ F-a): the chosen sound, then the alarm package.
   await AlarmSoundSettings.instance.load();
+  // ধাপ H-e1: the vaccine-day alarm time and its snooze.
+  await VaccineAlarmSettings.instance.load();
   await AlarmService.init();
 
   // Medicine alarms (ধাপ F-b): keep them in step with the medicines, and
@@ -52,6 +65,10 @@ Future<void> main() async {
   }
   // After ReminderSync, so a tapped "আজ বন্ধ" button can update the alarms.
   await ReminderNotices.init();
+  // Vaccine reminders (ধাপ H-d2): separate from the medicine alarms.
+  unawaited(VaccineNotices.start());
+  // The vaccine-day alarm (ধাপ H-e2): its own ids, medicine alarms first.
+  unawaited(VaccineAlarms.start());
 
   runApp(const PrewevApp());
 }
@@ -67,6 +84,9 @@ Future<void> _openDatabase() async {
     await store.load();
     FamilyStore.instance = store;
     PrescriptionStore.instance = PrescriptionStore(PrescriptionRepository(db));
+    VaccineStore.instance = VaccineStore(VaccineRepository(db));
+    // H8: Bangladesh EPI or WHO's general schedule.
+    await VaccineStore.instance!.loadCountry();
     if (kDebugMode) {
       debugPrint('PreWev DB ready (encrypted, v${AppDatabase.version}, members: ${store.members.length})');
     }
@@ -88,13 +108,17 @@ class PrewevApp extends StatelessWidget {
   /// Prescriptions and medicines; like [familyStore], tests pass their own.
   final PrescriptionStore? prescriptionStore;
 
-  const PrewevApp({super.key, this.familyStore, this.prescriptionStore});
+  /// Vaccine records (ধাপ H); like [familyStore], tests may pass their own.
+  final VaccineStore? vaccineStore;
+
+  const PrewevApp({super.key, this.familyStore, this.prescriptionStore, this.vaccineStore});
 
   @override
   Widget build(BuildContext context) {
     final settings = AppSettings.instance;
     final store = familyStore ?? FamilyStore.instance;
     final prescriptions = prescriptionStore ?? PrescriptionStore.instance;
+    final vaccines = vaccineStore ?? VaccineStore.instance;
 
     // AppSettingsScope lets every screen read the language and theme,
     // FamilyScope lets every screen read the family, PrescriptionScope the
@@ -105,7 +129,7 @@ class PrewevApp extends StatelessWidget {
       child: ListenableBuilder(
         listenable: settings,
         builder: (context, _) {
-          if (store == null || prescriptions == null) {
+          if (store == null || prescriptions == null || vaccines == null) {
             return MaterialApp(
               title: 'PreWev',
               debugShowCheckedModeBanner: false,
@@ -119,29 +143,36 @@ class PrewevApp extends StatelessWidget {
             store: store,
             child: PrescriptionScope(
               store: prescriptions,
-              child: MaterialApp(
-                title: 'PreWev',
-                debugShowCheckedModeBanner: false,
-                theme: AppTheme.light,
-                darkTheme: AppTheme.dark,
-                themeMode: settings.themeMode,
-                navigatorKey: appNavigatorKey,
-                // First start: create the primary profile. Later: the main app.
-                initialRoute: store.hasPrimary ? MainNavigationPage.id : FirstRunPage.id,
-                routes: {
-                  MainNavigationPage.id: (context) => const MainNavigationPage(),
-                  FirstRunPage.id: (context) => const FirstRunPage(),
-                  MemberFormPage.id: (context) => const MemberFormPage(),
-                  MedicineFormPage.id: (context) => const MedicineFormPage(),
-                  PrescriptionDetailPage.id: (context) => const PrescriptionDetailPage(),
-                  PrescriptionFormPage.id: (context) => const PrescriptionFormPage(),
-                  AttachmentViewerPage.id: (context) => const AttachmentViewerPage(),
-                  OcrReviewPage.id: (context) => const OcrReviewPage(),
-                  TestResultPage.id: (context) => const TestResultPage(),
-                  ReminderSettingsPage.id: (context) => const ReminderSettingsPage(),
-                  AlarmRingingPage.id: (context) => const AlarmRingingPage(),
-                  PendingDosesPage.id: (context) => const PendingDosesPage(),
-                },
+              child: VaccineScope(
+                store: vaccines,
+                child: MaterialApp(
+                  title: 'PreWev',
+                  debugShowCheckedModeBanner: false,
+                  theme: AppTheme.light,
+                  darkTheme: AppTheme.dark,
+                  themeMode: settings.themeMode,
+                  navigatorKey: appNavigatorKey,
+                  // First start: create the primary profile. Later: the main app.
+                  initialRoute: store.hasPrimary ? MainNavigationPage.id : FirstRunPage.id,
+                  routes: {
+                    MainNavigationPage.id: (context) => const MainNavigationPage(),
+                    FirstRunPage.id: (context) => const FirstRunPage(),
+                    MemberFormPage.id: (context) => const MemberFormPage(),
+                    MedicineFormPage.id: (context) => const MedicineFormPage(),
+                    PrescriptionDetailPage.id: (context) => const PrescriptionDetailPage(),
+                    PrescriptionFormPage.id: (context) => const PrescriptionFormPage(),
+                    AttachmentViewerPage.id: (context) => const AttachmentViewerPage(),
+                    OcrReviewPage.id: (context) => const OcrReviewPage(),
+                    TestResultPage.id: (context) => const TestResultPage(),
+                    ReminderSettingsPage.id: (context) => const ReminderSettingsPage(),
+                    AlarmRingingPage.id: (context) => const AlarmRingingPage(),
+                    PendingDosesPage.id: (context) => const PendingDosesPage(),
+                    VaccinePickerPage.id: (context) => const VaccinePickerPage(),
+                    VaccineAddPage.id: (context) => const VaccineAddPage(),
+                    VaccineLibraryPage.id: (context) => const VaccineLibraryPage(),
+                    VaccineInfoPage.id: (context) => const VaccineInfoPage(),
+                  },
+                ),
               ),
             ),
           );

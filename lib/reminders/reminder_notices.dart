@@ -19,6 +19,7 @@ import 'package:prewev/reminders/reminder_log.dart';
 import 'package:prewev/reminders/reminder_planner.dart';
 import 'package:prewev/reminders/reminder_skips.dart';
 import 'package:prewev/reminders/reminder_text.dart';
+import 'package:prewev/reminders/vaccine_notices.dart';
 import 'package:prewev/repositories/family_member_repository.dart';
 import 'package:prewev/repositories/prescription_repository.dart';
 import 'package:prewev/state/family_store.dart';
@@ -35,7 +36,8 @@ import 'package:prewev/utilities/date_format_helper.dart';
 class ReminderNotices {
   ReminderNotices._();
 
-  static final FlutterLocalNotificationsPlugin plugin = FlutterLocalNotificationsPlugin();
+  static final FlutterLocalNotificationsPlugin plugin =
+      FlutterLocalNotificationsPlugin();
   static bool _initialized = false;
 
   /// Saved list of the notices we scheduled. Do not change the name.
@@ -56,7 +58,8 @@ class ReminderNotices {
   static int noticeId(ReminderSlot slot) => slot.alarmId + 1000000;
 
   /// The "alarm turned off" confirmation: 2,100,000–2,899,999.
-  static int _doneId(DateTime slotTime) => ReminderPlanner.alarmIdFor(slotTime) + 2000000;
+  static int _doneId(DateTime slotTime) =>
+      ReminderPlanner.alarmIdFor(slotTime) + 2000000;
 
   static Future<void>? _starting;
 
@@ -67,8 +70,11 @@ class ReminderNotices {
     if (!Platform.isAndroid) return;
     try {
       await plugin.initialize(
-        settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
-        onDidReceiveNotificationResponse: (response) => unawaited(_onResponse(response, launchedApp: false)),
+        settings: const InitializationSettings(
+          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        ),
+        onDidReceiveNotificationResponse:
+            (response) => unawaited(_onResponse(response, launchedApp: false)),
         // G-c2: buttons that work without opening the app.
         onDidReceiveBackgroundNotificationResponse: reminderNoticeBackground,
       );
@@ -93,7 +99,11 @@ class ReminderNotices {
 
   /// Sets one early notice per slot ([leadMinutes] before), removes old
   /// ones. Empty [slots] or 0 minutes = no notices at all.
-  static Future<void> sync(List<ReminderSlot> slots, int leadMinutes, AppStrings s) async {
+  static Future<void> sync(
+    List<ReminderSlot> slots,
+    int leadMinutes,
+    AppStrings s,
+  ) async {
     if (!await ensureInitialized()) return;
     final now = DateTime.now();
     // Notices to schedule (time still ahead) and notices already on screen
@@ -133,7 +143,10 @@ class ReminderNotices {
       final held = pending[entry.key];
       final title = s.remEarlyTitle(leadMinutes, ReminderText.time(s, slot.at));
       final body = '${ReminderText.count(s, slot)} · ${s.remEarlyBody}';
-      if (held != null && held.title == title && held.body == body && held.payload == _payload(slot, s)) {
+      if (held != null &&
+          held.title == title &&
+          held.body == body &&
+          held.payload == _payload(slot, s)) {
         continue;
       }
       try {
@@ -141,16 +154,21 @@ class ReminderNotices {
         changed++;
       } catch (error) {
         // One failed notice must not stop the others (and the log tells why).
-        await ReminderLog.add('early notice ${ReminderLog.time(at)} not set: $error');
+        await ReminderLog.add(
+          'early notice ${ReminderLog.time(at)} not set: $error',
+        );
       }
     }
-    await prefs.setStringList(_savedKey, [for (final id in {...wanted.keys, ...keep}) '$id']);
+    await prefs.setStringList(_savedKey, [
+      for (final id in {...wanted.keys, ...keep}) '$id',
+    ]);
     // Diagnosis (Owner, 12-27): what Android holds after this sync.
     try {
       final holds = await plugin.pendingNotificationRequests();
-      final next = wanted.values.isEmpty
-          ? ''
-          : ', next ${ReminderLog.time(wanted.values.map((v) => v.$2).reduce((a, b) => a.isBefore(b) ? a : b))}';
+      final next =
+          wanted.values.isEmpty
+              ? ''
+              : ', next ${ReminderLog.time(wanted.values.map((v) => v.$2).reduce((a, b) => a.isBefore(b) ? a : b))}';
       await ReminderLog.add(
         'early notices: ${wanted.length} ($changed set now)$next, ${keep.length} kept, Android holds ${holds.length}',
       );
@@ -170,7 +188,8 @@ class ReminderNotices {
       scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
       notificationDetails: _details(
         s,
-        bigText: '${ReminderText.count(s, slot)} · ${s.remEarlyBody}\n${ReminderText.body(s, slot, markLastDay: true)}',
+        bigText:
+            '${ReminderText.count(s, slot)} · ${s.remEarlyBody}\n${ReminderText.body(s, slot, markLastDay: true)}',
         // G-c2 (design GC3): both work in the background; the app does
         // not open.
         actions: [
@@ -194,7 +213,10 @@ class ReminderNotices {
   /// (ReminderPlanner.daysAhead). Two days before the last one, at 10 am,
   /// this asks the person to open the app (opening it sets the next days).
   /// null [lastAlarm] = not needed (all courses end before that).
-  static Future<void> syncOpenAppReminder(DateTime? lastAlarm, AppStrings s) async {
+  static Future<void> syncOpenAppReminder(
+    DateTime? lastAlarm,
+    AppStrings s,
+  ) async {
     if (!await ensureInitialized()) return;
     const id = 3000000;
     await plugin.cancel(id: id);
@@ -205,10 +227,17 @@ class ReminderNotices {
     await plugin.zonedSchedule(
       id: id,
       scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
-      notificationDetails: _details(s, bigText: s.remOpenAppBody(DateFormatHelper.formatDate(lastAlarm, s.language))),
+      notificationDetails: _details(
+        s,
+        bigText: s.remOpenAppBody(
+          DateFormatHelper.formatDate(lastAlarm, s.language),
+        ),
+      ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       title: s.remOpenAppTitle,
-      body: s.remOpenAppBody(DateFormatHelper.formatDate(lastAlarm, s.language)),
+      body: s.remOpenAppBody(
+        DateFormatHelper.formatDate(lastAlarm, s.language),
+      ),
     );
   }
 
@@ -220,13 +249,20 @@ class ReminderNotices {
   /// medicine ends. Only future times are set, so each comes once. Notices
   /// of records that changed or were completed are removed. Tapping one
   /// opens the app (Today shows "সম্পন্ন করুন" for it).
-  static Future<void> syncCompletionNotices(List<({String prescriptionId, DateTime at, String title, String body})> notices) async {
+  static Future<void> syncCompletionNotices(
+    List<({String prescriptionId, DateTime at, String title, String body})>
+    notices,
+  ) async {
     if (!await ensureInitialized()) return;
     final s = AppStrings(AppSettings.instance.languageCode);
     final now = DateTime.now();
     final wanted = {
       for (final n in notices)
-        if (n.at.isAfter(now)) 3100000 + int.parse(n.prescriptionId.substring(0, 6), radix: 16) % 800000: n,
+        if (n.at.isAfter(now))
+          3100000 +
+                  int.parse(n.prescriptionId.substring(0, 6), radix: 16) %
+                      800000:
+              n,
     };
     final prefs = await SharedPreferences.getInstance();
     for (final saved in prefs.getStringList(_doneRxKey) ?? const <String>[]) {
@@ -247,7 +283,9 @@ class ReminderNotices {
         body: n.body,
       );
     }
-    await prefs.setStringList(_doneRxKey, [for (final id in wanted.keys) '$id']);
+    await prefs.setStringList(_doneRxKey, [
+      for (final id in wanted.keys) '$id',
+    ]);
   }
 
   static Future<void> cancelAll() async {
@@ -307,10 +345,21 @@ class ReminderNotices {
 
   /// A button on a notice. New notices (G-c2) come here from the
   /// background; older ones (opened the app) still come here too.
-  static Future<void> _onResponse(NotificationResponse response, {required bool launchedApp}) async {
+  static Future<void> _onResponse(
+    NotificationResponse response, {
+    required bool launchedApp,
+  }) async {
+    // ধাপ H-d2: a vaccine notice opens the টিকা section and never closes the app.
+    final payload = response.payload ?? '';
+    if (payload.startsWith(VaccineNotices.payloadPrefix)) {
+      await VaccineNotices.open(payload);
+      return;
+    }
     await handleAction(response.actionId, response.payload ?? '');
     // An older notice opened the app only for this button: close again.
-    if (launchedApp) await DeviceSettings.closeApp();
+    if (launchedApp && response.actionId != null) {
+      await DeviceSettings.closeApp();
+    }
   }
 
   /// Does what a notice button asks. Works in the app and in the
@@ -321,17 +370,30 @@ class ReminderNotices {
     final parts = payload.split('|');
     final slotTime = DateTime.tryParse(parts.first);
     if (slotTime == null) return;
-    final ids = parts.length > 1 && parts[1].isNotEmpty ? parts[1].split(',') : const <String>[];
+    final ids =
+        parts.length > 1 && parts[1].isNotEmpty
+            ? parts[1].split(',')
+            : const <String>[];
     final s = AppStrings(AppSettings.instance.languageCode);
     final time = ReminderText.time(s, slotTime);
     final alarmId = ReminderPlanner.alarmIdFor(slotTime);
-    await ReminderLog.add('notice button: $action for ${ReminderLog.time(slotTime)}');
+    await ReminderLog.add(
+      'notice button: $action for ${ReminderLog.time(slotTime)}',
+    );
 
     switch (action) {
       case _skipAction:
         await ReminderSkips.add(slotTime, ids);
         await _stopAlarm(alarmId);
-        await _showDone(s, slotTime, s.remSkippedTitle(time), s.remSkippedBody, _undoAction, s.remUndo, ids);
+        await _showDone(
+          s,
+          slotTime,
+          s.remSkippedTitle(time),
+          s.remSkippedBody,
+          _undoAction,
+          s.remUndo,
+          ids,
+        );
       case _undoAction:
         await ReminderSkips.remove(slotTime);
         await _cancelDone(slotTime);
@@ -341,12 +403,24 @@ class ReminderNotices {
         await _markDoses(doses);
         await _stopAlarm(alarmId);
         final marked = [for (final d in doses) d.medicine.id];
-        await _showDone(s, slotTime, s.remTakenTitle(time), s.remTakenBody, _undoTakenAction, s.undoMark, marked);
+        await _showDone(
+          s,
+          slotTime,
+          s.remTakenTitle(time),
+          s.remTakenBody,
+          _undoTakenAction,
+          s.undoMark,
+          marked,
+        );
       case _undoTakenAction:
         final repo = await _repository();
         final day = Medicine.doseDayOf(slotTime);
         for (final id in ids) {
-          await repo.unmarkDose(id, day, DoseTime(slotTime.hour, slotTime.minute));
+          await repo.unmarkDose(
+            id,
+            day,
+            DoseTime(slotTime.hour, slotTime.minute),
+          );
         }
         PrescriptionStore.instance?.touch();
         await _cancelDone(slotTime);
@@ -371,7 +445,11 @@ class ReminderNotices {
         id: _doneId(slotTime),
         title: title,
         body: body,
-        notificationDetails: _details(s, bigText: body, actions: [AndroidNotificationAction(undoAction, undoLabel)]),
+        notificationDetails: _details(
+          s,
+          bigText: body,
+          actions: [AndroidNotificationAction(undoAction, undoLabel)],
+        ),
         payload: '${slotTime.toIso8601String()}|${medicineIds.join(',')}',
       );
     } catch (error) {
@@ -410,7 +488,9 @@ class ReminderNotices {
   static Future<List<PlannedDose>> _dueDoses(DateTime slotTime) async {
     final repo = await _repository();
     final members = await _members();
-    final medicines = {for (final m in members) m.id: await repo.medicinesForMember(m.id)};
+    final medicines = {
+      for (final m in members) m.id: await repo.medicinesForMember(m.id),
+    };
     final slot = ReminderPlanner.slotAt(slotTime, members, medicines);
     final off = (await ReminderSkips.load())[slot.at] ?? const <String>{};
     final day = Medicine.doseDayOf(slot.at);
@@ -441,7 +521,11 @@ class ReminderNotices {
     if (doses.isEmpty) return;
     final members = await _members();
     final entries = [
-      for (final d in doses) ReminderEntry(members.firstWhere((m) => m.id == d.medicine.memberId), d.medicine),
+      for (final d in doses)
+        ReminderEntry(
+          members.firstWhere((m) => m.id == d.medicine.memberId),
+          d.medicine,
+        ),
     ];
     final slot = ReminderSlot(slotTime, entries);
     try {
@@ -473,7 +557,10 @@ Future<void> reminderNoticeBackground(NotificationResponse response) async {
     await AlarmSoundSettings.instance.load();
     await AlarmService.init();
     await ReminderNotices.ensureInitialized();
-    await ReminderNotices.handleAction(response.actionId, response.payload ?? '');
+    await ReminderNotices.handleAction(
+      response.actionId,
+      response.payload ?? '',
+    );
   } catch (error) {
     await ReminderLog.add('background notice error: $error');
   }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/reminders/vaccine_notices.dart';
 import 'package:prewev/screens/alerts/alerts_page.dart';
 import 'package:prewev/screens/family/family_page.dart';
 import 'package:prewev/screens/more/more_page.dart';
@@ -25,6 +26,29 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
   /// Tab numbers used by other screens.
   static const int _familyTab = 1;
   static const int _recordsTab = 2;
+
+  /// ধাপ H-d2: a tapped vaccine notice asks for the Records tab.
+  @override
+  void initState() {
+    super.initState();
+    if (VaccineNotices.openRecordsTab.value) {
+      _currentIndex = _recordsTab;
+      VaccineNotices.openRecordsTab.value = false;
+    }
+    VaccineNotices.openRecordsTab.addListener(_openRecordsFromNotice);
+  }
+
+  @override
+  void dispose() {
+    VaccineNotices.openRecordsTab.removeListener(_openRecordsFromNotice);
+    super.dispose();
+  }
+
+  void _openRecordsFromNotice() {
+    if (!VaccineNotices.openRecordsTab.value) return;
+    VaccineNotices.openRecordsTab.value = false;
+    if (mounted) setState(() => _currentIndex = _recordsTab);
+  }
 
   @override
   Widget build(BuildContext context) {

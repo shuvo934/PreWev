@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/localization/vaccine_strings.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/models/prescription.dart';
+import 'package:prewev/reminders/vaccine_alarm_settings.dart';
 import 'package:prewev/screens/records/prescription_detail_page.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
@@ -422,18 +424,27 @@ class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
         }
         // Confirmed medicines start on the prescription date. Times are the
         // usual ones for each part of the day in ১+০+১ (or ১+১+১+১ = 4 times).
+        // ধাপ H-e1: a usual time within 3 minutes of the vaccine alarm is
+        // moved just outside (8:00 → 7:58 when the vaccine alarm is 8:02).
+        final vaccineTime = VaccineAlarmSettings.instance.time;
+        var moved = false;
         for (final m in _confirmedMedicines) {
           final pattern = m.pattern!;
           final perDay = pattern.length == 4 ? 4 : 3;
+          final times = <DoseTime>[];
+          for (var i = 0; i < perDay; i++) {
+            if (pattern[i] == 0) continue;
+            final usual = _usualTimes[perDay]![i];
+            final time = VaccineAlarmSettings.moveAway(usual, vaccineTime, perDay);
+            if (time != usual) moved = true;
+            times.add(time);
+          }
           await store.addMedicine(
             prescriptionId: created.id,
             name: m.name,
             doseAmount: pattern.reduce((a, b) => a > b ? a : b),
             doseUnit: m.unit,
-            times: [
-              for (var i = 0; i < perDay; i++)
-                if (pattern[i] > 0) _usualTimes[perDay]![i],
-            ],
+            times: times,
             timesPerDay: perDay,
             food: m.food ?? FoodTiming.any,
             startDate: _date,
@@ -443,7 +454,12 @@ class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
           );
         }
         if (!mounted) return;
-        showAppToast(context, s.nowAddMeds);
+        showAppToast(
+          context,
+          moved
+              ? s.vacTimeMoved(DateFormatHelper.formatTime(vaccineTime.hour, vaccineTime.minute, s.language))
+              : s.nowAddMeds,
+        );
         // The details page is where medicines are added.
         navigator.pushReplacementNamed(PrescriptionDetailPage.id, arguments: created.id);
       } else {

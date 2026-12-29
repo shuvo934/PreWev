@@ -9,7 +9,9 @@ import 'package:prewev/reminders/alarm_sound_settings.dart';
 import 'package:prewev/reminders/device_settings.dart';
 import 'package:prewev/reminders/reminder_log.dart';
 import 'package:prewev/reminders/reminder_planner.dart';
+import 'package:prewev/reminders/vaccine_alarms.dart';
 import 'package:prewev/screens/reminders/alarm_ringing_page.dart';
+import 'package:prewev/screens/reminders/vaccine_alarm_page.dart';
 
 /// Opens the F1 alarm screen while a medicine alarm rings, and closes it
 /// when the alarm stops some other way (ধাপ F-b).
@@ -32,6 +34,10 @@ class AlarmRinging {
 
   /// The alarm screens open now, by alarm id.
   static final Map<int, Route<void>> _open = {};
+
+  /// Vaccine alarms seen ringing with no medicine alarm (H-e2). Only these
+  /// are moved 5 minutes when a medicine alarm starts.
+  static final Set<int> _vaccineAlone = {};
 
   /// Called once in main.dart with the app's navigator.
   static void listen(GlobalKey<NavigatorState> navigatorKey) {
@@ -69,6 +75,30 @@ class AlarmRinging {
       final route = _open.remove(id)!;
       if (route.isActive) route.navigator?.removeRoute(route);
       if (_open.isEmpty) unawaited(_finish());
+    }
+
+    // ধাপ H-e2 (D-047): the vaccine-day alarm has its own screen. Medicine
+    // first. The medicine part below is unchanged.
+    // - Vaccine rang alone first, then a medicine alarm started: the
+    //   vaccine stops and rings again 5 minutes later.
+    // - Vaccine came while a medicine alarm rang (it waits in line), or at
+    //   the very moment the medicine alarm was stopped (both can be in the
+    //   same update): nothing yet. Its screen opens with the next update,
+    //   once the medicine alarm is gone (Owner's test 12-28: it waited 5
+    //   minutes here before).
+    final medicineNow = alarms.any((a) => _isMedicine(a.id) && _slotTimes(a).isNotEmpty) || _open.keys.any(_isMedicine);
+    _vaccineAlone.removeWhere((id) => !ringing.contains(id));
+    for (final alarm in alarms.where((a) => VaccineAlarms.isVaccineAlarmId(a.id))) {
+      if (!medicineNow) {
+        _vaccineAlone.add(alarm.id);
+        if (!_open.containsKey(alarm.id)) {
+          _showVaccine(alarm, tries: 0);
+        }
+      } else if (_vaccineAlone.remove(alarm.id)) {
+        // Run after the medicine screen below has opened, so the app's
+        // "close after" choice is not changed by removing this screen.
+        Timer.run(() => _deferVaccine(alarm));
+      }
     }
 
     final medicine = alarms.where((a) => _isMedicine(a.id) && _slotTimes(a).isNotEmpty).toList()
@@ -168,6 +198,53 @@ class AlarmRinging {
     final closed = await DeviceSettings.closeApp();
     unawaited(ReminderLog.add('alarm screen done, app closed: $closed'));
     return closed;
+  }
+
+  /// "দেওয়া হয়েছে লিখুন" on the vaccine alarm (H-e2): the person wants to
+  /// use the app now, so it is not closed when the screen goes.
+  static void keepAppOpen() => _closeAfter = false;
+
+  /// Medicine first (H-e2): the vaccine screen goes, the alarm rings again
+  /// 5 minutes later.
+  static void _deferVaccine(AlarmSettings alarm) {
+    final route = _open.remove(alarm.id);
+    if (route != null && route.isActive) {
+      route.navigator?.removeRoute(route);
+    }
+    unawaited(ReminderLog.add('vaccine alarm waits for the medicine alarm: id ${alarm.id}'));
+    unawaited(VaccineAlarms.defer(alarm).catchError((Object _) {}));
+  }
+
+  /// The vaccine alarm screen (H19). Opens like the medicine screen: over
+  /// the lock screen, and the app closes after if the alarm opened it.
+  static void _showVaccine(AlarmSettings alarm, {required int tries}) {
+    final navigator = _navigatorKey?.currentState;
+    if (navigator == null) {
+      if (tries < 40) {
+        Timer(const Duration(milliseconds: 250), () => _showVaccine(alarm, tries: tries + 1));
+      }
+      return;
+    }
+    if (_open.containsKey(alarm.id)) return;
+    unawaited(ReminderLog.add('ringing: vaccine alarm id ${alarm.id}'));
+    if (_open.isEmpty) {
+      // A medicine screen that is just closing (the vaccine alarm waited
+      // behind it): keep its "close after" choice.
+      if (_closing.isEmpty) {
+        final justStarted = DateTime.now().difference(_startedAt) < const Duration(seconds: 20);
+        final onScreen = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+        _closeAfter = justStarted || !onScreen;
+      }
+      if (AlarmSoundSettings.instance.fullScreen) {
+        unawaited(DeviceSettings.showOverLock(true));
+      }
+    }
+    final route = MaterialPageRoute<void>(
+      settings: RouteSettings(name: VaccineAlarmPage.id, arguments: VaccineAlarmArgs(alarm)),
+      builder: (_) => const VaccineAlarmPage(),
+    );
+    _open[alarm.id] = route;
+    unawaited(navigator.push(route).whenComplete(() => _open.remove(alarm.id)));
   }
 
   /// When the alarm starts the app, the screens are not built yet:

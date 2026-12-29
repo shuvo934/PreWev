@@ -104,6 +104,17 @@ class PrescriptionRepository {
     return result.first['total'] as int;
   }
 
+  /// How many photos or files a member's prescriptions have
+  /// (delete-member dialog, D4).
+  Future<int> fileCountFor(String memberId) async {
+    final result = await _db.rawQuery(
+      'SELECT COUNT(*) AS total FROM $_files f JOIN $_prescriptions p ON p.id = f.prescription_id '
+      'WHERE p.member_id = ?',
+      [memberId],
+    );
+    return (result.first['total'] as int?) ?? 0;
+  }
+
   /// ================= COMPLETE (D-009) =================
 
   /// true when every medicine course has ended by [today]

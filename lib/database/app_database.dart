@@ -17,7 +17,7 @@ class AppDatabase {
   static const String fileName = 'prewev.db';
 
   /// Current database version = the highest number in [migrations].
-  static const int version = 8;
+  static const int version = 12;
 
   /// SQL steps for each version. Step N runs once, when a phone moves
   /// from version N-1 to N.
@@ -187,6 +187,89 @@ class AppDatabase {
       )
       ''',
       'CREATE INDEX idx_dose_logs_member_day ON dose_logs (member_id, dose_day)',
+    ],
+    // ধাপ H: vaccine doses a member has been given (D-045). vaccine_id is
+    // the id from the vaccine list, never a typed name. given_on NULL =
+    // "ঠিক তারিখ মনে নেই". One row per dose of a vaccine for a member.
+    // The optional vaccine card photo belongs to a batch (doses saved together).
+    9: [
+      '''
+      CREATE TABLE vaccine_records (
+        id                 TEXT PRIMARY KEY,
+        member_id          TEXT NOT NULL REFERENCES family_members (id) ON DELETE CASCADE,
+        vaccine_id         TEXT NOT NULL,
+        dose_number        INTEGER NOT NULL,
+        given_on           TEXT,
+        place              TEXT,
+        batch_id           TEXT NOT NULL,
+        next_due_override  TEXT,
+        created_at         TEXT NOT NULL,
+        updated_at         TEXT NOT NULL,
+        UNIQUE (member_id, vaccine_id, dose_number)
+      )
+      ''',
+      'CREATE INDEX idx_vaccine_records_member ON vaccine_records (member_id)',
+      '''
+      CREATE TABLE vaccine_photos (
+        batch_id    TEXT PRIMARY KEY,
+        member_id   TEXT NOT NULL REFERENCES family_members (id) ON DELETE CASCADE,
+        image       BLOB NOT NULL,
+        updated_at  TEXT NOT NULL
+      )
+      ''',
+    ],
+    // ধাপ H, D-046:
+    // - slot: the schedule dose a record fills when another vaccine was
+    //   given instead (e.g. MMR for 'mr#1'). NULL = the record is itself
+    //   the dose (vaccine_id + dose_number).
+    // - vaccine_plans: a vaccine a member is taking outside the schedule
+    //   (adults, extras). It stays when a dose's mark is removed; only
+    //   "টিকাটা মুছে ফেলুন" deletes it. next_due_on: the date the user set
+    //   for the next dose ("সামনে নেব" or the doctor's date).
+    // - vaccine_skips: schedule doses the user chose to leave out.
+    10: [
+      'ALTER TABLE vaccine_records ADD COLUMN slot TEXT',
+      '''
+      CREATE TABLE vaccine_plans (
+        id           TEXT PRIMARY KEY,
+        member_id    TEXT NOT NULL REFERENCES family_members (id) ON DELETE CASCADE,
+        vaccine_id   TEXT NOT NULL,
+        next_due_on  TEXT,
+        place        TEXT,
+        created_at   TEXT NOT NULL,
+        updated_at   TEXT NOT NULL,
+        UNIQUE (member_id, vaccine_id)
+      )
+      ''',
+      '''
+      CREATE TABLE vaccine_skips (
+        member_id   TEXT NOT NULL REFERENCES family_members (id) ON DELETE CASCADE,
+        slot        TEXT NOT NULL,
+        created_at  TEXT NOT NULL,
+        PRIMARY KEY (member_id, slot)
+      )
+      ''',
+      // Doses added by hand before plans existed get their plan, so removing
+      // a mark never makes the vaccine disappear. (Schedule vaccines of the
+      // Bangladesh list are left out: they belong to the children's schedule.)
+      '''
+      INSERT OR IGNORE INTO vaccine_plans (id, member_id, vaccine_id, created_at, updated_at)
+      SELECT lower(hex(randomblob(16))), member_id, vaccine_id, MIN(created_at), MIN(created_at)
+      FROM vaccine_records
+      WHERE vaccine_id NOT IN ('bcg', 'penta', 'opv', 'pcv', 'ipv', 'mr', 'tcv', 'hpv')
+      GROUP BY member_id, vaccine_id
+      ''',
+    ],
+    // ধাপ H, design H25–H28: how many doses the member takes of a
+    // hand-added vaccine. NULL = the number in the vaccine list.
+    11: [
+      'ALTER TABLE vaccine_plans ADD COLUMN dose_count INTEGER',
+    ],
+    // Owner's test 12-28: each dose keeps its own date. Before this, one
+    // date per vaccine (next_due_on) always landed on the first dose not
+    // given. Text like "2=2027-01-30;3=2027-03-01" (dose number = date).
+    12: [
+      'ALTER TABLE vaccine_plans ADD COLUMN dose_dates TEXT',
     ],
   };
 

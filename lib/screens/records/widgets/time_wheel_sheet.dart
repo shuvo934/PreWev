@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/localization/vaccine_strings.dart';
 import 'package:prewev/models/medicine.dart';
+import 'package:prewev/reminders/vaccine_alarm_settings.dart';
 import 'package:prewev/theme/app_colors.dart';
 
 /// Time wheel for one part of the day (approved design M4, D-040).
@@ -11,12 +13,56 @@ import 'package:prewev/theme/app_colors.dart';
 /// so a time outside the part cannot be picked. Minutes are 00–59.
 /// Returns the picked time, or null for বাতিল.
 ///
+/// [avoid] (ধাপ H-e1, design H22): the vaccine alarm time. A time within
+/// 3 minutes of it shows a yellow warning and "ঠিক আছে" cannot be pressed.
+///
 /// Built with Flutter's own ListWheelScrollView: no package needed.
 Future<DoseTime?> showTimeWheel(
   BuildContext context, {
   required int slot,
   required int timesPerDay,
   required DoseTime initial,
+  DoseTime? avoid,
+}) {
+  final s = AppStrings.of(context);
+  final hours = DaySlots.hoursOf(slot, timesPerDay);
+  return _openWheel(
+    context,
+    title: s.pickSlotTime(s.slotNames(timesPerDay)[slot]),
+    help: s.wheelHelp,
+    range: s.wheelRange(hours.first, hours.last),
+    hours: hours,
+    initial: initial,
+    avoid: avoid,
+  );
+}
+
+/// The same wheel with all 24 hours (ধাপ H-e1, the vaccine alarm time in
+/// settings). The hours start at ভোর ৪টা so the morning is near the top,
+/// and go round (রাত ৩ → ভোর ৪).
+Future<DoseTime?> showDayTimeWheel(
+  BuildContext context, {
+  required String title,
+  required String help,
+  required DoseTime initial,
+}) {
+  return _openWheel(
+    context,
+    title: title,
+    help: help,
+    hours: [for (var h = 4; h < 28; h++) h % 24],
+    initial: initial,
+  );
+}
+
+Future<DoseTime?> _openWheel(
+  BuildContext context, {
+  required String title,
+  required String help,
+  String? range,
+  required List<int> hours,
+  required DoseTime initial,
+  DoseTime? avoid,
 }) {
   return showModalBottomSheet<DoseTime>(
     context: context,
@@ -24,17 +70,37 @@ Future<DoseTime?> showTimeWheel(
     isScrollControlled: true,
     showDragHandle: true,
     backgroundColor: AppColors.of(context).background,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-    builder: (_) => _TimeWheel(slot: slot, timesPerDay: timesPerDay, initial: initial),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder:
+        (_) => _TimeWheel(
+          title: title,
+          help: help,
+          range: range,
+          hours: hours,
+          initial: initial,
+          avoid: avoid,
+        ),
   );
 }
 
 class _TimeWheel extends StatefulWidget {
-  final int slot;
-  final int timesPerDay;
+  final String title;
+  final String help;
+  final String? range;
+  final List<int> hours;
   final DoseTime initial;
+  final DoseTime? avoid;
 
-  const _TimeWheel({required this.slot, required this.timesPerDay, required this.initial});
+  const _TimeWheel({
+    required this.title,
+    required this.help,
+    required this.range,
+    required this.hours,
+    required this.initial,
+    required this.avoid,
+  });
 
   @override
   State<_TimeWheel> createState() => _TimeWheelState();
@@ -44,7 +110,10 @@ class _TimeWheelState extends State<_TimeWheel> {
   /// Height of one row in the wheels. Change this to make rows taller.
   static const double _rowHeight = 44;
 
-  late final List<int> _hours = DaySlots.hoursOf(widget.slot, widget.timesPerDay);
+  late final List<int> _hours = widget.hours;
+
+  /// All 24 hours (the vaccine time): the hour wheel goes round.
+  bool get _hoursLoop => _hours.length == 24;
   late int _hour;
   late int _minute;
   late final FixedExtentScrollController _hourController;
@@ -72,41 +141,68 @@ class _TimeWheelState extends State<_TimeWheel> {
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     final colors = AppColors.of(context);
-    final slotName = s.slotNames(widget.timesPerDay)[widget.slot];
+    final avoid = widget.avoid;
+    final clash =
+        avoid != null &&
+        VaccineAlarmSettings.clashes(DoseTime(_hour, _minute), avoid);
 
     return SafeArea(
-      child: Padding(
+      // Scrolls on a small screen when the H22 warning makes it taller.
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              s.pickSlotTime(slotName),
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: colors.text1),
+              widget.title,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: colors.text1,
+              ),
             ),
             const SizedBox(height: 2),
-            Text(s.wheelHelp, style: TextStyle(fontSize: 13, color: colors.text2)),
+            Text(
+              widget.help,
+              style: TextStyle(fontSize: 13, color: colors.text2),
+            ),
             const SizedBox(height: 14),
             Center(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                decoration: BoxDecoration(color: colors.soft, borderRadius: BorderRadius.circular(14)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.soft,
+                  borderRadius: BorderRadius.circular(14),
+                ),
                 child: Text(
                   s.wheelTime(_hour, _minute),
                   key: const Key('wheel_time'),
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: colors.primaryPressed),
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    color: colors.primaryPressed,
+                  ),
                 ),
               ),
             ),
             const SizedBox(height: 14),
             _wheels(s, colors),
-            const SizedBox(height: 10),
-            Text(
-              s.wheelRange(_hours.first, _hours.last),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: colors.text3),
-            ),
+            if (widget.range case final range?) ...[
+              const SizedBox(height: 10),
+              Text(
+                range,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: colors.text3),
+              ),
+            ],
+            if (clash) ...[
+              const SizedBox(height: 12),
+              _clashWarning(s, colors, avoid),
+            ],
             const SizedBox(height: 14),
             Row(
               children: [
@@ -119,7 +215,9 @@ class _TimeWheelState extends State<_TimeWheel> {
                         // Light teal with dark teal text, as in design M4.
                         backgroundColor: colors.container,
                         foregroundColor: colors.onContainer,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                       child: Text(s.cancel),
                     ),
@@ -131,11 +229,19 @@ class _TimeWheelState extends State<_TimeWheel> {
                     height: 48,
                     child: FilledButton.icon(
                       key: const Key('wheel_ok'),
-                      onPressed: () => Navigator.of(context).pop(DoseTime(_hour, _minute)),
+                      // H22: a time too close to the vaccine alarm cannot be chosen.
+                      onPressed:
+                          clash
+                              ? null
+                              : () => Navigator.of(
+                                context,
+                              ).pop(DoseTime(_hour, _minute)),
                       icon: const Icon(Icons.check_rounded),
                       label: Text(s.ok),
                       style: FilledButton.styleFrom(
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                     ),
                   ),
@@ -144,6 +250,56 @@ class _TimeWheelState extends State<_TimeWheel> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// H22: "সকাল ৮:৩০-এ টিকার alarm দেওয়া আছে। ৮:২৭ থেকে ৮:৩৩-এর মধ্যে …"
+  Widget _clashWarning(AppStrings s, AppColors colors, DoseTime vaccine) {
+    final (from, to) = VaccineAlarmSettings.blockedRange(vaccine);
+    return Container(
+      key: const Key('wheel_vaccine_clash'),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: colors.amberContainer,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.amber.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.warning_amber_rounded,
+            size: 20,
+            color: colors.onAmberContainer,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: s.vacClashHead(
+                      s.wheelTime(vaccine.hour, vaccine.minute),
+                    ),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  TextSpan(
+                    text: s.vacClashBody(
+                      s.vacShortTime(from),
+                      s.vacShortTime(to),
+                    ),
+                  ),
+                ],
+              ),
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.55,
+                color: colors.onAmberContainer,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -171,14 +327,22 @@ class _TimeWheelState extends State<_TimeWheel> {
                   key: const Key('wheel_hours'),
                   controller: _hourController,
                   count: _hours.length,
-                  looping: false,
+                  looping: _hoursLoop,
                   label: (i) => s.wheelHour(_hours[i]),
                   selected: (i) => _hours[i] == _hour,
-                  onChanged: (i) => setState(() => _hour = _hours[i]),
+                  onChanged:
+                      (i) => setState(() => _hour = _hours[i % _hours.length]),
                   colors: colors,
                 ),
               ),
-              Text(':', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: colors.text1)),
+              Text(
+                ':',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: colors.text1,
+                ),
+              ),
               Expanded(
                 child: _wheel(
                   key: const Key('wheel_minutes'),
@@ -232,9 +396,10 @@ class _TimeWheelState extends State<_TimeWheel> {
       diameterRatio: 1.6,
       overAndUnderCenterOpacity: 0.6,
       onSelectedItemChanged: onChanged,
-      childDelegate: looping
-          ? ListWheelChildLoopingListDelegate(children: children)
-          : ListWheelChildListDelegate(children: children),
+      childDelegate:
+          looping
+              ? ListWheelChildLoopingListDelegate(children: children)
+              : ListWheelChildListDelegate(children: children),
     );
   }
 }

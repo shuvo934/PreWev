@@ -1,6 +1,6 @@
 # PreWev — PROJECT_STATE
 
-শেষ হালনাগাদ: 2026-12-27 (G-d)
+শেষ হালনাগাদ: 2026-12-28 (H-e1)
 
 ## বর্তমান অবস্থা
 - **সম্পন্ন:** v0.1 Project Setup (Owner approved)
@@ -39,10 +39,11 @@
 - **সম্পন্ন:** G-c1 — alarm পর্দা থেকে খেয়েছি ✅
 - **সম্পন্ন:** G-c2 — আগাম notification থেকে সবাই খেয়েছি / আজ বন্ধ ✅
 - **সম্পন্ন:** G-d — দ্রুত sync ✅ → **ধাপ G সম্পূর্ণ** (2026-12-27)
-- **পরের ধাপ:** নতুন module — প্রস্তাব: টিকা (H), তারপর Backup। Owner-এর সিদ্ধান্ত বাকি।
+- **পরের ধাপ:** Backup module (Owner-এর সিদ্ধান্ত, 2026-12-29)।
 - প্রথমবার খোলার default: English + System theme (D-022)
 - App-এ এখনো Flutter-এর default counter app। কোনো PreWev code লেখা হয়নি।
 
+- **ধাপ H (টিকা):** H-a, H-b, H-c1, H-c2, H-c3, H-d1, H-d2 ✅ · design H19–H24 (টিকার alarm) অনুমোদিত · H-e1 (setting আর ৩ মিনিটের নিয়ম) ✅ · H-e2 (টিকার alarm ও screen) ✅ সব পরীক্ষা পাস · H-e3 আপাতত বাদ (D-048) · টিকার তালিকা 2026.12.3 ✅ · **ডোজের সংখ্যা বদলানো (H25–H28, DB v12) ✅** · H8/H9 তথ্যভাণ্ডার ও টিকার পাতা ✅ · লেখা উৎসের সাথে মেলানো (D-050) ✅ · H10/H-f তালিকা update (GitHub shuvo934/prewev-data, তালিকা 2026.12.6) ✅ · D4 সদস্য মোছার আসল হিসাব ✅ · **ধাপ H সম্পন্ন** (পরে দরকার হলে: H-e3, update-এ নতুন দেশ)
 ## Environment
 - macOS, Android Studio 2026.1
 - Flutter 3.50.3 (stable), Dart 3.14.3 (C1-এর পর)

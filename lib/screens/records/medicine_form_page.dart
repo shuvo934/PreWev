@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/localization/vaccine_strings.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/reminders/reminder_sync.dart';
+import 'package:prewev/reminders/vaccine_alarm_settings.dart';
 import 'package:prewev/screens/records/prescription_detail_page.dart';
 import 'package:prewev/screens/records/widgets/time_wheel_sheet.dart';
 import 'package:prewev/screens/reminders/reminder_warning_banner.dart';
@@ -498,9 +500,19 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
   /// Opens the time wheel (M4) with only this part's hours.
   Future<void> _pickTime(int index) async {
     final current = _slots[index] ?? _defaultTimes[_timesPerDay]![index];
-    final picked = await showTimeWheel(context, slot: index, timesPerDay: _timesPerDay, initial: current);
+    final picked = await showTimeWheel(
+      context,
+      slot: index,
+      timesPerDay: _timesPerDay,
+      initial: current,
+      // H22: a time within 3 minutes of the vaccine alarm is not allowed.
+      avoid: VaccineAlarmSettings.instance.time,
+    );
     if (picked == null || !mounted) return;
-    setState(() => _slots[index] = picked);
+    setState(() {
+      _slots[index] = picked;
+      _slotError = null;
+    });
   }
 
   /// ================= HOW OFTEN =================
@@ -866,16 +878,39 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
     } catch (_) {}
   }
 
+  /// ধাপ H-e1 (H22): a NEW time within 3 minutes of the vaccine alarm
+  /// (for example the usual 8:00 when the vaccine alarm is at 8:02).
+  /// Times the medicine already had are left alone, so an old medicine can
+  /// still be saved; the alarms handle those (ধাপ H-e2). Returns the
+  /// vaccine alarm time, or null if there is no clash.
+  DoseTime? _vaccineClash(List<DoseTime> times) {
+    final vaccine = VaccineAlarmSettings.instance.time;
+    final old = _args.medicine?.times ?? const <DoseTime>[];
+    for (final time in times) {
+      if (!old.contains(time) && VaccineAlarmSettings.clashes(time, vaccine)) {
+        return vaccine;
+      }
+    }
+    return null;
+  }
+
+  String _clashText(AppStrings s, DoseTime vaccine) {
+    final (from, to) = VaccineAlarmSettings.blockedRange(vaccine);
+    return s.vacClashHead(DateFormatHelper.formatTime(vaccine.hour, vaccine.minute, s.language)) +
+        s.vacClashBody(s.vacShortTime(from), s.vacShortTime(to));
+  }
+
   Future<void> _save() async {
     final s = AppStrings.of(context);
     final name = _nameController.text.trim();
     final times = _chosenTimes;
 
+    final clash = _vaccineClash(times);
     setState(() {
       _nameError = name.isEmpty ? s.errMedName : null;
-      _slotError = times.isEmpty ? s.errSlot : null;
+      _slotError = times.isEmpty ? s.errSlot : (clash != null ? _clashText(s, clash) : null);
     });
-    if (name.isEmpty || times.isEmpty) return;
+    if (name.isEmpty || times.isEmpty || clash != null) return;
     if (_durationKind == DurationKind.endDate && _end == null) {
       await _pickEnd();
       if (_end == null) return;

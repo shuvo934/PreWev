@@ -69,7 +69,8 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
-
+  assets:
+    - assets/vaccines/vaccine_data.json
   # ===== PreWev fonts =====
   # Poppins = English, Hind Siliguri = Bangla (both OFL licensed, see assets/fonts/OFL-*.txt)
   fonts:
