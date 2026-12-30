@@ -19,7 +19,7 @@ import 'package:prewev/state/vaccine_store.dart';
 import 'package:prewev/utilities/app_settings.dart';
 import 'package:prewev/vaccines/vaccine_planner.dart';
 
-/// "পরের দিনের সারাংশ" settings (approved design R7, D-056):
+/// "চিহ্ন বাকি থাকলে মনে করানো" (Reminder for unmarked) settings (approved design R7, D-056):
 /// on or off (on by default) and the time it comes (default সকাল ৯:০০).
 class DailySummarySettings extends ChangeNotifier {
   static final DailySummarySettings instance = DailySummarySettings._();
@@ -43,10 +43,7 @@ class DailySummarySettings extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       _on = prefs.getBool(_onKey) ?? true;
       final minute = prefs.getInt(_minuteKey);
-      _time =
-          minute == null || minute < 0 || minute >= 24 * 60
-              ? defaultTime
-              : DoseTime(minute ~/ 60, minute % 60);
+      _time = minute == null || minute < 0 || minute >= 24 * 60 ? defaultTime : DoseTime(minute ~/ 60, minute % 60);
     } catch (_) {
       _on = true;
       _time = defaultTime;
@@ -127,16 +124,8 @@ class DailySummary {
   /// otherwise tomorrow.
   @visibleForTesting
   static DateTime nextAt(DoseTime time, DateTime now) {
-    final today = DateTime(
-      now.year,
-      now.month,
-      now.day,
-      time.hour,
-      time.minute,
-    );
-    return today.isAfter(now)
-        ? today
-        : DateTime(now.year, now.month, now.day + 1, time.hour, time.minute);
+    final today = DateTime(now.year, now.month, now.day, time.hour, time.minute);
+    return today.isAfter(now) ? today : DateTime(now.year, now.month, now.day + 1, time.hour, time.minute);
   }
 
   /// The day a summary at [at] is about: the dose day before.
@@ -151,8 +140,7 @@ class DailySummary {
     try {
       if (!await ReminderNotices.ensureInitialized()) return;
       final settings = DailySummarySettings.instance;
-      final allowed =
-          settings.on && await ReminderPermissions.notificationsOn() != false;
+      final allowed = settings.on && await ReminderPermissions.notificationsOn() != false;
       if (!allowed) {
         await ReminderNotices.plugin.cancel(id: id);
         return;
@@ -195,20 +183,11 @@ class DailySummary {
     final vaccines = VaccineStore.instance;
     if (family == null) return const [];
     // The primary account first, then the others in the family order.
-    final members = [
-      ...family.members.where((m) => m.isPrimary),
-      ...family.members.where((m) => !m.isPrimary),
-    ];
+    final members = [...family.members.where((m) => m.isPrimary), ...family.members.where((m) => !m.isPrimary)];
     final result = <SummaryPerson>[];
     for (final member in members) {
-      final meds =
-          prescriptions == null
-              ? const <String>[]
-              : await _medicines(s, prescriptions, member, day);
-      final shots =
-          vaccines == null
-              ? const <String>[]
-              : await _vaccines(s, vaccines, member, day);
+      final meds = prescriptions == null ? const <String>[] : await _medicines(s, prescriptions, member, day);
+      final shots = vaccines == null ? const <String>[] : await _vaccines(s, vaccines, member, day);
       if (meds.isNotEmpty || shots.isNotEmpty) {
         result.add(SummaryPerson(ReminderText.member(s, member), meds, shots));
       }
@@ -226,19 +205,12 @@ class DailySummary {
     final doses = await store.repository.dosesOn(member.id, day);
     return [
       for (final dose in doses)
-        if (dose.medicine.reminderOn &&
-            !logs.containsKey(dose.key) &&
-            !dose.at.isBefore(dose.medicine.trackedSince))
+        if (dose.medicine.reminderOn && !logs.containsKey(dose.key) && !dose.at.isBefore(dose.medicine.trackedSince))
           '${dose.medicine.name} ${ReminderText.time(s, dose.at)}',
     ];
   }
 
-  static Future<List<String>> _vaccines(
-    AppStrings s,
-    VaccineStore store,
-    FamilyMember member,
-    DateTime day,
-  ) async {
+  static Future<List<String>> _vaccines(AppStrings s, VaccineStore store, FamilyMember member, DateTime day) async {
     final catalog = await store.catalog();
     final items = UpcomingVaccines.forMember(
       member: member,
@@ -251,25 +223,19 @@ class DailySummary {
     );
     return [
       for (final item in items)
-        if (item.due.year == day.year &&
-            item.due.month == day.month &&
-            item.due.day == day.day)
+        if (item.due.year == day.year && item.due.month == day.month && item.due.day == day.day)
           ...VaccineNotices.doseNames(s, item),
     ];
   }
 
   /// The notification's title and text; null when nothing is missing.
   @visibleForTesting
-  static ({String title, String body})? compose(
-    AppStrings s,
-    List<SummaryPerson> people,
-  ) {
+  static ({String title, String body})? compose(AppStrings s, List<SummaryPerson> people) {
     if (people.isEmpty) return null;
     final meds = people.fold<int>(0, (n, p) => n + p.medicines.length);
     final shots = people.fold<int>(0, (n, p) => n + p.vaccines.length);
     final lines = [
-      for (final p in people.take(maxLines))
-        '${p.name}: ${[...p.medicines, ...p.vaccines.map(s.summaryVaccine)].join(', ')}',
+      for (final p in people.take(maxLines)) '${p.name}: ${[...p.medicines, ...p.vaccines.map(s.summaryVaccine)].join(', ')}',
       if (people.length > maxLines) s.summaryMore(people.length - maxLines),
       s.summaryHint,
     ];
