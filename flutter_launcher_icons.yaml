@@ -8,4 +8,6 @@ flutter_launcher_icons:
   # Android 8+ "adaptive" icon: logo in front, soft white–teal behind.
   adaptive_icon_foreground: "assets/brand/icon_foreground.png"
   adaptive_icon_background: "assets/brand/icon_background.png"
+  # No extra shrinking: the picture already has the right margin.
+  adaptive_icon_foreground_inset: 0
   min_sdk_android: 21
