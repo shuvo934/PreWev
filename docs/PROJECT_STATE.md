@@ -39,7 +39,8 @@
 - **সম্পন্ন:** G-c1 — alarm পর্দা থেকে খেয়েছি ✅
 - **সম্পন্ন:** G-c2 — আগাম notification থেকে সবাই খেয়েছি / আজ বন্ধ ✅
 - **সম্পন্ন:** G-d — দ্রুত sync ✅ → **ধাপ G সম্পূর্ণ** (2026-12-27)
-- **পরের ধাপ:** Backup module (Owner-এর সিদ্ধান্ত, 2026-12-29)।
+- **পরের ধাপ:** ধাপ J — Weather (Owner-এর সিদ্ধান্ত, 2026-12-29), তারপর Backup module, তারপর ধাপ I — স্বাস্থ্য প্রোফাইল।
+- **আজ (12-29) শেষ হওয়া:** H10 তালিকা update, D4 মোছার হিসাব, H29–H34, E3b–E3d, R1–R9 (setting তিন ভাগ, টিকার alarm switch, সারাংশ, alarm কতক্ষণ বাজবে)। Owner-এর phone পরীক্ষা ও call-এর পরীক্ষা বাকি।
 - প্রথমবার খোলার default: English + System theme (D-022)
 - App-এ এখনো Flutter-এর default counter app। কোনো PreWev code লেখা হয়নি।
 

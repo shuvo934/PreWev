@@ -8,6 +8,8 @@ import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/localization/vaccine_strings.dart';
 import 'package:prewev/reminders/alarm_ringing.dart';
 import 'package:prewev/reminders/alarm_service.dart';
+import 'package:prewev/reminders/alarm_sound_settings.dart';
+import 'package:prewev/reminders/reminder_log.dart';
 import 'package:prewev/reminders/vaccine_alarm_settings.dart';
 import 'package:prewev/reminders/vaccine_alarms.dart';
 import 'package:prewev/reminders/vaccine_notices.dart';
@@ -59,10 +61,32 @@ class _VaccineAlarmPageState extends State<VaccineAlarmPage> {
     return DateTime(day.year, day.month, day.day);
   }
 
+  /// R8 (D-057): "নিজে বাছুন" — after that many minutes the screen does
+  /// exactly what its stop button does. Nothing is written.
+  Timer? _autoStop;
+  bool _autoStopSet = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _people ??= _load();
+    if (!_autoStopSet) {
+      _autoStopSet = true;
+      final minutes = AlarmSoundSettings.instance.ringMinutes;
+      if (minutes != null) {
+        _autoStop = Timer(Duration(minutes: minutes), () {
+          if (!mounted || _busy) return;
+          unawaited(ReminderLog.add('vaccine alarm stopped by itself after $minutes min: id ${_args.alarm.id}'));
+          unawaited(_stop());
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _autoStop?.cancel();
+    super.dispose();
   }
 
   Future<List<VaccineDayPerson>> _load() async {

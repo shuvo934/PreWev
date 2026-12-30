@@ -191,6 +191,13 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
         const SizedBox(height: 10),
         Text(s.remSoundNote, style: TextStyle(fontSize: 12, height: 1.6, color: colors.text2)),
         const SizedBox(height: 16),
+        // R8–R9 (D-057): how long an alarm rings.
+        _sectionTitle(colors, s.ringSection),
+        ListenableBuilder(
+          listenable: AlarmSoundSettings.instance,
+          builder: (context, _) => _ringPart(s, colors),
+        ),
+        const SizedBox(height: 16),
         // R7 (D-056): the next-day summary.
         _sectionTitle(colors, s.summarySection),
         ListenableBuilder(
@@ -200,6 +207,124 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
         const SizedBox(height: 16),
         _logSection(s, colors),
       ];
+
+  /// R8–R9: "নিজে বাছুন" (− N মিনিট +) or "একটানা" (the default).
+  Widget _ringPart(AppStrings s, AppColors colors) {
+    final sound = AlarmSoundSettings.instance;
+    final custom = sound.ringMinutes != null;
+    final minutes = sound.ringCustomMinutes;
+    Widget step(String key, IconData icon, VoidCallback? onTap) => SizedBox(
+          width: 44,
+          height: 44,
+          child: OutlinedButton(
+            key: Key(key),
+            onPressed: onTap,
+            style: OutlinedButton.styleFrom(
+              padding: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              side: BorderSide(color: onTap == null ? colors.border : colors.primary, width: 1.5),
+            ),
+            child: Icon(icon, size: 20),
+          ),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _choice(
+                colors,
+                key: 'ring_custom',
+                label: s.ringCustom,
+                selected: custom,
+                onTap: () => sound.setRingCustom(true),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: _choice(
+                colors,
+                key: 'ring_continuous',
+                label: s.ringContinuous,
+                selected: !custom,
+                onTap: () => sound.setRingCustom(false),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (custom)
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: colors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.ringHowLong, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: colors.text1)),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    step(
+                      'ring_minus',
+                      Icons.remove_rounded,
+                      minutes > AlarmSoundSettings.ringMin ? () => sound.setRingCustomMinutes(minutes - 1) : null,
+                    ),
+                    SizedBox(
+                      width: 110,
+                      child: Text(
+                        s.ringMinutes(minutes),
+                        key: const Key('ring_value'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: colors.text1),
+                      ),
+                    ),
+                    step(
+                      'ring_plus',
+                      Icons.add_rounded,
+                      minutes < AlarmSoundSettings.ringMax ? () => sound.setRingCustomMinutes(minutes + 1) : null,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(s.ringCustomNote, style: TextStyle(fontSize: 12, height: 1.55, color: colors.text2)),
+              ],
+            ),
+          )
+        else
+          Text(s.ringContinuousNote, style: TextStyle(fontSize: 12, height: 1.55, color: colors.text2)),
+        // 12-30: without the alarm screen the app is not running, so it
+        // cannot count the minutes (see KNOWN_ISSUES).
+        if (custom && !sound.fullScreen) ...[
+          const SizedBox(height: 10),
+          Container(
+            key: const Key('ring_needs_screen'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(color: colors.amberContainer, borderRadius: BorderRadius.circular(12)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.warning_amber_rounded, size: 18, color: colors.onAmberContainer),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    s.ringNeedsScreen,
+                    style: TextStyle(fontSize: 12.5, height: 1.5, color: colors.onAmberContainer),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text(s.ringCommonNote, style: TextStyle(fontSize: 12, height: 1.55, color: colors.text2)),
+      ],
+    );
+  }
 
   /// R7: "গতকালের হিসাব" switch, and when it comes (faded while off).
   Widget _summaryPart(AppStrings s, AppColors colors) {

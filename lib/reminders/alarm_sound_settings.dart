@@ -23,6 +23,13 @@ class AlarmSoundSettings extends ChangeNotifier {
   static const String _snoozeKey = 'alarm_snooze_minutes';
   static const String _earlyKey = 'alarm_early_minutes';
   static const String _fullScreenKey = 'alarm_full_screen';
+  static const String _ringKey = 'alarm_ring_minutes';
+  static const String _ringCustomKey = 'alarm_ring_custom_minutes';
+
+  /// R8 (D-057): "নিজে বাছুন" — 1 to 60 minutes; 5 the first time.
+  static const int ringMin = 1;
+  static const int ringMax = 60;
+  static const int ringDefaultCustom = 5;
 
   /// Early notice choices (F5/F6). 0 = off. Default 15.
   static const List<int> earlyChoices = [0, 10, 15, 30];
@@ -39,6 +46,8 @@ class AlarmSoundSettings extends ChangeNotifier {
   int _snoozeMinutes = 10;
   int _earlyMinutes = 15;
   bool _fullScreen = true;
+  bool _ringCustom = false;
+  int _ringCustomMinutes = ringDefaultCustom;
 
   /// The copied file, or null for the phone's alarm sound.
   String? get soundPath => _path;
@@ -51,6 +60,13 @@ class AlarmSoundSettings extends ChangeNotifier {
 
   /// F5: open the alarm screen by itself (also over the lock screen).
   bool get fullScreen => _fullScreen;
+
+  /// R8–R9 (D-057): how long an alarm rings before it stops by itself.
+  /// null = "একটানা" (until stopped; the default, as before).
+  int? get ringMinutes => _ringCustom ? _ringCustomMinutes : null;
+
+  /// The "নিজে বাছুন" number, kept while "একটানা" is chosen.
+  int get ringCustomMinutes => _ringCustomMinutes;
 
   Future<void> load() async {
     try {
@@ -65,6 +81,10 @@ class AlarmSoundSettings extends ChangeNotifier {
       final early = prefs.getInt(_earlyKey) ?? 15;
       _earlyMinutes = earlyChoices.contains(early) ? early : 15;
       _fullScreen = prefs.getBool(_fullScreenKey) ?? true;
+      final ring = prefs.getInt(_ringKey) ?? 0;
+      _ringCustom = ring >= ringMin && ring <= ringMax;
+      final custom = prefs.getInt(_ringCustomKey) ?? ringDefaultCustom;
+      _ringCustomMinutes = custom >= ringMin && custom <= ringMax ? custom : ringDefaultCustom;
     } catch (_) {
       _path = null;
       _name = null;
@@ -119,6 +139,23 @@ class AlarmSoundSettings extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_vibrateKey, value);
+  }
+
+  /// "একটানা" (false) or "নিজে বাছুন" (true).
+  Future<void> setRingCustom(bool custom) async {
+    _ringCustom = custom;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_ringKey, custom ? _ringCustomMinutes : 0);
+  }
+
+  /// The "নিজে বাছুন" minutes (kept between 1 and 60).
+  Future<void> setRingCustomMinutes(int minutes) async {
+    _ringCustomMinutes = minutes.clamp(ringMin, ringMax);
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_ringCustomKey, _ringCustomMinutes);
+    if (_ringCustom) await prefs.setInt(_ringKey, _ringCustomMinutes);
   }
 
   Future<void> setSnoozeMinutes(int minutes) async {

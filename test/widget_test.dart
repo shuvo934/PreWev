@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:prewev/reminders/alarm_sound_settings.dart';
 import 'package:prewev/reminders/vaccine_notices.dart';
 import 'package:prewev/reminders/vaccine_alarm_settings.dart';
 import 'package:prewev/main.dart';
@@ -2352,6 +2353,56 @@ void main() {
       expect(prefs.getBool('vaccine_alarm_on'), isFalse);
     },
   );
+
+  /// ================= D-057: ALARM RING LENGTH =================
+  testWidgets('R8: with "Choose", the alarm screen stops by itself like its Stop button', (tester) async {
+    addTearDown(() => AlarmSoundSettings.instance.setRingCustom(false));
+    final family = await openApp(tester);
+    final today = DateTime.now();
+    await tester.runAsync(
+      () => testPrescriptions.addQuickMedicine(
+        memberId: family.primary!.id,
+        name: 'Fexo 120mg',
+        doseAmount: 1,
+        doseUnit: DoseUnit.tablet,
+        times: const [DoseTime(22, 0)],
+        food: FoodTiming.after,
+        startDate: today,
+        durationKind: DurationKind.days,
+        durationDays: 5,
+      ),
+    );
+    await AlarmSoundSettings.instance.setRingCustom(true);
+    await AlarmSoundSettings.instance.setRingCustomMinutes(2);
+    expect(AlarmSoundSettings.instance.ringMinutes, 2);
+
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .pushNamed(
+          AlarmRingingPage.id,
+          arguments: AlarmRingingArgs(
+            alarmId: 123457,
+            slotTime: DateTime(today.year, today.month, today.day, 22),
+          ),
+        );
+    await tester.pumpAndSettle();
+    expect(find.byType(AlarmRingingPage), findsOneWidget);
+
+    // Not yet after one minute.
+    await tester.pump(const Duration(minutes: 1));
+    expect(find.byType(AlarmRingingPage), findsOneWidget);
+
+    // After two minutes it leaves the same way as "Stop" (nothing marked).
+    await tester.pump(const Duration(minutes: 1, seconds: 1));
+    await tester.pump(const Duration(seconds: 4)); // the alarm plugin's 3-second limit
+    await tester.pump(const Duration(seconds: 3)); // …and our Android channel's
+    await tester.pumpAndSettle();
+    expect(find.byType(AlarmRingingPage), findsNothing);
+    final logs = await tester.runAsync(
+      () => testPrescriptions.repository.doseLogs(family.primary!.id, today, today),
+    );
+    expect(logs, isEmpty);
+  });
 }
 
 /// A real 1 × 1 pixel PNG, used as a "photo" in tests.

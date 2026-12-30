@@ -9,6 +9,7 @@ import 'package:prewev/models/medicine.dart';
 import 'package:prewev/reminders/alarm_ringing.dart';
 import 'package:prewev/reminders/alarm_service.dart';
 import 'package:prewev/reminders/alarm_sound_settings.dart';
+import 'package:prewev/reminders/reminder_log.dart';
 import 'package:prewev/reminders/reminder_planner.dart';
 import 'package:prewev/reminders/reminder_skips.dart';
 import 'package:prewev/reminders/reminder_text.dart';
@@ -72,10 +73,32 @@ class _AlarmRingingPageState extends State<AlarmRingingPage> {
   /// Members whose tick is off ("খাইনি এখনো"). Everyone else is ticked.
   final Set<String> _notTaken = {};
 
+  /// R8 (D-057): "নিজে বাছুন" — after that many minutes the screen does
+  /// exactly what its "শুধু বন্ধ করুন" button does. Nothing is written.
+  Timer? _autoStop;
+  bool _autoStopSet = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _slots ??= _load();
+    if (!_autoStopSet) {
+      _autoStopSet = true;
+      final minutes = AlarmSoundSettings.instance.ringMinutes;
+      if (minutes != null) {
+        _autoStop = Timer(Duration(minutes: minutes), () {
+          if (!mounted || _busy) return;
+          unawaited(ReminderLog.add('alarm stopped by itself after $minutes min: id ${_args.alarmId}'));
+          unawaited(_stop());
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _autoStop?.cancel();
+    super.dispose();
   }
 
   Future<List<ReminderSlot>> _load() async {

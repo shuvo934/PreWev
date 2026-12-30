@@ -434,8 +434,8 @@ class AppStrings {
     'rem_early_channel': 'আগাম reminder',
     'rem_perm_battery': 'Battery saver থেকে ছাড়',
     'rem_perm_battery_sub': 'Battery বাঁচাতে phone যেন reminder বন্ধ না করে',
-    'rem_full_toggle': 'Lock screen-এ পুরো পর্দা',
-    'rem_full_toggle_sub': 'বন্ধ করলে শুধু notification আসবে',
+    'rem_full_toggle': 'Alarm বাজলে alarm screen খুলবে',
+    'rem_full_toggle_sub': 'বন্ধ করলে শুধু notification আসবে — alarm screen খুলবে না, আর নিজে বাছা সময়ে alarm নিজে থামবে না',
     'ph_title': 'আপনার phone: {brand}',
     'ph_intro': 'এই phone নিজের নিয়মে app বন্ধ করে দিতে পারে, তখন reminder বাজে না। নিচের সেটিংগুলো চালু করে "করেছি" টিক দিন, তারপর পরীক্ষা alarm দিয়ে মিলিয়ে নিন।',
     'ph_done': 'করেছি',
@@ -871,8 +871,8 @@ class AppStrings {
     'rem_early_channel': 'Early reminders',
     'rem_perm_battery': 'No battery restrictions',
     'rem_perm_battery_sub': 'So the phone does not stop reminders to save battery',
-    'rem_full_toggle': 'Full screen on lock screen',
-    'rem_full_toggle_sub': 'Off: only a notification comes',
+    'rem_full_toggle': 'Open the alarm screen when it rings',
+    'rem_full_toggle_sub': 'Off: only a notification comes — no alarm screen, and the alarm does not stop by itself at the chosen time',
     'ph_title': 'Your phone: {brand}',
     'ph_intro': 'This phone can close apps by its own rules, and then reminders do not ring. Turn on the settings below, tick "Done", then check with the test alarm.',
     'ph_done': 'Done',
@@ -1452,6 +1452,25 @@ class AppStrings {
   String get remVacTitle => text('rem_vac_title');
   String get remVacSub => text('rem_vac_sub');
   String get remSection => text('rem_section');
+
+  /// ================= R8–R9: ALARM RING LENGTH (D-057) =================
+  String get ringSection => language == 'bn' ? 'Alarm কতক্ষণ বাজবে' : 'How long the alarm rings';
+  String get ringCustom => language == 'bn' ? 'নিজে বাছুন' : 'Choose';
+  String get ringContinuous => language == 'bn' ? 'একটানা' : 'Until stopped';
+  String get ringHowLong => language == 'bn' ? 'কত মিনিট বাজবে' : 'Minutes it rings';
+  String ringMinutes(int n) => language == 'bn' ? '${number(n)} মিনিট' : '$n ${n == 1 ? 'minute' : 'minutes'}';
+  String get ringCustomNote => language == 'bn'
+      ? '১ থেকে ৬০ মিনিট। এর পরে alarm নিজে থেমে যাবে — ডোজ চিহ্ন ছাড়া থাকবে, আজ পাতার "চিহ্ন বাকি" আর পরের দিনের সারাংশে দেখাবে।'
+      : '1 to 60 minutes. Then the alarm stops by itself — the dose stays unmarked and shows in "Not marked" on Today and in the next-day summary.';
+  String get ringContinuousNote => language == 'bn'
+      ? 'আপনি বন্ধ না করা পর্যন্ত alarm বাজতে থাকবে।'
+      : 'The alarm keeps ringing until you stop it.';
+  String get ringNeedsScreen => language == 'bn'
+      ? '"Alarm বাজলে alarm screen খুলবে" বন্ধ আছে — তাই alarm নিজে থামবে না, বন্ধ না করা পর্যন্ত বাজবে।'
+      : '"Open the alarm screen when it rings" is off — so the alarm will not stop by itself; it rings until stopped.';
+  String get ringCommonNote => language == 'bn'
+      ? 'ওষুধ আর টিকা, দুটোর alarm-এ একই নিয়ম। Snooze-এর পরে আবার বাজলে আবার এই সময় গোনা হয়।'
+      : 'The same for medicine and vaccine alarms. After a snooze it counts again.';
 
   /// ================= R6–R7: NEXT-DAY SUMMARY (D-056) =================
   bool get _isBn => language == 'bn';
