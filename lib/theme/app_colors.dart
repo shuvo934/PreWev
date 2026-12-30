@@ -43,6 +43,12 @@ class AppColors {
   final Color infoContainer;
   final Color onInfoContainer;
 
+  /// ================= WEATHER CARD (ধাপ J, design J1–J2b) =================
+  final Color cloud; // cloud icon
+  final Color muted; // "--°C" placeholders, dots not chosen
+  final Color orangeContainer; // AQI "সংবেদনশীলদের জন্য অস্বাস্থ্যকর"
+  final Color onOrangeContainer;
+
   const AppColors({
     required this.primary,
     required this.onPrimary,
@@ -70,6 +76,10 @@ class AppColors {
     required this.info,
     required this.infoContainer,
     required this.onInfoContainer,
+    required this.cloud,
+    required this.muted,
+    required this.orangeContainer,
+    required this.onOrangeContainer,
   });
 
   /// ================= LIGHT THEME =================
@@ -100,6 +110,10 @@ class AppColors {
     info: Color(0xFF2F6FDB),
     infoContainer: Color(0xFFE5EEFC),
     onInfoContainer: Color(0xFF1F4FA8),
+    cloud: Color(0xFF9FB4B5),
+    muted: Color(0xFFB5C6C6),
+    orangeContainer: Color(0xFFFFE9D6),
+    onOrangeContainer: Color(0xFF9A4A00),
   );
 
   /// ================= DARK THEME =================
@@ -130,6 +144,10 @@ class AppColors {
     info: Color(0xFF7BA7F5),
     infoContainer: Color(0xFF18284A),
     onInfoContainer: Color(0xFFC6D8FB),
+    cloud: Color(0xFF7E9698),
+    muted: Color(0xFF4A6264),
+    orangeContainer: Color(0xFF452A12),
+    onOrangeContainer: Color(0xFFFFCFA3),
   );
 
   /// ================= LOGO COLORS =================

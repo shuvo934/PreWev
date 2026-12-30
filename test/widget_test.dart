@@ -24,7 +24,9 @@ import 'package:prewev/utilities/attachment_picker.dart';
 import 'package:prewev/utilities/ocr_reader.dart';
 import 'package:prewev/screens/family/widgets/member_form.dart';
 import 'package:prewev/screens/first_run/first_run_page.dart';
+import 'package:prewev/screens/first_run/permissions_page.dart';
 import 'package:prewev/screens/more/more_page.dart';
+import 'package:prewev/screens/more/reminder_settings_page.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/state/vaccine_store.dart';
@@ -35,7 +37,10 @@ import 'package:prewev/utilities/bangla_digits.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/widgets/attachment_thumb.dart';
 import 'package:prewev/widgets/member_avatar.dart';
+import 'package:prewev/weather/phone_location.dart';
+import 'package:prewev/weather/weather_store.dart';
 
+import 'helpers/fake_weather.dart';
 import 'helpers/test_store.dart';
 
 /// Finds a tab label inside the bottom navigation only.
@@ -183,6 +188,14 @@ FilledButton createButton(WidgetTester tester) => tester.widget<FilledButton>(
 
 /// Scrolls the Today screen until [finder] is on screen.
 /// Needed because lower cards are not built until they scroll into view.
+/// Scrolls the weather area page (J3) until [finder] shows; a negative
+/// [step] scrolls back up.
+Future<void> scrollAreasTo(WidgetTester tester, Finder finder, {double step = 150}) async {
+  final list = find.descendant(of: find.byKey(const Key('weather_area_list')), matching: find.byType(Scrollable));
+  await tester.scrollUntilVisible(finder, step, scrollable: list.first);
+  await tester.pumpAndSettle();
+}
+
 Future<void> scrollTodayTo(WidgetTester tester, Finder finder) async {
   final todayList = find.descendant(
     of: find.byType(TodayPage),
@@ -198,6 +211,8 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     AppSettings.instance.resetToDefaults();
+    // ধাপ J: no real location or internet in tests.
+    resetWeather();
   });
 
   /// ================= FIRST OPEN (D-022) =================
@@ -634,8 +649,10 @@ void main() {
     await openApp(tester, bangla: true);
 
     expect(find.textContaining('আহসান'), findsOneWidget);
-    expect(find.textContaining('নমুনা তথ্য'), findsOneWidget);
-    expect(find.text('২৮°C'), findsOneWidget);
+    // ধাপ J: the sample banner is gone; without location the weather card
+    // waits (J2).
+    expect(find.textContaining('নমুনা তথ্য'), findsNothing);
+    expect(find.text('আবহাওয়া দেখতে location দিন'), findsOneWidget);
 
     for (final text in [
       'আজকের ওষুধ',
@@ -902,7 +919,7 @@ void main() {
   ) async {
     await openApp(tester);
 
-    expect(find.text('28°C'), findsOneWidget);
+    expect(find.text('Allow location to see the weather'), findsOneWidget);
     for (final text in ['No medicines added yet', 'Add a vaccine']) {
       await scrollTodayTo(tester, find.text(text));
       expect(find.text(text), findsOneWidget);
@@ -976,6 +993,11 @@ void main() {
       expect(createButton(tester).onPressed, isNotNull);
 
       await tester.tap(find.widgetWithText(FilledButton, 'Create my profile'));
+      await tester.pumpAndSettle();
+
+      // J5: the two permissions come next; "Start" opens the app.
+      expect(find.text('Two permissions'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('perm_start')));
       await tester.pumpAndSettle();
 
       // The main app is open now, on the Today tab.
@@ -2402,6 +2424,194 @@ void main() {
       () => testPrescriptions.repository.doseLogs(family.primary!.id, today, today),
     );
     expect(logs, isEmpty);
+  });
+
+  /// ================= J: WEATHER (D-058) =================
+  testWidgets('J1: real weather on Today; sync again at once says "just updated"', (tester) async {
+    final meteo = FakeOpenMeteo();
+    resetWeather(
+      meteo: meteo,
+      location: FakePhoneLocation(state: LocationAccess.ready, fix: const PhoneFix(23.85, 90.26, 'সাভার')),
+    );
+    await openApp(tester, bangla: true);
+    await tester.pumpAndSettle();
+
+    expect(find.text('২৮°C'), findsOneWidget);
+    expect(find.text('সাভার · আংশিক মেঘলা'), findsOneWidget);
+    expect(find.text('আর্দ্রতা ৭০%'), findsOneWidget);
+    expect(find.text('AQI ১৫২ · অস্বাস্থ্যকর'), findsOneWidget);
+    expect(find.textContaining('বর্তমান অবস্থান · আপডেট'), findsOneWidget);
+    expect(find.text('Open-Meteo'), findsNothing); // named on J3 (Owner, 12-30)
+    expect(meteo.forecasts, 1);
+
+    await tester.tap(find.byKey(const Key('weather_sync')));
+    await pumpUntilFound(tester, find.text('এইমাত্র আপডেট হয়েছে'));
+    expect(find.text('এইমাত্র আপডেট হয়েছে'), findsOneWidget);
+    expect(meteo.forecasts, 1);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('J2: waiting card; "চালু করুন" asks for location, then fills in', (tester) async {
+    final location = resetWeather(
+      meteo: FakeOpenMeteo(),
+      location: FakePhoneLocation(afterAsk: LocationAccess.ready, fix: const PhoneFix(23.85, 90.26, 'সাভার')),
+    );
+    await openApp(tester, bangla: true);
+    expect(find.text('--°C'), findsOneWidget);
+    expect(find.text('আবহাওয়া দেখতে location দিন'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('weather_button')));
+    await tester.pumpAndSettle();
+    expect(location.asked, 1);
+    expect(find.text('২৮°C'), findsOneWidget);
+  });
+
+  testWidgets('J2b: location off → "Turn on" opens the Location settings', (tester) async {
+    final location = resetWeather(location: FakePhoneLocation(state: LocationAccess.serviceOff));
+    await openApp(tester);
+    expect(find.text("The phone's location is off"), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('weather_button')));
+    await tester.pumpAndSettle();
+    expect(location.openedLocationSettings, 1);
+  });
+
+  testWidgets('J3/J4: add an area by name; it becomes the second card', (tester) async {
+    resetWeather(
+      meteo: FakeOpenMeteo(),
+      location: FakePhoneLocation(state: LocationAccess.ready, fix: const PhoneFix(23.85, 90.26, 'Savar')),
+    );
+    await openApp(tester);
+    await tester.tap(find.byKey(const Key('weather_card')));
+    await tester.pumpAndSettle();
+    expect(find.text('Weather areas'), findsOneWidget);
+    expect(find.text('Now: Savar'), findsOneWidget);
+
+    await scrollAreasTo(tester, find.byKey(const Key('weather_add_area')));
+    await tester.tap(find.byKey(const Key('weather_add_area')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('weather_search_field')), 'jedd');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(find.text('Found (2)'), findsOneWidget);
+
+    await tester.tap(find.text('Add').first);
+    await pumpUntilFound(tester, find.text('Jeddah added'));
+    expect(find.text('Jeddah added'), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    // Back on J3: the new area, its 🔔 off at first.
+    await scrollAreasTo(tester, find.text('Add area (1/3)'));
+    expect(find.text('Jeddah'), findsOneWidget);
+    expect(find.text('Add area (1/3)'), findsOneWidget);
+    final store = WeatherStore.instance;
+    expect(store.alertsOn(WeatherStore.keyOf(store.saved.first)), isFalse);
+
+    // Today: swipe left to the saved area's card.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.fling(find.byKey(const Key('weather_card')), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Jeddah · Partly cloudy'), findsOneWidget);
+    expect(find.textContaining('Saved area · Updated'), findsOneWidget);
+  });
+
+  testWidgets('J1: sync without internet says so; the old reading stays', (tester) async {
+    final meteo = FakeOpenMeteo();
+    resetWeather(
+      meteo: meteo,
+      location: FakePhoneLocation(state: LocationAccess.ready, fix: const PhoneFix(23.85, 90.26, 'Savar')),
+    );
+    await openApp(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('28°C'), findsOneWidget);
+
+    meteo.offline = true;
+    WeatherStore.clock = () => DateTime.now().add(const Duration(minutes: 2));
+    await tester.tap(find.byKey(const Key('weather_sync')));
+    await pumpUntilFound(tester, find.text('No internet, so not updated'));
+    expect(find.text('No internet, so not updated'), findsOneWidget);
+    expect(find.text('28°C'), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('J5: each permission has its own button; "Later" opens the app', (tester) async {
+    final location = resetWeather(location: FakePhoneLocation(afterAsk: LocationAccess.ready));
+    await openApp(tester, bangla: true);
+    appNavigatorKey.currentState!.pushNamed(FirstRunPermissionsPage.id);
+    await tester.pumpAndSettle();
+    expect(find.text('দুটো অনুমতি চাই'), findsOneWidget);
+    expect(find.byKey(const Key('perm_notifications')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('perm_location')));
+    await tester.pumpAndSettle();
+    expect(location.asked, 1);
+    expect(find.byKey(const Key('perm_location_given')), findsOneWidget);
+    expect(find.text('দেওয়া হয়েছে'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('perm_later')));
+    await tester.pumpAndSettle();
+    expect(find.byType(FirstRunPermissionsPage), findsNothing);
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('J7–J9: permission taken back → yellow ⓘ, a note with "Allow", and a row in settings', (tester) async {
+    final location = resetWeather(
+      meteo: FakeOpenMeteo(),
+      location: FakePhoneLocation(state: LocationAccess.ready, fix: const PhoneFix(23.85, 90.26, 'Savar')),
+    );
+    await openApp(tester);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('weather_no_permission_icon')), findsNothing);
+
+    // Later the permission is taken back (for example by the phone).
+    location.state = LocationAccess.noPermission;
+    location.afterAsk = LocationAccess.ready;
+    await WeatherStore.instance.refreshIfOld('en');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('weather_no_permission_icon')), findsOneWidget); // J9
+    expect(find.text('28°C'), findsOneWidget); // the last known place's weather stays
+
+    // J8: the area page says so and offers "Allow".
+    await tester.tap(find.byKey(const Key('weather_card')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('weather_no_permission_note')), findsOneWidget);
+    await scrollAreasTo(tester, find.text('Last known: Savar'));
+    expect(find.text('Last known: Savar'), findsOneWidget);
+    await scrollAreasTo(tester, find.byKey(const Key('weather_allow')), step: -150);
+    await tester.tap(find.byKey(const Key('weather_allow')));
+    await tester.pumpAndSettle();
+    expect(location.asked, 1);
+    expect(find.byKey(const Key('weather_no_permission_note')), findsNothing);
+    await scrollAreasTo(tester, find.text('Now: Savar'));
+    expect(find.text('Now: Savar'), findsOneWidget);
+
+    // J7: the general reminder settings list it with the other permissions.
+    location.state = LocationAccess.noPermission;
+    appNavigatorKey.currentState!.pushNamed(ReminderSettingsPage.id, arguments: ReminderSettingsPart.general);
+    await tester.pumpAndSettle();
+    final list = find.descendant(of: find.byKey(const Key('reminder_settings_list')), matching: find.byType(Scrollable));
+    await tester.scrollUntilVisible(find.text('Location (for the weather)'), 150, scrollable: list.first);
+    await tester.pumpAndSettle();
+    expect(find.text('Not allowed — the weather shows the last known location'), findsOneWidget);
+  });
+
+  testWidgets('J10–J11: the alerts switch and the list of alerts', (tester) async {
+    resetWeather();
+    await openApp(tester);
+    await tester.tap(find.text('Allow location to see the weather')); // the card opens J3
+    await tester.pumpAndSettle();
+    expect(find.text('Weather alerts'), findsOneWidget);
+    expect(WeatherStore.instance.alertsEnabled, isTrue);
+    await tester.tap(find.byKey(const Key('weather_alerts_switch')));
+    await tester.pumpAndSettle();
+    expect(WeatherStore.instance.alertsEnabled, isFalse);
+
+    await tester.tap(find.byKey(const Key('weather_alert_list')));
+    await tester.pumpAndSettle();
+    expect(find.text('Which alerts come'), findsOneWidget);
+    expect(find.text('Heat wave'), findsOneWidget);
+    expect(find.text('Source: Bangladesh Meteorological Department'), findsWidgets);
   });
 }
 

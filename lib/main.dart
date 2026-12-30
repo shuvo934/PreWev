@@ -19,6 +19,7 @@ import 'package:prewev/repositories/vaccine_repository.dart';
 import 'package:prewev/screens/database_error_page.dart';
 import 'package:prewev/screens/family/member_form_page.dart';
 import 'package:prewev/screens/first_run/first_run_page.dart';
+import 'package:prewev/screens/first_run/permissions_page.dart';
 import 'package:prewev/screens/main_navigation/main_navigation_page.dart';
 import 'package:prewev/screens/more/reminder_settings_page.dart';
 import 'package:prewev/screens/records/attachment_viewer_page.dart';
@@ -33,11 +34,16 @@ import 'package:prewev/screens/reminders/alarm_ringing_page.dart';
 import 'package:prewev/screens/today/pending_doses_page.dart';
 import 'package:prewev/screens/vaccines/vaccine_info_page.dart';
 import 'package:prewev/screens/vaccines/vaccine_library_page.dart';
+import 'package:prewev/screens/weather/weather_alert_list_page.dart';
+import 'package:prewev/screens/weather/weather_area_page.dart';
+import 'package:prewev/screens/weather/weather_search_page.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/state/vaccine_store.dart';
 import 'package:prewev/theme/app_theme.dart';
 import 'package:prewev/utilities/app_settings.dart';
+import 'package:prewev/weather/weather_alert_task.dart';
+import 'package:prewev/weather/weather_store.dart';
 
 Future<void> main() async {
   // Needed before reading saved settings from the phone.
@@ -56,6 +62,13 @@ Future<void> main() async {
   await VaccineAlarmSettings.instance.load();
   // R7 (D-056): the next-day summary's switch and time.
   await DailySummarySettings.instance.load();
+  // ধাপ J (D-058): saved weather areas and the last readings.
+  await WeatherStore.instance.load();
+  // Location turned on/off while the app is open → fetch or say so.
+  WeatherStore.instance.watchLocationSwitch(() => AppSettings.instance.languageCode);
+  // J6: weather alerts in the background (about every 2 hours).
+  WeatherStore.scheduleAlerts = WeatherAlertTask.schedule;
+  unawaited(WeatherAlertTask.schedule(WeatherStore.instance.alertsEnabled));
   await AlarmService.init();
 
   // Medicine alarms (ধাপ F-b): keep them in step with the medicines, and
@@ -162,6 +175,7 @@ class PrewevApp extends StatelessWidget {
                   routes: {
                     MainNavigationPage.id: (context) => const MainNavigationPage(),
                     FirstRunPage.id: (context) => const FirstRunPage(),
+                    FirstRunPermissionsPage.id: (context) => const FirstRunPermissionsPage(),
                     MemberFormPage.id: (context) => const MemberFormPage(),
                     MedicineFormPage.id: (context) => const MedicineFormPage(),
                     PrescriptionDetailPage.id: (context) => const PrescriptionDetailPage(),
@@ -176,6 +190,9 @@ class PrewevApp extends StatelessWidget {
                     VaccineAddPage.id: (context) => const VaccineAddPage(),
                     VaccineLibraryPage.id: (context) => const VaccineLibraryPage(),
                     VaccineInfoPage.id: (context) => const VaccineInfoPage(),
+                    WeatherAreaPage.id: (context) => const WeatherAreaPage(),
+                    WeatherSearchPage.id: (context) => const WeatherSearchPage(),
+                    WeatherAlertListPage.id: (context) => const WeatherAlertListPage(),
                   },
                 ),
               ),

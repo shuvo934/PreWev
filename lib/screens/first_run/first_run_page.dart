@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/screens/family/widgets/member_form.dart';
-import 'package:prewev/screens/main_navigation/main_navigation_page.dart';
+import 'package:prewev/screens/first_run/permissions_page.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/widgets/language_switch.dart';
@@ -10,6 +10,7 @@ import 'package:prewev/widgets/prewev_logo.dart';
 
 /// First start (approved design D1): the user creates their own profile,
 /// which becomes the primary account. Shown only while no primary exists.
+/// Next comes "দুটো অনুমতি চাই" (J5), then the main app.
 class FirstRunPage extends StatelessWidget {
   static const String id = 'first_run_page';
 
@@ -40,7 +41,7 @@ class FirstRunPage extends StatelessWidget {
     );
   }
 
-  /// Saves the primary account, then opens the main app.
+  /// Saves the primary account, then asks for the two permissions (J5).
   Future<void> _createProfile(BuildContext context, FamilyStore store, MemberFormResult result) async {
     await store.addMember(
       fullName: result.fullName,
@@ -53,7 +54,7 @@ class FirstRunPage extends StatelessWidget {
       avatarColor: result.avatarColor,
     );
     if (context.mounted) {
-      Navigator.of(context).pushReplacementNamed(MainNavigationPage.id);
+      Navigator.of(context).pushReplacementNamed(FirstRunPermissionsPage.id);
     }
   }
 

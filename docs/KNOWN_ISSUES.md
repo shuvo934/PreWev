@@ -51,3 +51,7 @@
 - (Owner, 2026-12-29) alarm বাজার সময় SIM call এলে: ringtone বাজে, call শেষে alarm screen থাকে কিন্তু শব্দ আর vibration ফেরে না; "খেয়েছি" ঠিক কাজ করে। উল্টো (call চলার সময় alarm শুরু) আর WhatsApp/Messenger call-এ কী হয় — Owner পরীক্ষা করে জানাবেন। alarm package-এর AlarmService-এ call দেখার code নেই; call শেষে শব্দ আবার চালানো নিজেদের করতে হবে (alarm-এ হাত — Owner-এর অনুমোদন লাগবে)।
 - (D-056) সারাংশের লেখা বসানোর সময়ই ঠিক হয়, তাই app খোলা বা কিছু বদলানোর সময় আবার বসানো হয়। কয়েক দিন app একবারও না খুললে (alarm বাজলেও app চালু হয়) প্রথম দিনের পরে সারাংশ নাও আসতে পারে।
 - (D-057, 12-30) "Alarm বাজলে alarm screen খুলবে" বন্ধ থাকলে "নিজে বাছুন"-এর সময়ে alarm নিজে থামে না — screen না খুললে app-এর সময় গোনা চলে না; alarm package-এ (5.15.0) এমন ব্যবস্থা নেই। Owner: setting-এ হলুদ সতর্কতা দেখানো হবে; পুরো সমাধান (android_alarm_manager_plus) "পরে দরকার হলে"।
+- (D-058) iPhone-এ location চাইতে ios/Runner/Info.plist-এ NSLocationWhenInUseUsageDescription লাগবে — Play Store/iOS যাচাইয়ের সময় যোগ করতে হবে। Android-এ শুধু ACCESS_COARSE_LOCATION।
+- (D-058) Open-Meteo-র বিনামূল্যের plan অবাণিজ্যিক ব্যবহারের জন্য। বিজ্ঞাপন বা subscription আনার আগে আবহাওয়ার উৎস বদলাতে হবে। privacy policy-তে লিখতে হবে: আনুমানিক অবস্থান শুধু আবহাওয়ার জন্য Open-Meteo-তে যায়।
+- (J6) আবহাওয়ার সতর্কতা Android-এর WorkManager-এ চলে — সময় ঠিক ২ ঘণ্টা নয়, battery saver-এ দেরি; Xiaomi-তে PreWev-এর battery "No restrictions" না হলে বাদ পড়তে পারে। app না খুলে অন্য জায়গায় গেলে সতর্কতা আগের জায়গার (background-এ GPS নেই; notification-এ জায়গার নাম থাকে)।
+

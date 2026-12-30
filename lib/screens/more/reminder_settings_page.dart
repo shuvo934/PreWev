@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/localization/vaccine_strings.dart';
+import 'package:prewev/localization/weather_strings.dart';
 import 'package:prewev/reminders/alarm_service.dart';
 import 'package:prewev/reminders/alarm_sound_settings.dart';
 import 'package:prewev/reminders/daily_summary.dart';
@@ -19,6 +20,8 @@ import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
+import 'package:prewev/weather/phone_location.dart';
+import 'package:prewev/weather/weather_store.dart';
 import 'package:prewev/widgets/app_toast.dart';
 
 /// "ওষুধের reminder" settings (approved designs F3, F5, F7 — ধাপ F-a part).
@@ -55,6 +58,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
   bool? _exactOn;
   bool? _fullScreenOn;
   bool? _batteryOn;
+  bool? _locationOn;
   String? _manufacturer;
   Set<String> _phoneDone = {};
   bool _busy = false;
@@ -85,8 +89,11 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
     final battery = await DeviceSettings.batteryExempt();
     final manufacturer = await DeviceSettings.manufacturer();
     final phoneDone = await PhoneGuide.done();
+    final location = await PhoneLocation.instance.access();
     if (!mounted) return;
     setState(() {
+      // Allowed counts even while the phone's location is switched off.
+      _locationOn = location == LocationAccess.ready || location == LocationAccess.serviceOff;
       _notificationsOn = notifications;
       _exactOn = exact;
       _fullScreenOn = fullScreen;
@@ -169,6 +176,16 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
           on: _batteryOn,
           buttonLabel: s.remTurnOn,
           onTap: DeviceSettings.openBatterySettings,
+        ),
+        // J7 (ধাপ J): location for the weather, with the other permissions.
+        _permissionRow(
+          colors,
+          icon: Icons.place_outlined,
+          title: s.wxPermRow,
+          subtitle: _locationOn == true ? s.wxPermRowOn : s.wxPermRowOff,
+          on: _locationOn,
+          buttonLabel: s.remTurnOn,
+          onTap: _turnOnLocation,
         ),
         _phoneGuide(s, colors),
         const SizedBox(height: 6),
@@ -573,6 +590,13 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
         ],
       ),
     );
+  }
+
+  /// Location for the weather: Android's question, or PreWev's app
+  /// settings after "Don't ask again" (same as the weather card's button).
+  Future<void> _turnOnLocation() async {
+    await WeatherStore.instance.turnOnLocation(AppStrings.of(context).language);
+    await _refresh();
   }
 
   /// Android asks only until the user says "Don't allow"; after that the
