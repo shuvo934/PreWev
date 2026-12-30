@@ -44,6 +44,7 @@ import 'package:prewev/theme/app_theme.dart';
 import 'package:prewev/utilities/app_settings.dart';
 import 'package:prewev/weather/weather_alert_task.dart';
 import 'package:prewev/weather/weather_store.dart';
+import 'package:prewev/widgets/prewev_splash.dart';
 
 Future<void> main() async {
   // Needed before reading saved settings from the phone.
@@ -88,6 +89,8 @@ Future<void> main() async {
   // The next-day summary (D-056): a normal notification, never an alarm.
   unawaited(DailySummary.start());
 
+  // ধাপ L: the designed splash fades over the first screen (not in tests).
+  PrewevSplash.enabled = true;
   runApp(const PrewevApp());
 }
 
@@ -170,6 +173,10 @@ class PrewevApp extends StatelessWidget {
                   darkTheme: AppTheme.dark,
                   themeMode: settings.themeMode,
                   navigatorKey: appNavigatorKey,
+                  // ধাপ L: the splash lies over the first screen for about a
+                  // second; an alarm screen opening hides it at once.
+                  navigatorObservers: [PrewevSplash.observer],
+                  builder: (context, child) => PrewevSplash(child: child ?? const SizedBox.shrink()),
                   // First start: create the primary profile. Later: the main app.
                   initialRoute: store.hasPrimary ? MainNavigationPage.id : FirstRunPage.id,
                   routes: {

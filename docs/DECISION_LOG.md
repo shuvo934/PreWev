@@ -321,3 +321,15 @@ Owner-এর observation (এক পাতায় ৫ screenshot)। আরও
 - পরের ধাপ J6: আবহাওয়ার সতর্কতা notification (workmanager, Owner অনুমোদিত; প্রতি ~২ ঘণ্টা, সকাল ৭টা–রাত ৯টা; শেষ জানা অবস্থান + 🔔 চালু করা এলাকা; সংখ্যা ও লেখা WHO / US EPA দেখে ঠিক হবে)।
 - J6 আবহাওয়ার সতর্কতা (2026-12-30, design J10–J12 অনুমোদিত): workmanager (প্রায় ২ ঘণ্টা পরপর, সকাল ৭টা–রাত ৯টা, internet থাকলে)। জায়গা: শেষ জানা অবস্থান (🔔 চালু থাকলে; background-এ GPS নয়) + 🔔 চালু সেভ এলাকা। app-এ নতুন location নিলে পরের দেখায় নতুন জায়গা (Owner-এর প্রশ্ন)। সংখ্যা: AQI ১০১/১৫১/২০১ (US EPA), তাপপ্রবাহ ৩৬/৪০°C ও শৈত্যপ্রবাহ ১০°C (বাংলাদেশ আবহাওয়া অধিদপ্তর), UV ৮ (WHO), দমকা ৬২ কিমি/ঘণ্টা (Beaufort ৮), বৃষ্টি ৭০% (পরের ৬ ঘণ্টা), বজ্রঝড়/কুয়াশা/তুষার WMO code (পরের ৬ ঘণ্টা)। একই সতর্কতা একই জায়গায় দিনে একবার; এক জায়গার সব সতর্কতা একটা notification-এ, নিচে জায়গার নাম (➤ নিজের / 📍 সেভ, Owner)। channel prewev_weather_alerts, id 5100000–5100003। switch এলাকার page-এ; তালিকা J11 উৎসসহ।
 
+## D-059 — সতর্কতা tab আর কাজের ক্রম (2026-12-30)
+- ক্রম (Owner): সতর্কতা tab → ধাপ I স্বাস্থ্য প্রোফাইল → ছোট কাজ (বাংলা তারিখ, call-এর পরে alarm শব্দ, MIUI ✕) → **Backup module সবার শেষে** (সব feature শেষে একবারে, যাতে পরে backup-এ বারবার হাত দিতে না হয়) → Play Store প্রস্তুতি (app icon, AAB, privacy policy, iOS)।
+- সতর্কতা tab (design K1–K2): পুরো পরিবারের, প্রতিটা সারিতে সদস্যের নাম। এখনই দেখুন = চিহ্ন বাকি ডোজ (প্রতি সদস্যের আলাদা সারি — চিহ্ন বাকির page একজনের), সময় পেরোনো টিকা, notification/ঠিক সময়ের alarm-এর অনুমতি বন্ধ; সংখ্যাটা tab-এর ঘণ্টায় লাল badge। আজকের আবহাওয়ার সতর্কতা (পাঠানো notification-এর ৭ দিনের তালিকা, pref weather_alerts_log)। সামনে আসছে = ৭ দিনের টিকা, ২ দিনের মধ্যে শেষ হওয়া ওষুধের কোর্স। কিছু না থাকলে "সব ঠিক আছে"। সরকারি সতর্কতা নয় (D-012)।
+
+## D-060 — app icon, splash, বের হওয়া, alarm screen-এর রং (ধাপ L, 2026-12-30)
+- নতুন জমা দেওয়া logo (হৃদয়+পাতা+database+network) বাদ — Owner রাজি হলেন আগের C1 logo ঘষামাজা করে রাখতে: teal gradient, মাথা r ৭/৭/৫.৬, শিশুর মাথায় amber gradient। PrewevLogo-ও একই।
+- app icon: design L1 ক (সাদা→হালকা teal পেছন, adaptive icon)। notification-এর ছোট icon: সাদা আকার (drawable ic_stat_prewev; res/raw/keep.xml)। alarm package-এর নিজের notification icon অপরিবর্তিত।
+- splash: L2গ/L3গ "হালকা জলছাপ" (Owner) — Android-এর নিজের splash (logo + #F7FBFB / dark #0D1B1C) → তার উপর আমাদের Flutter splash ~১.২ সেকেন্ড, নিজে মিলিয়ে যায়; alarm screen খুললে সাথে সাথে সরে। লেখা app-এর ভাষায় (শুরুতে English)। অন্য splash design (L2/L3, খ) canvas-এ রাখা, পরে feedback-এ বদলানো যাবে।
+- main page-এ back: অন্য tab থেকে আজ-এ; আজ থেকে dialog (icon, "PreWev থেকে বের হবেন?", "app বন্ধ থাকলেও reminder বাজবে", থাকুন/বের হন)।
+- দুই alarm screen সবসময় light theme-এ (dark mode-এও একই রং) — শুধু রং, alarm থামানো/খেয়েছি/আজ বন্ধ-এর কাজ অপরিবর্তিত।
+- package (dev, Owner অনুমোদিত): flutter_launcher_icons, flutter_native_splash।
+

@@ -144,6 +144,11 @@ class WeatherAlerts {
 
   /// ================= THE NOTIFICATION TEXT (J12) =================
 
+  static String emojiOf(AlertKind kind) => _emoji(kind);
+
+  /// "বাতাস অস্বাস্থ্যকর (AQI ১৭৫) · আজ সর্বোচ্চ ৩৯°C" (for the Alerts tab).
+  static String facts(List<WeatherAlert> alerts, AppStrings s) => [for (final a in alerts) _fact(a, s)].join(' · ');
+
   static String _emoji(AlertKind kind) => switch (kind) {
         AlertKind.aqiSensitive || AlertKind.aqiUnhealthy || AlertKind.aqiVeryUnhealthy => '😷',
         AlertKind.storm => '⛈️',

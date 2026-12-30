@@ -103,6 +103,17 @@ class WeatherAlertTask {
       if (await _show(firstNotificationId + number, text, own ? '➤ $name' : '📍 $name', s)) {
         sent[key] = [...?sent[key], for (final a in fresh) a.kind.name];
         shown++;
+        // Kept for the Alerts tab (K1–K2), even if the notification is cleared.
+        await WeatherAlertLog.add(
+          prefs,
+          WeatherAlertLogEntry(
+            at: now,
+            title: text.title,
+            emoji: WeatherAlerts.emojiOf(fresh.first.kind),
+            facts: WeatherAlerts.facts(fresh, s),
+            own: own,
+          ),
+        );
       }
     }
     await prefs.setString(_sentKey, jsonEncode({'day': today, 'sent': sent}));
@@ -129,7 +140,7 @@ class WeatherAlertTask {
     try {
       final plugin = FlutterLocalNotificationsPlugin();
       await plugin.initialize(
-        settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+        settings: const InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_stat_prewev')),
       );
       await plugin.show(
         id: id,
@@ -174,3 +185,75 @@ void weatherAlertDispatcher() {
     return true;
   });
 }
+
+/// One weather alert that was sent (for the Alerts tab, K1–K2).
+class WeatherAlertLogEntry {
+  final DateTime at;
+  final String title;
+  final String emoji;
+  final String facts;
+  final bool own;
+
+  const WeatherAlertLogEntry({
+    required this.at,
+    required this.title,
+    required this.emoji,
+    required this.facts,
+    required this.own,
+  });
+
+  Map<String, Object> toJson() => {'at': at.millisecondsSinceEpoch, 'title': title, 'emoji': emoji, 'facts': facts, 'own': own};
+
+  static WeatherAlertLogEntry? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final at = json['at'];
+    final title = json['title'];
+    if (at is! num || title is! String) return null;
+    return WeatherAlertLogEntry(
+      at: DateTime.fromMillisecondsSinceEpoch(at.toInt()),
+      title: title,
+      emoji: json['emoji'] is String ? json['emoji'] as String : '',
+      facts: json['facts'] is String ? json['facts'] as String : '',
+      own: json['own'] == true,
+    );
+  }
+}
+
+/// The last 7 days of sent weather alerts, saved on the phone.
+class WeatherAlertLog {
+  WeatherAlertLog._();
+
+  /// Saved name on the phone. Do not change it.
+  static const String _key = 'weather_alerts_log';
+  static const int keepDays = 7;
+
+  /// Newest first; older than 7 days are left out.
+  static Future<List<WeatherAlertLogEntry>> read({SharedPreferences? prefs, DateTime? now}) async {
+    try {
+      final p = prefs ?? await SharedPreferences.getInstance();
+      await p.reload(); // the background work may have written since
+      return _parse(p.getString(_key), now ?? DateTime.now());
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static List<WeatherAlertLogEntry> _parse(String? text, DateTime now) {
+    final from = DateTime(now.year, now.month, now.day - (keepDays - 1));
+    try {
+      final json = jsonDecode(text ?? '[]');
+      if (json is! List) return const [];
+      final list = json.map(WeatherAlertLogEntry.fromJson).whereType<WeatherAlertLogEntry>().where((e) => !e.at.isBefore(from)).toList();
+      list.sort((a, b) => b.at.compareTo(a.at));
+      return list;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> add(SharedPreferences prefs, WeatherAlertLogEntry entry) async {
+    final list = [entry, ..._parse(prefs.getString(_key), entry.at)];
+    await prefs.setString(_key, jsonEncode([for (final e in list) e.toJson()]));
+  }
+}
+

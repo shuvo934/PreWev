@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:prewev/localization/alerts_strings.dart';
 import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/weather/open_meteo.dart';
+import 'package:prewev/weather/weather_alert_task.dart';
 import 'package:prewev/weather/weather_alerts.dart';
 import 'package:prewev/weather/weather_store.dart';
 
@@ -106,5 +108,20 @@ void main() {
     final again = WeatherStore();
     await again.load();
     expect(again.alertsEnabled, isFalse);
+  });
+
+  test('K1–K2: sent weather alerts are kept for 7 days, newest first', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final now = DateTime(2026, 12, 30, 17, 15);
+    WeatherAlertLogEntry entry(DateTime at, String title) =>
+        WeatherAlertLogEntry(at: at, title: title, emoji: '😷', facts: 'AQI', own: true);
+    await WeatherAlertLog.add(prefs, entry(DateTime(2026, 12, 22, 9), 'old'));
+    await WeatherAlertLog.add(prefs, entry(DateTime(2026, 12, 29, 17, 15), 'yesterday'));
+    await WeatherAlertLog.add(prefs, entry(now, 'today'));
+    final log = await WeatherAlertLog.read(prefs: prefs, now: now);
+    expect(log.map((e) => e.title), ['today', 'yesterday']);
+    expect(bn.alWhen(log[1].at, now), 'গতকাল · বিকাল ৫:১৫');
+    expect(en.alWhen(log[0].at, now), '5:15 PM');
   });
 }

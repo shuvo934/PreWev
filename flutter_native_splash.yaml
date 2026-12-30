@@ -1,0 +1,19 @@
+# ধাপ L (design L2গ / L3গ): Android's own first splash — the logo on the
+# same background as PreWev's designed splash, so one flows into the other.
+# Make the splash:  dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#F7FBFB"
+  image: assets/brand/splash_logo.png
+  color_dark: "#0D1B1C"
+  image_dark: assets/brand/splash_logo.png
+
+  # Android 12 and newer: only an icon in the middle and a background color.
+  android_12:
+    image: assets/brand/splash_android12.png
+    color: "#F7FBFB"
+    image_dark: assets/brand/splash_android12.png
+    color_dark: "#0D1B1C"
+
+  android: true
+  ios: true
+  web: false

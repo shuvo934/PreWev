@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:alarm/alarm.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:prewev/theme/app_theme.dart';
 
 import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/localization/vaccine_strings.dart';
@@ -105,7 +106,10 @@ class _VaccineAlarmPageState extends State<VaccineAlarmPage> {
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         // Dark status bar icons on the light background.
         value: SystemUiOverlayStyle.dark,
-        child: Scaffold(
+        // ধাপ L (Owner): always the light look, also in dark mode.
+        child: Theme(
+          data: AppTheme.light,
+          child: Scaffold(
           body: Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
@@ -136,6 +140,7 @@ class _VaccineAlarmPageState extends State<VaccineAlarmPage> {
               ),
             ),
           ),
+        ),
         ),
       ),
     );

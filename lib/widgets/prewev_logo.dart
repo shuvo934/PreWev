@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:prewev/theme/app_colors.dart';
 
 /// The approved PreWev logo (C1): crescent heart + check + three family members.
+/// ধাপ L (Owner, 12-30): polished — teal gradient, slightly larger heads; the
+/// same drawing is used for the app icon and the splash.
 ///
 /// Drawn with code (CustomPaint), so no image file or package is needed
 /// and it stays sharp at every size.
@@ -70,7 +72,6 @@ class _LogoPainter extends CustomPainter {
 
     final mainColor = mono ? Colors.white : (dark ? AppColors.dark.primary : AppColors.logoTeal);
     final secondHeadColor = mono ? AppColors.logoMonoSecond : AppColors.logoTealLight;
-    const childColor = AppColors.logoAmber;
 
     /// ================= HEART + CHECK SHAPE =================
     final body = Path()
@@ -86,12 +87,35 @@ class _LogoPainter extends CustomPainter {
       ..cubicTo(12.95, 26.75, 10.6, 24.5, 10.8, 20.5)
       ..cubicTo(11, 15, 15.5, 9.5, 22, 7)
       ..close();
-    canvas.drawPath(body, Paint()..color = mainColor);
+    // ধাপ L polish: a soft teal gradient on the light logo (same shape).
+    final bodyPaint = Paint();
+    if (mono || dark) {
+      bodyPaint.color = mainColor;
+    } else {
+      bodyPaint.shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppColors.logoTealLight, AppColors.logoTeal, Color(0xFF086568)],
+        stops: [0, 0.55, 1],
+      ).createShader(const Rect.fromLTWH(0, 0, 64, 64));
+    }
+    canvas.drawPath(body, bodyPaint);
 
     /// ================= FAMILY (two adults + one child) =================
-    canvas.drawCircle(const Offset(23.5, 18.5), 6.5, Paint()..color = mainColor);
-    canvas.drawCircle(const Offset(41.5, 16.5), 6.5, Paint()..color = secondHeadColor);
-    canvas.drawCircle(const Offset(32, 33.5), 5, Paint()..color = childColor);
+    // Slightly larger heads than before (r 6.5 → 7, 5 → 5.6), clearer when small.
+    canvas.drawCircle(const Offset(23.5, 18.3), 7, Paint()..color = mainColor);
+    canvas.drawCircle(const Offset(41.5, 16.3), 7, Paint()..color = secondHeadColor);
+    final childPaint = Paint();
+    if (mono) {
+      childPaint.color = AppColors.logoAmber;
+    } else {
+      childPaint.shader = const RadialGradient(
+        center: Alignment(-0.3, -0.4),
+        radius: 0.8,
+        colors: [Color(0xFFFFC266), Color(0xFFE8961A)],
+      ).createShader(Rect.fromCircle(center: const Offset(32, 33.6), radius: 5.6));
+    }
+    canvas.drawCircle(const Offset(32, 33.6), 5.6, childPaint);
   }
 
   @override

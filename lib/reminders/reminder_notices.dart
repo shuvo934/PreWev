@@ -71,7 +71,7 @@ class ReminderNotices {
     try {
       await plugin.initialize(
         settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          android: AndroidInitializationSettings('@drawable/ic_stat_prewev'),
         ),
         onDidReceiveNotificationResponse:
             (response) => unawaited(_onResponse(response, launchedApp: false)),

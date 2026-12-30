@@ -16,6 +16,7 @@ import 'package:prewev/reminders/reminder_text.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/theme/app_colors.dart';
+import 'package:prewev/theme/app_theme.dart';
 import 'package:prewev/widgets/app_toast.dart';
 import 'package:prewev/widgets/member_photo_avatar.dart';
 import 'package:prewev/widgets/pill_icon.dart';
@@ -152,7 +153,10 @@ class _AlarmRingingPageState extends State<AlarmRingingPage> {
     // Leaving needs a choice: snooze or stop.
     return PopScope(
       canPop: false,
-      child: Scaffold(
+      // ধাপ L (Owner): always the light look, also in dark mode.
+      child: Theme(
+        data: AppTheme.light,
+        child: Scaffold(
         body: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
@@ -225,6 +229,7 @@ class _AlarmRingingPageState extends State<AlarmRingingPage> {
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -259,7 +264,7 @@ class _AlarmRingingPageState extends State<AlarmRingingPage> {
   }
 
   Widget _buttons(AppStrings s, ReminderSlot? slot) {
-    final colors = AppColors.of(context);
+    const colors = AppColors.light; // ধাপ L: same in light and dark mode
     final hasMeds = slot != null && slot.entries.isNotEmpty;
     final members = hasMeds ? [for (final (m, _) in slot.byMember) m] : const <FamilyMember>[];
     final waiting = members.where((m) => _notTaken.contains(m.id)).toList();

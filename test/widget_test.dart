@@ -27,6 +27,7 @@ import 'package:prewev/screens/first_run/first_run_page.dart';
 import 'package:prewev/screens/first_run/permissions_page.dart';
 import 'package:prewev/screens/more/more_page.dart';
 import 'package:prewev/screens/more/reminder_settings_page.dart';
+import 'package:prewev/screens/alerts/alerts_page.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/state/vaccine_store.dart';
@@ -37,6 +38,7 @@ import 'package:prewev/utilities/bangla_digits.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/widgets/attachment_thumb.dart';
 import 'package:prewev/widgets/member_avatar.dart';
+import 'package:prewev/widgets/prewev_splash.dart';
 import 'package:prewev/weather/phone_location.dart';
 import 'package:prewev/weather/weather_store.dart';
 
@@ -2612,6 +2614,99 @@ void main() {
     expect(find.text('Which alerts come'), findsOneWidget);
     expect(find.text('Heat wave'), findsOneWidget);
     expect(find.text('Source: Bangladesh Meteorological Department'), findsWidgets);
+  });
+
+  testWidgets('K2: nothing to look at → "All fine", no number on the bell', (tester) async {
+    await openApp(tester);
+    await tester.tap(navLabel('Alerts'));
+    await tester.pumpAndSettle();
+    expect(find.text('All fine'), findsOneWidget);
+    expect(AlertsPage.badge.value, 0);
+  });
+
+  testWidgets('K1: unmarked doses and a course ending show with the name; the bell counts; tap opens the page', (tester) async {
+    final family = await openApp(tester);
+    final me = family.primary!.id;
+    final today = Medicine.doseDayOf(DateTime.now());
+    final start = DateTime(today.year, today.month, today.day - 3);
+    await tester.runAsync(() async {
+      final record = await testPrescriptions.addQuickMedicine(
+        memberId: me,
+        name: 'Napa 500mg',
+        doseAmount: 1,
+        doseUnit: DoseUnit.tablet,
+        times: const [DoseTime(8, 0), DoseTime(22, 0)],
+        food: FoodTiming.after,
+        startDate: start,
+        durationKind: DurationKind.days,
+        durationDays: 4, // the last day is today
+      );
+      await lastTestDatabase.update(
+        'medicines',
+        {'created_at': start.toUtc().toIso8601String()},
+        where: 'prescription_id = ?',
+        whereArgs: [record.id],
+      );
+      await testPrescriptions.unmarkDose('none', today, const DoseTime(0, 0));
+    });
+    await tester.pumpAndSettle();
+
+    await tester.tap(navLabel('Alerts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Needs a look'), findsOneWidget);
+    expect(find.text('6 doses not marked'), findsOneWidget);
+    expect(find.text('Napa 500mg — last day today'), findsOneWidget);
+    expect(AlertsPage.badge.value, 1);
+    expect(find.descendant(of: find.byKey(const Key('alerts_badge')).first, matching: find.text('1')), findsOneWidget);
+
+    await tester.tap(find.byKey(Key('alert_pending_$me')));
+    await tester.pumpAndSettle();
+    expect(find.text('Unmarked doses'), findsOneWidget);
+  });
+
+  testWidgets('L4: back on another tab goes to Today; back on Today asks before leaving', (tester) async {
+    await openApp(tester);
+    await openRecordsTab(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Today’s medicines'), findsOneWidget);
+    expect(find.byKey(const Key('exit_dialog')), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Leave PreWev?'), findsOneWidget);
+    expect(find.textContaining('reminders still ring on time'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('exit_stay')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('exit_dialog')), findsNothing);
+    expect(find.text('Today’s medicines'), findsOneWidget);
+  });
+
+  testWidgets('L2–L3: the splash shows the design, follows the language, then goes by itself', (tester) async {
+    PrewevSplash.enabled = true;
+    addTearDown(() => PrewevSplash.enabled = false);
+    Future<void> show() async {
+      await tester.pumpWidget(
+        AppSettingsScope(
+          settings: AppSettings.instance,
+          child: const MaterialApp(home: PrewevSplash(child: Text('the app'))),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    await show();
+    expect(find.text("Your family's care, in one place"), findsOneWidget);
+    expect(find.text('Your information stays on this phone'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text("Your family's care, in one place"), findsNothing);
+    expect(find.text('the app'), findsOneWidget);
+
+    await AppSettings.instance.setLanguage('bn');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await show();
+    expect(find.text('পরিবারের যত্ন, এক জায়গায়'), findsOneWidget);
+    await tester.pumpAndSettle();
   });
 }
 

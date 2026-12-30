@@ -1462,6 +1462,16 @@ class AppStrings {
   /// ================= R6–R7: NEXT-DAY SUMMARY (D-056) =================
   bool get _isBn => language == 'bn';
 
+  /// ================= SPLASH + EXIT (ধাপ L) =================
+  String get splashTagline => _isBn ? 'পরিবারের যত্ন, এক জায়গায়' : "Your family's care, in one place";
+  String get splashPrivate => _isBn ? 'আপনার তথ্য শুধু এই phone-এ' : 'Your information stays on this phone';
+  String get exitTitle => _isBn ? 'PreWev থেকে বের হবেন?' : 'Leave PreWev?';
+  String get exitBody => _isBn
+      ? 'চিন্তা নেই — app বন্ধ থাকলেও ওষুধ আর টিকার reminder ঠিক সময়ে বাজবে।'
+      : 'No worry — medicine and vaccine reminders still ring on time with the app closed.';
+  String get exitStay => _isBn ? 'থাকুন' : 'Stay';
+  String get exitLeave => _isBn ? 'বের হন' : 'Leave';
+
   /// ================= FIRST RUN: PERMISSIONS (J5, ধাপ J-b) =================
   String get permStep => _isBn ? 'ধাপ ২ / ২' : 'Step 2 of 2';
   String get permTitle => _isBn ? 'দুটো অনুমতি চাই' : 'Two permissions';
