@@ -6,6 +6,7 @@ import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/models/family_member.dart';
 import 'package:prewev/screens/family/widgets/member_form.dart';
 import 'package:prewev/state/family_store.dart';
+import 'package:prewev/state/health_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/state/vaccine_store.dart';
 import 'package:prewev/theme/app_colors.dart';
@@ -160,6 +161,7 @@ class _MemberFormPageState extends State<MemberFormPage> {
       member.id,
       prescriptions: PrescriptionScope.of(context).repository,
       vaccines: VaccineScope.of(context).repository,
+      health: HealthStore.instance?.repository,
     );
     final confirmed = await showDeleteMemberDialog(context, member, counts: counts);
     if (!confirmed || !mounted) return;
@@ -167,6 +169,8 @@ class _MemberFormPageState extends State<MemberFormPage> {
     setState(() => _saving = true);
     try {
       await store.deleteMember(member.id);
+      // The database removed the health profile with the member.
+      HealthStore.instance?.forgetMember(member.id);
       if (!mounted) return;
       showAppToast(context, s.memberDeleted(member.fullName));
       navigator.pop();

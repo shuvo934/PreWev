@@ -5,9 +5,11 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:prewev/database/app_database.dart';
 import 'package:prewev/models/family_member.dart';
 import 'package:prewev/repositories/family_member_repository.dart';
+import 'package:prewev/repositories/health_repository.dart';
 import 'package:prewev/repositories/prescription_repository.dart';
 import 'package:prewev/repositories/vaccine_repository.dart';
 import 'package:prewev/state/family_store.dart';
+import 'package:prewev/state/health_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/state/vaccine_store.dart';
 import 'package:prewev/vaccines/vaccine_catalog_loader.dart';
@@ -70,5 +72,7 @@ Future<({FamilyStore family, PrescriptionStore prescriptions})> createTestStores
     VaccineRepository(db),
     catalog: VaccineCatalogLoader.parse(File('assets/vaccines/vaccine_data.json').readAsStringSync()),
   );
+  // Health profiles (ধাপ I) share it too; a new database has none.
+  HealthStore.instance = HealthStore(HealthRepository(db));
   return (family: store, prescriptions: PrescriptionStore(PrescriptionRepository(db)));
 }

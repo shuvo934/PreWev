@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/localization/health_strings.dart';
 import 'package:prewev/models/family_member.dart';
+import 'package:prewev/repositories/health_repository.dart';
 import 'package:prewev/repositories/prescription_repository.dart';
 import 'package:prewev/repositories/vaccine_repository.dart';
 import 'package:prewev/theme/app_colors.dart';
@@ -13,8 +15,9 @@ import 'package:prewev/widgets/bin_icon.dart';
 /// The list shows only what really exists: profile details and photo, then
 /// the real number of prescriptions and vaccine records ([counts], read from
 /// the database while the dialog is open). A line with 0 is not shown.
-/// Never made-up numbers. Still to come: "স্বাস্থ্য প্রোফাইল" (step I) and
-/// "আগে backup নিয়ে রাখতে পারেন" (backup step).
+/// Never made-up numbers. "স্বাস্থ্য প্রোফাইল" shows when anything is
+/// written there (ধাপ I). Still to come: "আগে backup নিয়ে রাখতে পারেন"
+/// (backup step).
 Future<bool> showDeleteMemberDialog(
   BuildContext context,
   FamilyMember member, {
@@ -37,12 +40,16 @@ class MemberDataCounts {
   /// Vaccines planned with no dose marked yet.
   final int plannedVaccines;
 
+  /// Anything written in the health profile (ধাপ I).
+  final bool hasHealthProfile;
+
   const MemberDataCounts({
     this.prescriptions = 0,
     this.prescriptionFiles = 0,
     this.vaccineRecords = 0,
     this.vaccinePhotos = 0,
     this.plannedVaccines = 0,
+    this.hasHealthProfile = false,
   });
 
   /// Reads the numbers. If the database cannot be read, all stay 0
@@ -51,6 +58,7 @@ class MemberDataCounts {
     String memberId, {
     required PrescriptionRepository prescriptions,
     required VaccineRepository vaccines,
+    HealthRepository? health,
   }) async {
     try {
       return MemberDataCounts(
@@ -59,6 +67,7 @@ class MemberDataCounts {
         vaccineRecords: await vaccines.countFor(memberId),
         vaccinePhotos: await vaccines.photoCountFor(memberId),
         plannedVaccines: await vaccines.plannedOnlyCountFor(memberId),
+        hasHealthProfile: await health?.hasAnythingFor(memberId) ?? false,
       );
     } catch (_) {
       return const MemberDataCounts();
@@ -68,6 +77,7 @@ class MemberDataCounts {
   /// The lines under "এই সদস্যের এই তথ্যগুলোও মুছে যাবে:".
   List<String> lines(AppStrings s) => [
         s.deleteItemProfile,
+        if (hasHealthProfile) s.deleteItemHealth,
         if (prescriptions > 0) s.deleteItemPrescriptions(prescriptions, withFiles: prescriptionFiles > 0),
         if (vaccineRecords > 0) s.deleteItemVaccines(vaccineRecords, withPhotos: vaccinePhotos > 0),
         if (plannedVaccines > 0) s.deleteItemPlanned(plannedVaccines),

@@ -49,6 +49,7 @@ dependencies:
   geolocator: ^14.0.1
   geocoding: ^5.1.0
   workmanager: ^0.10.11
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

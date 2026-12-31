@@ -28,7 +28,10 @@ import 'package:prewev/screens/first_run/permissions_page.dart';
 import 'package:prewev/screens/more/more_page.dart';
 import 'package:prewev/screens/more/reminder_settings_page.dart';
 import 'package:prewev/screens/alerts/alerts_page.dart';
+import 'package:prewev/models/health_profile.dart';
+import 'package:prewev/screens/family/health_profile_page.dart';
 import 'package:prewev/state/family_store.dart';
+import 'package:prewev/state/health_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/state/vaccine_store.dart';
 import 'package:prewev/screens/today/today_page.dart';
@@ -192,8 +195,15 @@ FilledButton createButton(WidgetTester tester) => tester.widget<FilledButton>(
 /// Needed because lower cards are not built until they scroll into view.
 /// Scrolls the weather area page (J3) until [finder] shows; a negative
 /// [step] scrolls back up.
-Future<void> scrollAreasTo(WidgetTester tester, Finder finder, {double step = 150}) async {
-  final list = find.descendant(of: find.byKey(const Key('weather_area_list')), matching: find.byType(Scrollable));
+Future<void> scrollAreasTo(
+  WidgetTester tester,
+  Finder finder, {
+  double step = 150,
+}) async {
+  final list = find.descendant(
+    of: find.byKey(const Key('weather_area_list')),
+    matching: find.byType(Scrollable),
+  );
   await tester.scrollUntilVisible(finder, step, scrollable: list.first);
   await tester.pumpAndSettle();
 }
@@ -1154,6 +1164,9 @@ void main() {
 
     await tester.tap(find.text('মো. আহসান হোসেন'));
     await tester.pumpAndSettle();
+    // ধাপ I: a tap opens the health profile; details are edited from there.
+    await tester.tap(find.byKey(const Key('health_edit_member')));
+    await tester.pumpAndSettle();
     expect(find.text('My profile'), findsOneWidget);
     expect(
       find.byType(DropdownButtonFormField<String>),
@@ -1227,6 +1240,9 @@ void main() {
 
       await tester.tap(find.text('Rafi Islam'));
       await tester.pumpAndSettle();
+      // ধাপ I: a tap opens the health profile; details are edited from there.
+      await tester.tap(find.byKey(const Key('health_edit_member')));
+      await tester.pumpAndSettle();
 
       // Cancel: nothing is deleted.
       await tester.tap(find.byTooltip('Delete member'));
@@ -1259,6 +1275,9 @@ void main() {
 
     await tester.tap(find.text('মো. আহসান হোসেন'));
     await tester.pumpAndSettle();
+    // ধাপ I: a tap opens the health profile; details are edited from there.
+    await tester.tap(find.byKey(const Key('health_edit_member')));
+    await tester.pumpAndSettle();
     expect(find.byTooltip('Delete member'), findsNothing);
   });
 
@@ -1276,6 +1295,9 @@ void main() {
     await tester.tap(navLabel('পরিবার'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('রাফি ইসলাম'));
+    await tester.pumpAndSettle();
+    // ধাপ I: a tap opens the health profile; details are edited from there.
+    await tester.tap(find.byKey(const Key('health_edit_member')));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('সদস্য মুছুন'));
@@ -2379,97 +2401,127 @@ void main() {
   );
 
   /// ================= D-057: ALARM RING LENGTH =================
-  testWidgets('R8: with "Choose", the alarm screen stops by itself like its Stop button', (tester) async {
-    addTearDown(() => AlarmSoundSettings.instance.setRingCustom(false));
-    final family = await openApp(tester);
-    final today = DateTime.now();
-    await tester.runAsync(
-      () => testPrescriptions.addQuickMedicine(
-        memberId: family.primary!.id,
-        name: 'Fexo 120mg',
-        doseAmount: 1,
-        doseUnit: DoseUnit.tablet,
-        times: const [DoseTime(22, 0)],
-        food: FoodTiming.after,
-        startDate: today,
-        durationKind: DurationKind.days,
-        durationDays: 5,
-      ),
-    );
-    await AlarmSoundSettings.instance.setRingCustom(true);
-    await AlarmSoundSettings.instance.setRingCustomMinutes(2);
-    expect(AlarmSoundSettings.instance.ringMinutes, 2);
+  testWidgets(
+    'R8: with "Choose", the alarm screen stops by itself like its Stop button',
+    (tester) async {
+      addTearDown(() => AlarmSoundSettings.instance.setRingCustom(false));
+      final family = await openApp(tester);
+      final today = DateTime.now();
+      await tester.runAsync(
+        () => testPrescriptions.addQuickMedicine(
+          memberId: family.primary!.id,
+          name: 'Fexo 120mg',
+          doseAmount: 1,
+          doseUnit: DoseUnit.tablet,
+          times: const [DoseTime(22, 0)],
+          food: FoodTiming.after,
+          startDate: today,
+          durationKind: DurationKind.days,
+          durationDays: 5,
+        ),
+      );
+      await AlarmSoundSettings.instance.setRingCustom(true);
+      await AlarmSoundSettings.instance.setRingCustomMinutes(2);
+      expect(AlarmSoundSettings.instance.ringMinutes, 2);
 
-    tester
-        .state<NavigatorState>(find.byType(Navigator).first)
-        .pushNamed(
-          AlarmRingingPage.id,
-          arguments: AlarmRingingArgs(
-            alarmId: 123457,
-            slotTime: DateTime(today.year, today.month, today.day, 22),
-          ),
-        );
-    await tester.pumpAndSettle();
-    expect(find.byType(AlarmRingingPage), findsOneWidget);
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed(
+            AlarmRingingPage.id,
+            arguments: AlarmRingingArgs(
+              alarmId: 123457,
+              slotTime: DateTime(today.year, today.month, today.day, 22),
+            ),
+          );
+      await tester.pumpAndSettle();
+      expect(find.byType(AlarmRingingPage), findsOneWidget);
 
-    // Not yet after one minute.
-    await tester.pump(const Duration(minutes: 1));
-    expect(find.byType(AlarmRingingPage), findsOneWidget);
+      // Not yet after one minute.
+      await tester.pump(const Duration(minutes: 1));
+      expect(find.byType(AlarmRingingPage), findsOneWidget);
 
-    // After two minutes it leaves the same way as "Stop" (nothing marked).
-    await tester.pump(const Duration(minutes: 1, seconds: 1));
-    await tester.pump(const Duration(seconds: 4)); // the alarm plugin's 3-second limit
-    await tester.pump(const Duration(seconds: 3)); // …and our Android channel's
-    await tester.pumpAndSettle();
-    expect(find.byType(AlarmRingingPage), findsNothing);
-    final logs = await tester.runAsync(
-      () => testPrescriptions.repository.doseLogs(family.primary!.id, today, today),
-    );
-    expect(logs, isEmpty);
-  });
+      // After two minutes it leaves the same way as "Stop" (nothing marked).
+      await tester.pump(const Duration(minutes: 1, seconds: 1));
+      await tester.pump(
+        const Duration(seconds: 4),
+      ); // the alarm plugin's 3-second limit
+      await tester.pump(
+        const Duration(seconds: 3),
+      ); // …and our Android channel's
+      await tester.pumpAndSettle();
+      expect(find.byType(AlarmRingingPage), findsNothing);
+      final logs = await tester.runAsync(
+        () => testPrescriptions.repository.doseLogs(
+          family.primary!.id,
+          today,
+          today,
+        ),
+      );
+      expect(logs, isEmpty);
+    },
+  );
 
   /// ================= J: WEATHER (D-058) =================
-  testWidgets('J1: real weather on Today; sync again at once says "just updated"', (tester) async {
-    final meteo = FakeOpenMeteo();
-    resetWeather(
-      meteo: meteo,
-      location: FakePhoneLocation(state: LocationAccess.ready, fix: const PhoneFix(23.85, 90.26, 'সাভার')),
-    );
-    await openApp(tester, bangla: true);
-    await tester.pumpAndSettle();
+  testWidgets(
+    'J1: real weather on Today; sync again at once says "just updated"',
+    (tester) async {
+      final meteo = FakeOpenMeteo();
+      resetWeather(
+        meteo: meteo,
+        location: FakePhoneLocation(
+          state: LocationAccess.ready,
+          fix: const PhoneFix(23.85, 90.26, 'সাভার'),
+        ),
+      );
+      await openApp(tester, bangla: true);
+      await tester.pumpAndSettle();
 
-    expect(find.text('২৮°C'), findsOneWidget);
-    expect(find.text('সাভার · আংশিক মেঘলা'), findsOneWidget);
-    expect(find.text('আর্দ্রতা ৭০%'), findsOneWidget);
-    expect(find.text('AQI ১৫২ · অস্বাস্থ্যকর'), findsOneWidget);
-    expect(find.textContaining('বর্তমান অবস্থান · আপডেট'), findsOneWidget);
-    expect(find.text('Open-Meteo'), findsNothing); // named on J3 (Owner, 12-30)
-    expect(meteo.forecasts, 1);
+      expect(find.text('২৮°C'), findsOneWidget);
+      expect(find.text('সাভার · আংশিক মেঘলা'), findsOneWidget);
+      expect(find.text('আর্দ্রতা ৭০%'), findsOneWidget);
+      expect(find.text('AQI ১৫২ · অস্বাস্থ্যকর'), findsOneWidget);
+      expect(find.textContaining('বর্তমান অবস্থান · আপডেট'), findsOneWidget);
+      expect(
+        find.text('Open-Meteo'),
+        findsNothing,
+      ); // named on J3 (Owner, 12-30)
+      expect(meteo.forecasts, 1);
 
-    await tester.tap(find.byKey(const Key('weather_sync')));
-    await pumpUntilFound(tester, find.text('এইমাত্র আপডেট হয়েছে'));
-    expect(find.text('এইমাত্র আপডেট হয়েছে'), findsOneWidget);
-    expect(meteo.forecasts, 1);
-    await tester.pumpAndSettle();
-  });
+      await tester.tap(find.byKey(const Key('weather_sync')));
+      await pumpUntilFound(tester, find.text('এইমাত্র আপডেট হয়েছে'));
+      expect(find.text('এইমাত্র আপডেট হয়েছে'), findsOneWidget);
+      expect(meteo.forecasts, 1);
+      await tester.pumpAndSettle();
+    },
+  );
 
-  testWidgets('J2: waiting card; "চালু করুন" asks for location, then fills in', (tester) async {
+  testWidgets(
+    'J2: waiting card; "চালু করুন" asks for location, then fills in',
+    (tester) async {
+      final location = resetWeather(
+        meteo: FakeOpenMeteo(),
+        location: FakePhoneLocation(
+          afterAsk: LocationAccess.ready,
+          fix: const PhoneFix(23.85, 90.26, 'সাভার'),
+        ),
+      );
+      await openApp(tester, bangla: true);
+      expect(find.text('--°C'), findsOneWidget);
+      expect(find.text('আবহাওয়া দেখতে location দিন'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('weather_button')));
+      await tester.pumpAndSettle();
+      expect(location.asked, 1);
+      expect(find.text('২৮°C'), findsOneWidget);
+    },
+  );
+
+  testWidgets('J2b: location off → "Turn on" opens the Location settings', (
+    tester,
+  ) async {
     final location = resetWeather(
-      meteo: FakeOpenMeteo(),
-      location: FakePhoneLocation(afterAsk: LocationAccess.ready, fix: const PhoneFix(23.85, 90.26, 'সাভার')),
+      location: FakePhoneLocation(state: LocationAccess.serviceOff),
     );
-    await openApp(tester, bangla: true);
-    expect(find.text('--°C'), findsOneWidget);
-    expect(find.text('আবহাওয়া দেখতে location দিন'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('weather_button')));
-    await tester.pumpAndSettle();
-    expect(location.asked, 1);
-    expect(find.text('২৮°C'), findsOneWidget);
-  });
-
-  testWidgets('J2b: location off → "Turn on" opens the Location settings', (tester) async {
-    final location = resetWeather(location: FakePhoneLocation(state: LocationAccess.serviceOff));
     await openApp(tester);
     expect(find.text("The phone's location is off"), findsOneWidget);
 
@@ -2478,10 +2530,15 @@ void main() {
     expect(location.openedLocationSettings, 1);
   });
 
-  testWidgets('J3/J4: add an area by name; it becomes the second card', (tester) async {
+  testWidgets('J3/J4: add an area by name; it becomes the second card', (
+    tester,
+  ) async {
     resetWeather(
       meteo: FakeOpenMeteo(),
-      location: FakePhoneLocation(state: LocationAccess.ready, fix: const PhoneFix(23.85, 90.26, 'Savar')),
+      location: FakePhoneLocation(
+        state: LocationAccess.ready,
+        fix: const PhoneFix(23.85, 90.26, 'Savar'),
+      ),
     );
     await openApp(tester);
     await tester.tap(find.byKey(const Key('weather_card')));
@@ -2492,7 +2549,10 @@ void main() {
     await scrollAreasTo(tester, find.byKey(const Key('weather_add_area')));
     await tester.tap(find.byKey(const Key('weather_add_area')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('weather_search_field')), 'jedd');
+    await tester.enterText(
+      find.byKey(const Key('weather_search_field')),
+      'jedd',
+    );
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
     expect(find.text('Found (2)'), findsOneWidget);
@@ -2512,17 +2572,26 @@ void main() {
     // Today: swipe left to the saved area's card.
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.fling(find.byKey(const Key('weather_card')), const Offset(-300, 0), 1000);
+    await tester.fling(
+      find.byKey(const Key('weather_card')),
+      const Offset(-300, 0),
+      1000,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Jeddah · Partly cloudy'), findsOneWidget);
     expect(find.textContaining('Saved area · Updated'), findsOneWidget);
   });
 
-  testWidgets('J1: sync without internet says so; the old reading stays', (tester) async {
+  testWidgets('J1: sync without internet says so; the old reading stays', (
+    tester,
+  ) async {
     final meteo = FakeOpenMeteo();
     resetWeather(
       meteo: meteo,
-      location: FakePhoneLocation(state: LocationAccess.ready, fix: const PhoneFix(23.85, 90.26, 'Savar')),
+      location: FakePhoneLocation(
+        state: LocationAccess.ready,
+        fix: const PhoneFix(23.85, 90.26, 'Savar'),
+      ),
     );
     await openApp(tester);
     await tester.pumpAndSettle();
@@ -2537,8 +2606,12 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('J5: each permission has its own button; "Later" opens the app', (tester) async {
-    final location = resetWeather(location: FakePhoneLocation(afterAsk: LocationAccess.ready));
+  testWidgets('J5: each permission has its own button; "Later" opens the app', (
+    tester,
+  ) async {
+    final location = resetWeather(
+      location: FakePhoneLocation(afterAsk: LocationAccess.ready),
+    );
     await openApp(tester, bangla: true);
     appNavigatorKey.currentState!.pushNamed(FirstRunPermissionsPage.id);
     await tester.pumpAndSettle();
@@ -2557,51 +2630,87 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
-  testWidgets('J7–J9: permission taken back → yellow ⓘ, a note with "Allow", and a row in settings', (tester) async {
-    final location = resetWeather(
-      meteo: FakeOpenMeteo(),
-      location: FakePhoneLocation(state: LocationAccess.ready, fix: const PhoneFix(23.85, 90.26, 'Savar')),
-    );
-    await openApp(tester);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('weather_no_permission_icon')), findsNothing);
+  testWidgets(
+    'J7–J9: permission taken back → yellow ⓘ, a note with "Allow", and a row in settings',
+    (tester) async {
+      final location = resetWeather(
+        meteo: FakeOpenMeteo(),
+        location: FakePhoneLocation(
+          state: LocationAccess.ready,
+          fix: const PhoneFix(23.85, 90.26, 'Savar'),
+        ),
+      );
+      await openApp(tester);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('weather_no_permission_icon')), findsNothing);
 
-    // Later the permission is taken back (for example by the phone).
-    location.state = LocationAccess.noPermission;
-    location.afterAsk = LocationAccess.ready;
-    await WeatherStore.instance.refreshIfOld('en');
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('weather_no_permission_icon')), findsOneWidget); // J9
-    expect(find.text('28°C'), findsOneWidget); // the last known place's weather stays
+      // Later the permission is taken back (for example by the phone).
+      location.state = LocationAccess.noPermission;
+      location.afterAsk = LocationAccess.ready;
+      await WeatherStore.instance.refreshIfOld('en');
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('weather_no_permission_icon')),
+        findsOneWidget,
+      ); // J9
+      expect(
+        find.text('28°C'),
+        findsOneWidget,
+      ); // the last known place's weather stays
 
-    // J8: the area page says so and offers "Allow".
-    await tester.tap(find.byKey(const Key('weather_card')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('weather_no_permission_note')), findsOneWidget);
-    await scrollAreasTo(tester, find.text('Last known: Savar'));
-    expect(find.text('Last known: Savar'), findsOneWidget);
-    await scrollAreasTo(tester, find.byKey(const Key('weather_allow')), step: -150);
-    await tester.tap(find.byKey(const Key('weather_allow')));
-    await tester.pumpAndSettle();
-    expect(location.asked, 1);
-    expect(find.byKey(const Key('weather_no_permission_note')), findsNothing);
-    await scrollAreasTo(tester, find.text('Now: Savar'));
-    expect(find.text('Now: Savar'), findsOneWidget);
+      // J8: the area page says so and offers "Allow".
+      await tester.tap(find.byKey(const Key('weather_card')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('weather_no_permission_note')),
+        findsOneWidget,
+      );
+      await scrollAreasTo(tester, find.text('Last known: Savar'));
+      expect(find.text('Last known: Savar'), findsOneWidget);
+      await scrollAreasTo(
+        tester,
+        find.byKey(const Key('weather_allow')),
+        step: -150,
+      );
+      await tester.tap(find.byKey(const Key('weather_allow')));
+      await tester.pumpAndSettle();
+      expect(location.asked, 1);
+      expect(find.byKey(const Key('weather_no_permission_note')), findsNothing);
+      await scrollAreasTo(tester, find.text('Now: Savar'));
+      expect(find.text('Now: Savar'), findsOneWidget);
 
-    // J7: the general reminder settings list it with the other permissions.
-    location.state = LocationAccess.noPermission;
-    appNavigatorKey.currentState!.pushNamed(ReminderSettingsPage.id, arguments: ReminderSettingsPart.general);
-    await tester.pumpAndSettle();
-    final list = find.descendant(of: find.byKey(const Key('reminder_settings_list')), matching: find.byType(Scrollable));
-    await tester.scrollUntilVisible(find.text('Location (for the weather)'), 150, scrollable: list.first);
-    await tester.pumpAndSettle();
-    expect(find.text('Not allowed — the weather shows the last known location'), findsOneWidget);
-  });
+      // J7: the general reminder settings list it with the other permissions.
+      location.state = LocationAccess.noPermission;
+      appNavigatorKey.currentState!.pushNamed(
+        ReminderSettingsPage.id,
+        arguments: ReminderSettingsPart.general,
+      );
+      await tester.pumpAndSettle();
+      final list = find.descendant(
+        of: find.byKey(const Key('reminder_settings_list')),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Location (for the weather)'),
+        150,
+        scrollable: list.first,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Not allowed — the weather shows the last known location'),
+        findsOneWidget,
+      );
+    },
+  );
 
-  testWidgets('J10–J11: the alerts switch and the list of alerts', (tester) async {
+  testWidgets('J10–J11: the alerts switch and the list of alerts', (
+    tester,
+  ) async {
     resetWeather();
     await openApp(tester);
-    await tester.tap(find.text('Allow location to see the weather')); // the card opens J3
+    await tester.tap(
+      find.text('Allow location to see the weather'),
+    ); // the card opens J3
     await tester.pumpAndSettle();
     expect(find.text('Weather alerts'), findsOneWidget);
     expect(WeatherStore.instance.alertsEnabled, isTrue);
@@ -2613,10 +2722,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Which alerts come'), findsOneWidget);
     expect(find.text('Heat wave'), findsOneWidget);
-    expect(find.text('Source: Bangladesh Meteorological Department'), findsWidgets);
+    expect(
+      find.text('Source: Bangladesh Meteorological Department'),
+      findsWidgets,
+    );
   });
 
-  testWidgets('K2: nothing to look at → "All fine", no number on the bell', (tester) async {
+  testWidgets('K2: nothing to look at → "All fine", no number on the bell', (
+    tester,
+  ) async {
     await openApp(tester);
     await tester.tap(navLabel('Alerts'));
     await tester.pumpAndSettle();
@@ -2624,90 +2738,284 @@ void main() {
     expect(AlertsPage.badge.value, 0);
   });
 
-  testWidgets('K1: unmarked doses and a course ending show with the name; the bell counts; tap opens the page', (tester) async {
-    final family = await openApp(tester);
-    final me = family.primary!.id;
-    final today = Medicine.doseDayOf(DateTime.now());
-    final start = DateTime(today.year, today.month, today.day - 3);
-    await tester.runAsync(() async {
-      final record = await testPrescriptions.addQuickMedicine(
-        memberId: me,
-        name: 'Napa 500mg',
-        doseAmount: 1,
-        doseUnit: DoseUnit.tablet,
-        times: const [DoseTime(8, 0), DoseTime(22, 0)],
-        food: FoodTiming.after,
-        startDate: start,
-        durationKind: DurationKind.days,
-        durationDays: 4, // the last day is today
+  testWidgets(
+    'K1: unmarked doses and a course ending show with the name; the bell counts; tap opens the page',
+    (tester) async {
+      final family = await openApp(tester);
+      final me = family.primary!.id;
+      final today = Medicine.doseDayOf(DateTime.now());
+      final start = DateTime(today.year, today.month, today.day - 3);
+      await tester.runAsync(() async {
+        final record = await testPrescriptions.addQuickMedicine(
+          memberId: me,
+          name: 'Napa 500mg',
+          doseAmount: 1,
+          doseUnit: DoseUnit.tablet,
+          times: const [DoseTime(8, 0), DoseTime(22, 0)],
+          food: FoodTiming.after,
+          startDate: start,
+          durationKind: DurationKind.days,
+          durationDays: 4, // the last day is today
+        );
+        await lastTestDatabase.update(
+          'medicines',
+          {'created_at': start.toUtc().toIso8601String()},
+          where: 'prescription_id = ?',
+          whereArgs: [record.id],
+        );
+        await testPrescriptions.unmarkDose('none', today, const DoseTime(0, 0));
+      });
+      await tester.pumpAndSettle();
+
+      await tester.tap(navLabel('Alerts'));
+      await tester.pumpAndSettle();
+      expect(find.text('Needs a look'), findsOneWidget);
+      expect(find.text('6 doses not marked'), findsOneWidget);
+      expect(find.text('Napa 500mg — last day today'), findsOneWidget);
+      expect(AlertsPage.badge.value, 1);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('alerts_badge')).first,
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
       );
-      await lastTestDatabase.update(
-        'medicines',
-        {'created_at': start.toUtc().toIso8601String()},
-        where: 'prescription_id = ?',
-        whereArgs: [record.id],
+
+      await tester.tap(find.byKey(Key('alert_pending_$me')));
+      await tester.pumpAndSettle();
+      expect(find.text('Unmarked doses'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'L4: back on another tab goes to Today; back on Today asks before leaving',
+    (tester) async {
+      await openApp(tester);
+      await openRecordsTab(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Today’s medicines'), findsOneWidget);
+      expect(find.byKey(const Key('exit_dialog')), findsNothing);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Leave PreWev?'), findsOneWidget);
+      expect(
+        find.textContaining('reminders still ring on time'),
+        findsOneWidget,
       );
-      await testPrescriptions.unmarkDose('none', today, const DoseTime(0, 0));
-    });
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('exit_stay')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('exit_dialog')), findsNothing);
+      expect(find.text('Today’s medicines'), findsOneWidget);
+    },
+  );
 
-    await tester.tap(navLabel('Alerts'));
-    await tester.pumpAndSettle();
-    expect(find.text('Needs a look'), findsOneWidget);
-    expect(find.text('6 doses not marked'), findsOneWidget);
-    expect(find.text('Napa 500mg — last day today'), findsOneWidget);
-    expect(AlertsPage.badge.value, 1);
-    expect(find.descendant(of: find.byKey(const Key('alerts_badge')).first, matching: find.text('1')), findsOneWidget);
+  testWidgets(
+    'L2–L3: the splash shows the design, follows the language, then goes by itself',
+    (tester) async {
+      PrewevSplash.enabled = true;
+      addTearDown(() => PrewevSplash.enabled = false);
+      Future<void> show() async {
+        await tester.pumpWidget(
+          AppSettingsScope(
+            settings: AppSettings.instance,
+            child: const MaterialApp(
+              home: PrewevSplash(child: Text('the app')),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+      }
 
-    await tester.tap(find.byKey(Key('alert_pending_$me')));
-    await tester.pumpAndSettle();
-    expect(find.text('Unmarked doses'), findsOneWidget);
-  });
+      await show();
+      expect(find.text("Your family's care, in one place"), findsOneWidget);
+      expect(find.text('Your information stays on this phone'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text("Your family's care, in one place"), findsNothing);
+      expect(find.text('the app'), findsOneWidget);
 
-  testWidgets('L4: back on another tab goes to Today; back on Today asks before leaving', (tester) async {
-    await openApp(tester);
-    await openRecordsTab(tester);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.text('Today’s medicines'), findsOneWidget);
-    expect(find.byKey(const Key('exit_dialog')), findsNothing);
+      await AppSettings.instance.setLanguage('bn');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await show();
+      expect(find.text('পরিবারের যত্ন, এক জায়গায়'), findsOneWidget);
+      await tester.pumpAndSettle();
+    },
+  );
 
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.text('Leave PreWev?'), findsOneWidget);
-    expect(find.textContaining('reminders still ring on time'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('exit_stay')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('exit_dialog')), findsNothing);
-    expect(find.text('Today’s medicines'), findsOneWidget);
-  });
+  /// ================= ধাপ I: HEALTH PROFILE =================
+  testWidgets(
+    'I1–I4: empty profile; blood group and allergies are saved and show in the Family list',
+    (tester) async {
+      final store = await openAppWithSon(tester);
+      await openFamilyTab(tester);
+      expect(find.text('Add health profile'), findsOneWidget);
 
-  testWidgets('L2–L3: the splash shows the design, follows the language, then goes by itself', (tester) async {
-    PrewevSplash.enabled = true;
-    addTearDown(() => PrewevSplash.enabled = false);
-    Future<void> show() async {
-      await tester.pumpWidget(
-        AppSettingsScope(
-          settings: AppSettings.instance,
-          child: const MaterialApp(home: PrewevSplash(child: Text('the app'))),
+      await tester.tap(find.text('Rafi Islam'));
+      await tester.pumpAndSettle();
+      expect(find.text('Health profile'), findsOneWidget);
+      expect(find.textContaining('Write down once'), findsOneWidget);
+      expect(find.byKey(const Key('health_show_doctor')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('hp_add_blood')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('hp_blood_O+')));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('hp_pick_#penicillin')));
+      await tester.tap(find.byKey(const Key('hp_pick_#penicillin')));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('hp_custom_field')));
+      await tester.enterText(
+        find.byKey(const Key('hp_custom_field')),
+        'Pollen',
+      );
+      await tester.tap(find.byKey(const Key('hp_custom_add')));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('hp_sheet_save')));
+      await tester.tap(find.byKey(const Key('hp_sheet_save')));
+      await tester.pumpAndSettle();
+
+      final saved = HealthStore.instance!.profileOf(store.members[1].id);
+      expect(saved.bloodGroup, 'O+');
+      expect(saved.allergies, ['#penicillin', 'Pollen']);
+      expect(find.byKey(const Key('hp_blood_value')), findsOneWidget);
+      expect(find.text('O+'), findsOneWidget);
+      expect(find.text('Penicillin'), findsOneWidget);
+      expect(find.text('Pollen'), findsOneWidget);
+      expect(find.byKey(const Key('health_show_doctor')), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('O+'), findsOneWidget);
+      expect(find.text('Allergy: Penicillin +1'), findsOneWidget);
+      expect(find.text('Add health profile'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'I5–I6: an earlier treatment is added; "Show to doctor" shows it in English, then Bangla',
+    (tester) async {
+      final store = await openAppWithSon(tester);
+      final rafi = store.members[1];
+      await tester.runAsync(
+        () => HealthStore.instance!.saveProfile(
+          HealthProfile(
+            memberId: rafi.id,
+            bloodGroup: 'B+',
+            allergies: const ['#shrimp'],
+            conditions: const ['#asthma'],
+          ),
         ),
       );
-      await tester.pump(const Duration(milliseconds: 300));
-    }
+      await tester.pumpAndSettle();
+      await openFamilyTab(tester);
+      await tester.tap(find.text('Rafi Islam'));
+      await tester.pumpAndSettle();
+      expect(find.text('Asthma'), findsOneWidget);
 
-    await show();
-    expect(find.text("Your family's care, in one place"), findsOneWidget);
-    expect(find.text('Your information stays on this phone'), findsOneWidget);
-    await tester.pumpAndSettle();
-    expect(find.text("Your family's care, in one place"), findsNothing);
-    expect(find.text('the app'), findsOneWidget);
+      final list =
+          find
+              .descendant(
+                of: find.byKey(const Key('health_profile_list')),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('hp_add_event')),
+        200,
+        scrollable: list,
+      );
+      await tester.tap(find.byKey(const Key('hp_add_event')));
+      await tester.pumpAndSettle();
+      expect(find.text('Add earlier treatment'), findsOneWidget);
 
-    await AppSettings.instance.setLanguage('bn');
-    await tester.pumpWidget(const SizedBox.shrink());
-    await show();
-    expect(find.text('পরিবারের যত্ন, এক জায়গায়'), findsOneWidget);
-    await tester.pumpAndSettle();
-  });
+      // Nothing written: Save asks for what it was and the year.
+      await tester.tap(find.byKey(const Key('hp_event_save')));
+      await tester.pumpAndSettle();
+      expect(find.text('Write what it was'), findsOneWidget);
+      expect(find.text('Enter a correct year'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const Key('hp_event_title')),
+        'Appendix',
+      );
+      await tester.enterText(find.byKey(const Key('hp_event_year')), '2021');
+      await tester.tap(find.byKey(const Key('hp_event_save')));
+      await pumpUntilFound(tester, find.text('Changes saved'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Surgery — Appendix'),
+        200,
+        scrollable: list,
+      );
+      expect(find.text('Surgery — Appendix'), findsOneWidget);
+      expect(HealthStore.instance!.eventsOf(rafi.id).single.year, 2021);
+
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('health_show_doctor')),
+        -200,
+        scrollable: list,
+      );
+      await tester.tap(find.byKey(const Key('health_show_doctor')));
+      await tester.pumpAndSettle();
+      expect(find.text('HEALTH SUMMARY · PreWev'), findsOneWidget);
+      expect(find.text('B+'), findsOneWidget);
+      expect(find.text('Shrimp'), findsOneWidget);
+      expect(find.text('Asthma'), findsOneWidget);
+      expect(find.text('Surgery: Appendix (2021)'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('doctor_lang_bn')));
+      await tester.pumpAndSettle();
+      expect(find.text('স্বাস্থ্য সারাংশ · PreWev'), findsOneWidget);
+      expect(find.text('চিংড়ি'), findsOneWidget);
+      expect(find.text('হাঁপানি'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'I2: the call button opens the phone app with the emergency number',
+    (tester) async {
+      final store = await openAppWithSon(tester);
+      final rafi = store.members[1];
+      final dialed = <String>[];
+      final realDial = HealthProfilePage.dial;
+      HealthProfilePage.dial = (phone) async {
+        dialed.add(phone);
+        return true;
+      };
+      addTearDown(() => HealthProfilePage.dial = realDial);
+      await tester.runAsync(
+        () => HealthStore.instance!.saveProfile(
+          HealthProfile(
+            memberId: rafi.id,
+            emergencyName: 'মো. আহসান হোসেন',
+            emergencyPhone: '01712345678',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await openFamilyTab(tester);
+      await tester.tap(find.text('Rafi Islam'));
+      await tester.pumpAndSettle();
+
+      final list =
+          find
+              .descendant(
+                of: find.byKey(const Key('health_profile_list')),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('hp_call')),
+        200,
+        scrollable: list,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('hp_call')));
+      await tester.pumpAndSettle();
+      expect(dialed, ['01712345678']);
+    },
+  );
 }
 
 /// A real 1 × 1 pixel PNG, used as a "photo" in tests.

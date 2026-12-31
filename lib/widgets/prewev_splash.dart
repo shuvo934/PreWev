@@ -48,8 +48,7 @@ class _AlarmWatcher extends NavigatorObserver {
   }
 }
 
-class _PrewevSplashState extends State<PrewevSplash>
-    with SingleTickerProviderStateMixin {
+class _PrewevSplashState extends State<PrewevSplash> with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late bool _show;
 
@@ -61,10 +60,7 @@ class _PrewevSplashState extends State<PrewevSplash>
     PrewevSplash._alarmOpened.value = false;
     _show = PrewevSplash.enabled;
     // 1.2 s in all: appear (0–15 %), stay, fade away (70–100 %).
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    );
+    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
     if (_show) {
       _controller.forward().whenComplete(_hide);
       PrewevSplash._alarmOpened.addListener(_onAlarm);
@@ -89,25 +85,18 @@ class _PrewevSplashState extends State<PrewevSplash>
   @override
   Widget build(BuildContext context) {
     if (!_show) return widget.child;
-    final fadeOut = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0.7, 1, curve: Curves.easeOut),
-    );
-    final appear = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0, 0.15, curve: Curves.easeOut),
-    );
+    final fadeOut = CurvedAnimation(parent: _controller, curve: const Interval(0.7, 1, curve: Curves.easeOut));
+    final appear = CurvedAnimation(parent: _controller, curve: const Interval(0, 0.15, curve: Curves.easeOut));
     return Stack(
       children: [
         widget.child,
         Positioned.fill(
           child: AnimatedBuilder(
             animation: _controller,
-            builder:
-                (context, _) => Opacity(
-                  opacity: 1 - fadeOut.value,
-                  child: _SplashView(appear: appear.value),
-                ),
+            builder: (context, _) => Opacity(
+              opacity: 1 - fadeOut.value,
+              child: _SplashView(appear: appear.value),
+            ),
           ),
         ),
       ],
@@ -126,8 +115,7 @@ class _SplashView extends StatelessWidget {
     final s = AppStrings.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final colors = AppColors.of(context);
-    final background =
-        dark ? PrewevSplash.darkBackground : PrewevSplash.lightBackground;
+    final background = dark ? PrewevSplash.darkBackground : PrewevSplash.lightBackground;
 
     return Material(
       color: background,
@@ -139,10 +127,7 @@ class _SplashView extends StatelessWidget {
             bottom: -110,
             child: Opacity(
               opacity: 0.07,
-              child: Transform.rotate(
-                angle: -0.21,
-                child: const PrewevLogo(size: 520),
-              ),
+              child: Transform.rotate(angle: -0.21, child: const PrewevLogo(size: 520)),
             ),
           ),
           Positioned(
@@ -150,10 +135,7 @@ class _SplashView extends StatelessWidget {
             top: -80,
             child: Opacity(
               opacity: 0.05,
-              child: Transform.rotate(
-                angle: 0.31,
-                child: const PrewevLogo(size: 260),
-              ),
+              child: Transform.rotate(angle: 0.31, child: const PrewevLogo(size: 260)),
             ),
           ),
 
@@ -171,21 +153,11 @@ class _SplashView extends StatelessWidget {
                     Text.rich(
                       TextSpan(
                         children: [
-                          TextSpan(
-                            text: 'Pre',
-                            style: TextStyle(color: colors.text1),
-                          ),
-                          TextSpan(
-                            text: 'Wev',
-                            style: TextStyle(color: colors.primary),
-                          ),
+                          TextSpan(text: 'Pre', style: TextStyle(color: colors.text1)),
+                          TextSpan(text: 'Wev', style: TextStyle(color: colors.primary)),
                         ],
                       ),
-                      style: const TextStyle(
-                        fontSize: 42,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'Poppins',
-                      ),
+                      style: const TextStyle(fontSize: 42, fontWeight: FontWeight.w600, fontFamily: 'Poppins'),
                     ),
                     const SizedBox(height: 10),
                     Container(
@@ -197,10 +169,7 @@ class _SplashView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Text(
-                      s.splashTagline,
-                      style: TextStyle(fontSize: 15.5, color: colors.text2),
-                    ),
+                    Text(s.splashTagline, style: TextStyle(fontSize: 15.5, color: colors.text2)),
                   ],
                 ),
               ),
@@ -217,10 +186,7 @@ class _SplashView extends StatelessWidget {
               children: [
                 Icon(Icons.lock_outline_rounded, size: 14, color: colors.text3),
                 const SizedBox(width: 6),
-                Text(
-                  s.splashPrivate,
-                  style: TextStyle(fontSize: 12, color: colors.text3),
-                ),
+                Text(s.splashPrivate, style: TextStyle(fontSize: 12, color: colors.text3)),
               ],
             ),
           ),

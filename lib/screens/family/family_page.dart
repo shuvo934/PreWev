@@ -1,15 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/localization/health_strings.dart';
 import 'package:prewev/models/family_member.dart';
+import 'package:prewev/screens/family/health_profile_page.dart';
 import 'package:prewev/screens/family/member_form_page.dart';
+import 'package:prewev/screens/family/widgets/health_bits.dart';
 import 'package:prewev/state/family_store.dart';
+import 'package:prewev/state/health_store.dart';
 import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/widgets/member_photo_avatar.dart';
 
 /// "Family" tab (approved design D2): the primary account on top,
 /// then every family member, an "add member" button and a short note.
-/// Tapping anyone opens their details for editing (D3).
+/// Under each name: blood group and allergy (design I1). Tapping anyone
+/// opens their health profile (I2); details are edited from there (D3).
 class FamilyPage extends StatelessWidget {
   const FamilyPage({super.key});
 
@@ -19,10 +24,14 @@ class FamilyPage extends StatelessWidget {
     final store = FamilyScope.of(context);
     final primary = store.primary;
     final others = store.members.where((m) => !m.isPrimary).toList();
+    final health = HealthStore.instance;
 
     return Scaffold(
       body: SafeArea(
-        child: ListView(
+        child: ListenableBuilder(
+          // Blood group / allergy chips change when a profile is saved.
+          listenable: health ?? Listenable.merge(const []),
+          builder: (context, _) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
           children: [
             _header(context, s),
@@ -42,6 +51,59 @@ class FamilyPage extends StatelessWidget {
             _note(context, s),
           ],
         ),
+        ),
+      ),
+    );
+  }
+
+  /// Opens the member's health profile (I2).
+  void _openProfile(BuildContext context, FamilyMember member) {
+    Navigator.of(context).pushNamed(HealthProfilePage.id, arguments: member.id);
+  }
+
+  /// I1: "🩸 O+" and "⚠ Penicillin-এ অ্যালার্জি", or "+ স্বাস্থ্য প্রোফাইল যোগ
+  /// করুন" when nothing is written (members only; the primary card shows
+  /// just what exists).
+  Widget _healthTags(BuildContext context, AppStrings s, FamilyMember member) {
+    final health = HealthStore.instance;
+    if (health == null) return const SizedBox.shrink();
+    final p = health.profileOf(member.id);
+    final colors = AppColors.of(context);
+    final red = HealthTint.red.colors(context);
+    final tags = <Widget>[
+      if (p.bloodGroup != null)
+        _tag(bloodText(p.bloodGroup!), red.$1, red.$2, Icons.water_drop_outlined),
+      if (p.allergies.isNotEmpty)
+        _tag(s.hpAllergyChip(s.hpItem(p.allergies.first), p.allergies.length - 1), colors.amberContainer,
+            colors.onAmberContainer, Icons.warning_amber_rounded),
+    ];
+    if (tags.isEmpty) {
+      if (member.isPrimary || health.eventsOf(member.id).isNotEmpty || !p.isEmpty) return const SizedBox.shrink();
+      tags.add(_tag(s.hpAddChip, colors.container, colors.onContainer, Icons.add_rounded));
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 5),
+      child: Wrap(spacing: 6, runSpacing: 4, children: tags),
+    );
+  }
+
+  Widget _tag(String text, Color background, Color foreground, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(999)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: foreground),
+          const SizedBox(width: 3),
+          Flexible(
+            child: Text(
+              text,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: foreground),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -81,7 +143,7 @@ class FamilyPage extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => _openForm(context, member: member),
+        onTap: () => _openProfile(context, member),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -100,6 +162,7 @@ class FamilyPage extends StatelessWidget {
                         Text(member.fullName, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: colors.text1)),
                         const SizedBox(height: 2),
                         Text(_details(s, member), style: TextStyle(fontSize: 13, color: colors.text2)),
+                        _healthTags(context, s, member),
                       ],
                     ),
                   ),
@@ -142,7 +205,7 @@ class FamilyPage extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => _openForm(context, member: member),
+        onTap: () => _openProfile(context, member),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
@@ -168,6 +231,7 @@ class FamilyPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(_details(s, member), style: TextStyle(fontSize: 13, color: colors.text2)),
+                    _healthTags(context, s, member),
                   ],
                 ),
               ),

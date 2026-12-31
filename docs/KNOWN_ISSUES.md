@@ -12,8 +12,8 @@
 | K-008 | Flutter 3.47+-এ `package:flutter/material.dart` deprecated | `flutter analyze`-এ ২২টি info | ✅ সমাধান: `material_ui` (D-025) |
 
 ## মোছার dialog-এ এখন সংক্ষিপ্ত তালিকা (D-2, 2026-12-21)
-- D4: প্রেসক্রিপশন আর টিকার রেকর্ডের আসল সংখ্যা এখন দেখায় (2026-12-29)। "স্বাস্থ্য প্রোফাইল" লাইন (ধাপ I) আর "আগে backup নিয়ে রাখতে পারেন" (Backup ধাপ) এখনো বাকি।
-- ধাপ I (স্বাস্থ্য প্রোফাইল) আর L (backup)-এ `delete_member_dialog.dart`-এ (`MemberDataCounts`) তাদের লাইন যোগ করতে হবে।
+- D4: প্রেসক্রিপশন আর টিকার রেকর্ডের আসল সংখ্যা এখন দেখায় (2026-12-29)। "স্বাস্থ্য প্রোফাইল" লাইন যোগ হয়েছে (ধাপ I, 2026-12-30)। "আগে backup নিয়ে রাখতে পারেন" (Backup ধাপ) এখনো বাকি।
+- Backup ধাপে `delete_member_dialog.dart`-এ (`MemberDataCounts`) তার লাইন যোগ করতে হবে।
 
 ## সময় আর তারিখ বাছাইয়ের ঘর English-এ (E-a2, 2026-12-22)
 - ওষুধের form-এর সময় (showTimePicker) আর শুরু বা শেষ তারিখ (showDatePicker) Flutter-এর নিজের পর্দা, যা এখন English-এ দেখায়। বাছাই করা সময় আর তারিখ form-এ বাংলাতেই দেখায়।
@@ -54,4 +54,9 @@
 - (D-058) iPhone-এ location চাইতে ios/Runner/Info.plist-এ NSLocationWhenInUseUsageDescription লাগবে — Play Store/iOS যাচাইয়ের সময় যোগ করতে হবে। Android-এ শুধু ACCESS_COARSE_LOCATION।
 - (D-058) Open-Meteo-র বিনামূল্যের plan অবাণিজ্যিক ব্যবহারের জন্য। বিজ্ঞাপন বা subscription আনার আগে আবহাওয়ার উৎস বদলাতে হবে। privacy policy-তে লিখতে হবে: আনুমানিক অবস্থান শুধু আবহাওয়ার জন্য Open-Meteo-তে যায়।
 - (J6) আবহাওয়ার সতর্কতা Android-এর WorkManager-এ চলে — সময় ঠিক ২ ঘণ্টা নয়, battery saver-এ দেরি; Xiaomi-তে PreWev-এর battery "No restrictions" না হলে বাদ পড়তে পারে। app না খুলে অন্য জায়গায় গেলে সতর্কতা আগের জায়গার (background-এ GPS নেই; notification-এ জায়গার নাম থাকে)।
+
+## স্বাস্থ্য প্রোফাইল — design থেকে যা এখনো বাকি (ধাপ I, 2026-12-30)
+- I2-এর "এখন চলা ওষুধ" card-এর › (রেকর্ড tab-এ যাওয়া) রাখা হয়নি; card-এ লেখা আছে "বদলাতে রেকর্ড tab-এ যান"।
+- নতুন ওষুধ যোগের সময় অ্যালার্জির সাথে মিলিয়ে সতর্ক করা — ইচ্ছে করে এখন নয় (ভুল মিল ঝুঁকির), পরে আলাদা আলোচনা।
+- Backup ধাপে health_profiles আর health_events দুই table-ও backup-এ যাবে।
 

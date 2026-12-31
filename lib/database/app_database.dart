@@ -17,7 +17,7 @@ class AppDatabase {
   static const String fileName = 'prewev.db';
 
   /// Current database version = the highest number in [migrations].
-  static const int version = 12;
+  static const int version = 13;
 
   /// SQL steps for each version. Step N runs once, when a phone moves
   /// from version N-1 to N.
@@ -270,6 +270,42 @@ class AppDatabase {
     // given. Text like "2=2027-01-30;3=2027-03-01" (dose number = date).
     12: [
       'ALTER TABLE vaccine_plans ADD COLUMN dose_dates TEXT',
+    ],
+    // ধাপ I: health profile (designs I1–I6). One row per member, every
+    // column optional. Lists (allergies, conditions, family history) are
+    // JSON text. health_events: earlier operations, hospital stays and big
+    // illnesses. Both go when the member is deleted.
+    13: [
+      '''
+      CREATE TABLE health_profiles (
+        member_id           TEXT PRIMARY KEY REFERENCES family_members (id) ON DELETE CASCADE,
+        blood_group         TEXT,
+        allergies           TEXT,
+        conditions          TEXT,
+        family_history      TEXT,
+        height_cm           REAL,
+        weight_kg           REAL,
+        measured_on         TEXT,
+        emergency_name      TEXT,
+        emergency_relation  TEXT,
+        emergency_phone     TEXT,
+        updated_at          TEXT NOT NULL
+      )
+      ''',
+      '''
+      CREATE TABLE health_events (
+        id          TEXT PRIMARY KEY,
+        member_id   TEXT NOT NULL REFERENCES family_members (id) ON DELETE CASCADE,
+        kind        TEXT NOT NULL,
+        title       TEXT NOT NULL,
+        year        INTEGER NOT NULL,
+        month       INTEGER,
+        place       TEXT,
+        note        TEXT,
+        created_at  TEXT NOT NULL
+      )
+      ''',
+      'CREATE INDEX idx_health_events_member ON health_events (member_id)',
     ],
   };
 

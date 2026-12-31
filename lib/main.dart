@@ -14,9 +14,13 @@ import 'package:prewev/reminders/vaccine_alarms.dart';
 import 'package:prewev/reminders/vaccine_notices.dart';
 import 'package:prewev/reminders/reminder_sync.dart';
 import 'package:prewev/repositories/family_member_repository.dart';
+import 'package:prewev/repositories/health_repository.dart';
 import 'package:prewev/repositories/prescription_repository.dart';
 import 'package:prewev/repositories/vaccine_repository.dart';
 import 'package:prewev/screens/database_error_page.dart';
+import 'package:prewev/screens/family/health_doctor_page.dart';
+import 'package:prewev/screens/family/health_event_page.dart';
+import 'package:prewev/screens/family/health_profile_page.dart';
 import 'package:prewev/screens/family/member_form_page.dart';
 import 'package:prewev/screens/first_run/first_run_page.dart';
 import 'package:prewev/screens/first_run/permissions_page.dart';
@@ -38,6 +42,7 @@ import 'package:prewev/screens/weather/weather_alert_list_page.dart';
 import 'package:prewev/screens/weather/weather_area_page.dart';
 import 'package:prewev/screens/weather/weather_search_page.dart';
 import 'package:prewev/state/family_store.dart';
+import 'package:prewev/state/health_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/state/vaccine_store.dart';
 import 'package:prewev/theme/app_theme.dart';
@@ -106,6 +111,10 @@ Future<void> _openDatabase() async {
     FamilyStore.instance = store;
     PrescriptionStore.instance = PrescriptionStore(PrescriptionRepository(db));
     VaccineStore.instance = VaccineStore(VaccineRepository(db));
+    // ধাপ I: health profiles are small, so all are read now.
+    final health = HealthStore(HealthRepository(db));
+    await health.load();
+    HealthStore.instance = health;
     // H8: Bangladesh EPI or WHO's general schedule.
     await VaccineStore.instance!.loadCountry();
     if (kDebugMode) {
@@ -184,6 +193,9 @@ class PrewevApp extends StatelessWidget {
                     FirstRunPage.id: (context) => const FirstRunPage(),
                     FirstRunPermissionsPage.id: (context) => const FirstRunPermissionsPage(),
                     MemberFormPage.id: (context) => const MemberFormPage(),
+                    HealthProfilePage.id: (context) => const HealthProfilePage(),
+                    HealthEventPage.id: (context) => const HealthEventPage(),
+                    HealthDoctorPage.id: (context) => const HealthDoctorPage(),
                     MedicineFormPage.id: (context) => const MedicineFormPage(),
                     PrescriptionDetailPage.id: (context) => const PrescriptionDetailPage(),
                     PrescriptionFormPage.id: (context) => const PrescriptionFormPage(),
