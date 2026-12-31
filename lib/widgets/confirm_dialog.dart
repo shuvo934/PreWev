@@ -47,40 +47,43 @@ Future<bool> showConfirmDialog(
               const SizedBox(height: 10),
               Text(body, style: TextStyle(fontSize: 14, height: 1.6, color: colors.text2)),
               const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 48,
+              // At least 48 high; taller when big text (লেখার আকার) needs
+              // two lines. IntrinsicHeight keeps both buttons the same height.
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
                       child: OutlinedButton(
                         onPressed: () => Navigator.of(dialogContext).pop(false),
                         style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           foregroundColor: colors.text1,
                           side: BorderSide(color: colors.border, width: 1.5),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                         ),
-                        child: Text(s.cancel),
+                        child: Text(s.cancel, textAlign: TextAlign.center),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: SizedBox(
-                      height: 48,
+                    const SizedBox(width: 10),
+                    Expanded(
                       child: FilledButton(
                         onPressed: () => Navigator.of(dialogContext).pop(true),
                         style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           backgroundColor: accent,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                         ),
-                        child: Text(confirmLabel),
+                        child: Text(confirmLabel, textAlign: TextAlign.center),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),

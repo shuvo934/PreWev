@@ -305,6 +305,12 @@ void main() {
     );
     expect(find.text('v1.0.0'), findsOneWidget);
 
+    // The text size card (FS1) put more space between them: scroll back up.
+    await tester.scrollUntilVisible(
+      find.text('বাংলা'),
+      -200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.ensureVisible(find.text('বাংলা'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('বাংলা'));
@@ -2867,6 +2873,47 @@ void main() {
     await tester.tap(find.byKey(const Key('phone_done_autostart')));
     await tester.pumpAndSettle();
     expect(find.text('1 of 4 done'), findsOneWidget);
+  });
+
+  /// ================= লেখার আকার (FS1–FS2) =================
+  testWidgets('FS1: "Larger" in the More tab is saved and makes all text 1.3 times', (tester) async {
+    // A wide test screen: the test font draws every letter as a wide block,
+    // so at 1.3 times a phone-sized screen would report false overflows.
+    // The real check at the largest size is done on the phone.
+    tester.view.physicalSize = const Size(1600, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await openApp(tester);
+    await tester.tap(navLabel('More'));
+    await tester.pumpAndSettle();
+    final larger = find.byKey(const Key('text_size_1.3'));
+    await tester.scrollUntilVisible(larger, 200, scrollable: find.byType(Scrollable).last);
+    await tester.ensureVisible(larger);
+    await tester.pumpAndSettle();
+    expect(find.text('Text size'), findsOneWidget);
+
+    await tester.tap(larger);
+    await tester.pumpAndSettle();
+    expect(AppSettings.instance.textScale, 1.3);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getDouble('text_scale'), 1.3);
+    // Every screen gets the bigger size: a 10 px text is drawn at 13 px.
+    final context = tester.element(find.text('Text size'));
+    expect(MediaQuery.textScalerOf(context).scale(10), closeTo(13, 0.01));
+
+    await tester.tap(find.byKey(const Key('text_size_1.0')));
+    await tester.pumpAndSettle();
+    expect(MediaQuery.textScalerOf(tester.element(find.text('Text size'))).scale(10), closeTo(10, 0.01));
+  });
+
+  test('FS1: the saved text size comes back; a wrong saved value means Normal', () async {
+    SharedPreferences.setMockInitialValues({'text_scale': 1.15});
+    await AppSettings.instance.load();
+    expect(AppSettings.instance.textScale, 1.15);
+    SharedPreferences.setMockInitialValues({'text_scale': 3.0});
+    await AppSettings.instance.load();
+    expect(AppSettings.instance.textScale, 1.0);
   });
 }
 

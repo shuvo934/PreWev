@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/localization/text_size_strings.dart';
 import 'package:prewev/localization/vaccine_strings.dart';
 import 'package:prewev/reminders/device_settings.dart';
 import 'package:prewev/reminders/reminder_permissions.dart';
@@ -63,6 +64,8 @@ class MorePage extends StatelessWidget {
           _languageCard(context),
           const SizedBox(height: 12),
           _themeCard(context),
+          const SizedBox(height: 12),
+          _textSizeCard(context),
           const SizedBox(height: 12),
           _versionCard(context),
           const SizedBox(height: 16),
@@ -203,6 +206,106 @@ class MorePage extends StatelessWidget {
     );
   }
 
+  /// "লেখার আকার" (approved design FS1): four sizes, each button shows
+  /// its letter at that size, and a sample below changes at once.
+  Widget _textSizeCard(BuildContext context) {
+    final s = AppStrings.of(context);
+    final colors = AppColors.of(context);
+    final current = AppSettingsScope.of(context).textScale;
+    const scales = AppSettings.textScales;
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _settingIcon(context, Icons.format_size_rounded),
+              const SizedBox(width: 12),
+              Expanded(child: _titleAndSubtitle(context, s.tsTitle, s.tsSub)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < scales.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: _textSizeOption(context, scales[i], s.tsNames[i], current)),
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(color: colors.background, borderRadius: BorderRadius.circular(12)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.tsSample, style: TextStyle(fontSize: 11, color: colors.text3)),
+                Text(s.tsSampleTitle, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.text1)),
+                Text(s.tsSampleSub, style: TextStyle(fontSize: 13, color: colors.text2)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(s.tsNote, style: TextStyle(fontSize: 12, height: 1.5, color: colors.text3)),
+        ],
+      ),
+    );
+  }
+
+  /// One size button: "অ" drawn at that size, and its name.
+  Widget _textSizeOption(BuildContext context, double scale, String name, double current) {
+    final s = AppStrings.of(context);
+    final colors = AppColors.of(context);
+    final selected = scale == current;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? colors.soft : colors.surface,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          key: Key('text_size_$scale'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => AppSettings.instance.setTextScale(scale),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: selected ? colors.primary : colors.border, width: selected ? 2 : 1),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  s.tsLetter,
+                  style: TextStyle(
+                    fontSize: 18 * scale,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                    color: selected ? colors.primary : colors.text2,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  name,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? colors.primary : colors.text2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// One of the three theme boxes (Light / Dark / System).
   Widget _themeOption(BuildContext context, ThemeMode mode, IconData icon, String label, ThemeMode current) {
     final colors = AppColors.of(context);
@@ -218,7 +321,9 @@ class MorePage extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: () => AppSettings.instance.setThemeMode(mode),
           child: Container(
-            height: 76,
+            // At least 76 high, taller when the text is made bigger (FS1).
+            constraints: const BoxConstraints(minHeight: 76),
+            padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               border: Border.all(

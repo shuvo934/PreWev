@@ -186,7 +186,10 @@ class PrewevApp extends StatelessWidget {
                   // ধাপ L: the splash lies over the first screen for about a
                   // second; an alarm screen opening hides it at once.
                   navigatorObservers: [PrewevSplash.observer],
-                  builder: (context, child) => PrewevSplash(child: child ?? const SizedBox.shrink()),
+                  // "লেখার আকার" (FS1) applies to every screen, the splash too.
+                  builder: (context, child) => AppTextSize(
+                    child: PrewevSplash(child: child ?? const SizedBox.shrink()),
+                  ),
                   // First start: create the primary profile. Later: the main app.
                   initialRoute: store.hasPrimary ? MainNavigationPage.id : FirstRunPage.id,
                   routes: {

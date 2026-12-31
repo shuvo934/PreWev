@@ -19,6 +19,11 @@ class AppSettings extends ChangeNotifier {
   /// or users will lose their saved choice after an update.
   static const String _languageKey = 'language_code';
   static const String _themeKey = 'theme_mode';
+  static const String _textScaleKey = 'text_scale';
+
+  /// "লেখার আকার" (design FS1): ছোট, স্বাভাবিক, বড়, আরও বড়.
+  /// 1.0 = the normal size. It is added on top of the phone's own font size.
+  static const List<double> textScales = [0.9, 1.0, 1.15, 1.3];
 
   /// 'en' = English (default on first open, D-022), 'bn' = Bangla
   static const String defaultLanguage = 'en';
@@ -27,9 +32,12 @@ class AppSettings extends ChangeNotifier {
   /// light, dark, or system (follow the phone's setting). Default: system.
   ThemeMode _themeMode = ThemeMode.system;
 
+  double _textScale = 1.0;
+
   String get languageCode => _languageCode;
   ThemeMode get themeMode => _themeMode;
   bool get isBangla => _languageCode == 'bn';
+  double get textScale => _textScale;
 
   /// ================= LOAD (called once in main.dart) =================
   /// Reads the saved choices. If nothing is saved yet (first open), or
@@ -46,6 +54,8 @@ class AppSettings extends ChangeNotifier {
         _languageCode = defaultLanguage;
       }
       _themeMode = _themeFromText(savedTheme);
+      final savedScale = prefs.getDouble(_textScaleKey);
+      _textScale = textScales.contains(savedScale) ? savedScale! : 1.0;
     } catch (_) {
       // Keep the defaults. A settings problem must never stop the app.
     }
@@ -67,11 +77,24 @@ class AppSettings extends ChangeNotifier {
     await _save(_themeKey, _themeToText(mode));
   }
 
+  Future<void> setTextScale(double scale) async {
+    if (scale == _textScale || !textScales.contains(scale)) return;
+    _textScale = scale;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble(_textScaleKey, scale);
+    } catch (_) {
+      // Not remembered next time; the app keeps working.
+    }
+  }
+
   /// Puts everything back to the defaults in memory (used by the tests).
   /// It does not change what is saved on the phone.
   void resetToDefaults() {
     _languageCode = defaultLanguage;
     _themeMode = ThemeMode.system;
+    _textScale = 1.0;
     notifyListeners();
   }
 
@@ -120,5 +143,27 @@ class AppSettingsScope extends InheritedNotifier<AppSettings> {
     final scope = context.dependOnInheritedWidgetOfExactType<AppSettingsScope>();
     assert(scope != null, 'AppSettingsScope is missing above this widget (see main.dart)');
     return scope!.notifier!;
+  }
+}
+
+/// Makes every text in the app bigger or smaller by the chosen "লেখার
+/// আকার" (design FS1–FS2), on top of the phone's own font size.
+/// Used once, in MaterialApp.builder (main.dart).
+class AppTextSize extends StatelessWidget {
+  final Widget child;
+
+  const AppTextSize({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final chosen = AppSettingsScope.of(context).textScale;
+    if (chosen == 1.0) return child;
+    final media = MediaQuery.of(context);
+    // How big the phone already makes a 14 px text, as one number.
+    final phone = media.textScaler.scale(14) / 14;
+    return MediaQuery(
+      data: media.copyWith(textScaler: TextScaler.linear((phone * chosen).clamp(0.8, 2.2))),
+      child: child,
+    );
   }
 }
