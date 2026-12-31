@@ -62,7 +62,7 @@ extension WeatherStrings on AppStrings {
       _bn ? 'বা card চাপলে যেকোনো শহরের নাম লিখে বাছুন' : 'Or tap the card to choose any city by name';
   String get wxOffTitle => _bn ? 'phone-এর location বন্ধ' : "The phone's location is off";
   String get wxOffSub => _bn
-      ? 'চাপলে location setting খুলবে; চালু করে ফিরলেই আনা শুরু'
+      ? 'চাপলে location সেটিং খুলবে; চালু করে ফিরলেই আনা শুরু'
       : 'Opens location settings; it starts as soon as you come back';
   String get wxSyncingSub => _bn ? 'আবহাওয়া আনা হচ্ছে' : 'Getting the weather';
   String get wxNoNetTitle => _bn ? 'internet নেই' : 'No internet';

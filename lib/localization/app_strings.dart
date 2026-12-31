@@ -38,7 +38,7 @@ class AppStrings {
     'coming_soon': 'এই অংশ পরের ধাপে তৈরি হবে',
     'family_body': 'পরিবারের সদস্য, স্বাস্থ্য প্রোফাইল আর চিকিৎসা ইতিহাস এখানে থাকবে।',
     'records_body': 'প্রেসক্রিপশন, ওষুধ আর টিকার রেকর্ড এখানে থাকবে।',
-    'alerts_body': 'Notification, reminder আর আবহাওয়ার সতর্কতা এখানে থাকবে।',
+    'alerts_body': 'Notification, রিমাইন্ডার আর আবহাওয়ার সতর্কতা এখানে থাকবে।',
     // More tab / settings
     'settings_section': 'সেটিংস',
     'language_title': 'ভাষা',
@@ -67,7 +67,7 @@ class AppStrings {
     'dose_late': 'সময় পেরিয়েছে · এখনো চিহ্ন দেওয়া হয়নি',
     'last_day_today': 'আজ শেষ দিন',
     'alarm_skipped_today': 'alarm আজ বন্ধ',
-    'reminder_off': 'reminder বন্ধ',
+    'reminder_off': 'রিমাইন্ডার বন্ধ',
     'see_arrow': 'দেখুন →',
     'pending_title': 'চিহ্ন বাকি',
     'pending_help': 'গত ৭ দিনের যে ডোজে চিহ্ন দেননি। মনে থাকলে বলুন; মনে না থাকলে "মনে নেই" — তখন আর মনে করাবে না। PreWev নিজে থেকে কিছুই ধরে নেয় না।',
@@ -226,7 +226,7 @@ class AppStrings {
     'no_end': 'শেষ তারিখ নেই',
     'pick_end': 'শেষ তারিখ বাছুন',
     'reminder_label': 'সময়মতো মনে করিয়ে দিন',
-    'reminder_later': 'সময় হলে alarm বাজবে (আরও → ওষুধের reminder)',
+    'reminder_later': 'সময় হলে alarm বাজবে (আরও → ওষুধের রিমাইন্ডার)',
     'save_medicine': 'ওষুধ সংরক্ষণ করুন',
     'err_med_name': 'ওষুধের নাম লিখুন',
     'err_slot': 'অন্তত একটা সময় বাছুন',
@@ -352,21 +352,21 @@ class AppStrings {
     'meds_to_add': 'যে ওষুধ যোগ হবে',
     'meds_to_add_note': 'সময় ধরা হবে সকাল ৮টা, দুপুর ২টা, রাত ১০টা। পরে প্রতিটা ওষুধ খুলে বদলাতে পারবেন।',
     'db_error': 'আপনার তথ্য খোলা যায়নি। App পুরো বন্ধ করে আবার খুলুন।',
-    'rem_title': 'ওষুধ ও টিকার reminder',
-    'rem_common_title': 'সাধারণ reminder setting',
-    'rem_common_sub': 'অনুমতি, phone-এর setting, সাউন্ড, কাঁপুনি, পরীক্ষা alarm',
-    'rem_common_intro': 'ওষুধ আর টিকা, দুটোর alarm-ই এই setting মেনে চলে।',
+    'rem_title': 'ওষুধ ও টিকার রিমাইন্ডার',
+    'rem_common_title': 'সাধারণ রিমাইন্ডার সেটিং',
+    'rem_common_sub': 'অনুমতি, phone-এর সেটিং, সাউন্ড, কাঁপুনি, পরীক্ষা alarm',
+    'rem_common_intro': 'ওষুধ আর টিকা, দুটোর alarm-ই এই সেটিং মেনে চলে।',
     'rem_common_link_sub': 'সাউন্ড, কাঁপুনি, অনুমতি — ওষুধ ও টিকা দুটোর জন্য',
-    'rem_med_title': 'ওষুধের reminder',
+    'rem_med_title': 'ওষুধের রিমাইন্ডার',
     'rem_med_sub': 'Snooze, আগাম notification',
-    'rem_vac_title': 'টিকার reminder',
+    'rem_vac_title': 'টিকার রিমাইন্ডার',
     'rem_vac_sub': 'টিকার দিনের alarm ও notification',
     'rem_section': 'reminder',
     'rem_sub': 'Alarm, সাউন্ড ও অনুমতি',
-    'rem_intro': 'সব সদস্যের যেসব ওষুধের reminder চালু, সেগুলোর alarm সামনের ৭ দিনের জন্য বসানো থাকে। একই মিনিটে কয়েকজনের ওষুধ থাকলে একবারই বাজে। কোনো ওষুধের reminder বন্ধ করতে রেকর্ড → ওষুধ-এ switch বন্ধ করুন।',
+    'rem_intro': 'সব সদস্যের যেসব ওষুধের রিমাইন্ডার চালু, সেগুলোর alarm সামনের ৭ দিনের জন্য বসানো থাকে। একই মিনিটে কয়েকজনের ওষুধ থাকলে একবারই বাজে। কোনো ওষুধের রিমাইন্ডার বন্ধ করতে রেকর্ড → ওষুধ-এ switch বন্ধ করুন।',
     'rem_perms': 'অনুমতি',
     'rem_perm_notif': 'Notification',
-    'rem_perm_notif_sub': 'Reminder দেখানোর অনুমতি',
+    'rem_perm_notif_sub': 'রিমাইন্ডার দেখানোর অনুমতি',
     'rem_perm_exact': 'ঠিক সময়ে alarm',
     'rem_perm_exact_sub': 'না থাকলে কয়েক মিনিট দেরিতে বাজতে পারে',
     'rem_perm_full': 'পুরো পর্দার অনুমতি',
@@ -389,7 +389,7 @@ class AppStrings {
     'rem_test_alarm': 'পরীক্ষা করুন: ১ মিনিট পরে alarm',
     'rem_test_set': 'Alarm বাজবে {time}-এ। এখন app বন্ধ করে phone lock করে রাখুন।',
     'rem_test_title': 'PreWev পরীক্ষা alarm',
-    'rem_test_body': 'এটা পরীক্ষা। ঠিক সময়ে বাজলে reminder ঠিকমতো কাজ করবে।',
+    'rem_test_body': 'এটা পরীক্ষা। ঠিক সময়ে বাজলে রিমাইন্ডার ঠিকমতো কাজ করবে।',
     'rem_stop': 'বন্ধ করুন',
     'rem_stop_only': 'শুধু বন্ধ করুন',
     'rem_untick_hint': 'যিনি খাননি, তাঁর টিক তুলুন',
@@ -412,8 +412,8 @@ class AppStrings {
     'rem_warn_notif': 'Notification বন্ধ আছে। চালু না করলে কোনো ওষুধের alarm বাজবে না, কারণ তখন alarm থামানোর উপায় থাকে না।',
     'rem_warn_exact': '"ঠিক সময়ে alarm" অনুমতি বন্ধ আছে। চালু না করলে কোনো ওষুধের alarm বাজবে না।',
     'rem_need_notif': 'আগে notification চালু করুন, নইলে alarm বাজবে না',
-    'rem_blocked_notif': 'Notification বন্ধ, তাই reminder কাজ করছে না',
-    'rem_blocked_exact': '"ঠিক সময়ে alarm" বন্ধ, তাই reminder কাজ করছে না',
+    'rem_blocked_notif': 'Notification বন্ধ, তাই রিমাইন্ডার কাজ করছে না',
+    'rem_blocked_exact': '"ঠিক সময়ে alarm" বন্ধ, তাই রিমাইন্ডার কাজ করছে না',
     'rem_early_label': 'আগাম notification: alarm-এর কত আগে',
     'rem_early_hint': 'আগেই খেয়ে ফেললে সেখান থেকে আজকের alarm বন্ধ করা যাবে।',
     'rem_off': 'বন্ধ',
@@ -427,13 +427,13 @@ class AppStrings {
     'rem_skipped_title': 'আজ {time}-এর alarm বন্ধ',
     'rem_skipped_body': 'কিছু লেখা হয়নি — আজ পাতায় পরে চিহ্ন দিতে পারবেন। কাল থেকে আবার ঠিক সময়ে বাজবে।',
     'rem_undo': 'ফিরিয়ে আনুন',
-    'rem_early_channel': 'আগাম reminder',
+    'rem_early_channel': 'আগাম রিমাইন্ডার',
     'rem_perm_battery': 'Battery saver থেকে ছাড়',
-    'rem_perm_battery_sub': 'Battery বাঁচাতে phone যেন reminder বন্ধ না করে',
+    'rem_perm_battery_sub': 'Battery বাঁচাতে phone যেন রিমাইন্ডার বন্ধ না করে',
     'rem_full_toggle': 'Alarm বাজলে alarm screen খুলবে',
     'rem_full_toggle_sub': 'বন্ধ করলে শুধু notification আসবে — alarm screen খুলবে না, আর নিজে বাছা সময়ে alarm নিজে থামবে না',
     'ph_title': 'আপনার phone: {brand}',
-    'ph_intro': 'এই phone নিজের নিয়মে app বন্ধ করে দিতে পারে, তখন reminder বাজে না। নিচের সেটিংগুলো চালু করে "করেছি" টিক দিন, তারপর পরীক্ষা alarm দিয়ে মিলিয়ে নিন।',
+    'ph_intro': 'এই phone নিজের নিয়মে app বন্ধ করে দিতে পারে, তখন রিমাইন্ডার বাজে না। নিচের সেটিংগুলো চালু করে "করেছি" টিক দিন, তারপর পরীক্ষা alarm দিয়ে মিলিয়ে নিন।',
     'ph_done': 'করেছি',
     'ph_open': 'Settings খুলুন',
     'ph_autostart_title': 'Autostart',
@@ -1467,7 +1467,7 @@ class AppStrings {
   String get splashPrivate => _isBn ? 'আপনার তথ্য শুধু এই phone-এ' : 'Your information stays on this phone';
   String get exitTitle => _isBn ? 'PreWev থেকে বের হবেন?' : 'Leave PreWev?';
   String get exitBody => _isBn
-      ? 'চিন্তা নেই — app বন্ধ থাকলেও ওষুধ আর টিকার reminder ঠিক সময়ে বাজবে।'
+      ? 'চিন্তা নেই — app বন্ধ থাকলেও ওষুধ আর টিকার রিমাইন্ডার ঠিক সময়ে বাজবে।'
       : 'No worry — medicine and vaccine reminders still ring on time with the app closed.';
   String get exitStay => _isBn ? 'থাকুন' : 'Stay';
   String get exitLeave => _isBn ? 'বের হন' : 'Leave';
@@ -1497,7 +1497,7 @@ class AppStrings {
   String get summaryTimeTitle => _isBn ? 'কখন আসবে' : 'When it comes';
   String get summaryTimeSub => _isBn ? 'রোজ একবার' : 'Once a day';
   String get summaryNote => _isBn
-      ? 'শুধু যেসব ওষুধের reminder চালু, সেগুলো গোনা হয়; টিকা — টিকার দিন পার হয়ে গেলে কিন্তু দেওয়া বা বাদ লেখা না থাকলে। সব লেখা থাকলে notification আসে না।'
+      ? 'শুধু যেসব ওষুধের রিমাইন্ডার চালু, সেগুলো গোনা হয়; টিকা — টিকার দিন পার হয়ে গেলে কিন্তু দেওয়া বা বাদ লেখা না থাকলে। সব লেখা থাকলে notification আসে না।'
       : 'Only medicines with the reminder on count; vaccines — when the vaccine day has passed but it is not marked given or left out. Nothing missing, no notification.';
   String get summaryPick => _isBn ? 'সারাংশ কখন আসবে' : 'When the summary comes';
   String summarySaved(String time) => _isBn ? 'সারাংশ আসবে রোজ $time-এ' : 'The summary comes every day at $time';

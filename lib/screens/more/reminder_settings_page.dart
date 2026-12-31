@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/localization/phone_strings.dart';
 import 'package:prewev/localization/vaccine_strings.dart';
 import 'package:prewev/localization/weather_strings.dart';
 import 'package:prewev/reminders/alarm_service.dart';
@@ -14,6 +15,7 @@ import 'package:prewev/models/medicine.dart';
 import 'package:prewev/reminders/vaccine_alarm_settings.dart';
 import 'package:prewev/reminders/vaccine_notices.dart';
 import 'package:prewev/reminders/reminder_sync.dart';
+import 'package:prewev/screens/more/phone_steps_page.dart';
 import 'package:prewev/screens/records/widgets/time_wheel_sheet.dart';
 import 'package:prewev/screens/reminders/reminder_warning_banner.dart';
 import 'package:prewev/state/family_store.dart';
@@ -612,64 +614,71 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
 
   /// ================= PHONE MAKER (F3, ধাপ F-c) =================
 
+  /// P1/P2: one card — yellow while steps are left, green when all are
+  /// ticked. Tapping it opens the steps on their own page (P3).
   Widget _phoneGuide(AppStrings s, AppColors colors) {
     final brand = PhoneGuide.brandName(_manufacturer);
     if (brand == null) return const SizedBox.shrink();
     final steps = PhoneGuide.steps(_manufacturer, s);
-    return Container(
-      key: const Key('phone_guide'),
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: colors.amberContainer, borderRadius: BorderRadius.circular(16)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.phone_android_rounded, size: 20, color: colors.onAmberContainer),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  s.phTitle(brand),
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.onAmberContainer),
+    if (steps.isEmpty) return const SizedBox.shrink();
+    final done = steps.where((step) => _phoneDone.contains(step.id)).length;
+    final allDone = done == steps.length;
+    final background = allDone ? colors.successContainer : colors.amberContainer;
+    final foreground = allDone ? colors.onSuccessContainer : colors.onAmberContainer;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: background,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const Key('phone_guide'),
+          onTap: () async {
+            await Navigator.of(context).pushNamed(PhoneStepsPage.id, arguments: _manufacturer);
+            await _refresh();
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(12)),
+                  child: Icon(Icons.phone_android_rounded, size: 20, color: foreground),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(s.phIntro, style: TextStyle(fontSize: 12.5, height: 1.55, color: colors.onAmberContainer)),
-          for (final step in steps) ...[
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.fromLTRB(4, 8, 10, 8),
-              decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(12)),
-              child: Row(
-                children: [
-                  Checkbox(
-                    value: _phoneDone.contains(step.id),
-                    onChanged: (value) async {
-                      await PhoneGuide.setDone(step.id, value ?? false);
-                      await _refresh();
-                    },
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s.phTitle(brand),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: foreground),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        allDone ? s.phCardDone : s.phCardTodo,
+                        style: TextStyle(fontSize: 12.5, height: 1.45, color: foreground),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(999)),
+                        child: Text(
+                          allDone ? s.phAllDone : s.phCount(done, steps.length),
+                          key: const Key('phone_guide_count'),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: foreground),
+                        ),
+                      ),
+                    ],
                   ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(step.title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: colors.text1)),
-                        Text(step.howTo, style: TextStyle(fontSize: 12, height: 1.45, color: colors.text2)),
-                      ],
-                    ),
-                  ),
-                  if (step.open case final open?) ...[
-                    const SizedBox(width: 6),
-                    _smallButton(colors, s.phOpen, open),
-                  ],
-                ],
-              ),
+                ),
+                Icon(Icons.chevron_right_rounded, size: 22, color: foreground),
+              ],
             ),
-          ],
-        ],
+          ),
+        ),
       ),
     );
   }

@@ -27,7 +27,7 @@ extension AlertsStrings on AppStrings {
   String alLateSub(DateTime due) => _bn
       ? 'ছিল ${DateFormatHelper.formatDate(due, language)} · কাছের টিকা কেন্দ্রে যান'
       : 'Was due ${DateFormatHelper.formatDate(due, language)} · visit a vaccination centre';
-  String get alNotifOff => _bn ? 'Notification বন্ধ — reminder বাজবে না' : 'Notifications off — reminders will not ring';
+  String get alNotifOff => _bn ? 'Notification বন্ধ — রিমাইন্ডার বাজবে না' : 'Notifications off — reminders will not ring';
   String get alExactOff => _bn ? 'ঠিক সময়ে alarm-এর অনুমতি নেই' : 'No permission for on-time alarms';
   String get alExactOffSub => _bn ? 'alarm কয়েক মিনিট দেরিতে বাজতে পারে · চাপুন' : 'Alarms may ring a few minutes late · tap';
   String get alTapToFix => _bn ? 'চালু করতে চাপুন' : 'Tap to turn on';

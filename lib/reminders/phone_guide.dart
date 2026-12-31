@@ -56,7 +56,9 @@ class PhoneGuide {
           ),
           how(autostart, s.phAutostartXiaomi),
           PhoneStep(id: 'lock', title: s.phLockTitle, howTo: s.phLockXiaomi, open: DeviceSettings.openOtherPermissions),
-          how(battery, s.phBatteryXiaomi),
+          // No battery step here (2026-12-31, Owner): the general
+          // "Battery saver থেকে ছাড়" permission already sets MIUI's
+          // battery saver to "No restrictions".
           // G-b4 (D-042): MIUI's ✕ in recent apps stops a ringing alarm
           // unless PreWev is locked there.
           PhoneStep(id: 'recents', title: s.phRecentsTitle, howTo: s.phRecentsXiaomi),

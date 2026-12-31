@@ -183,7 +183,7 @@ extension VaccineStrings on AppStrings {
       ? 'এই ডোজ বাদ দিয়ে "টিকা যোগ করুন" খুলবে${example.isEmpty ? '' : ' — যেমন $example'}'
       : 'Leaves out this dose and opens "Add a vaccine"${example.isEmpty ? '' : ' — e.g. $example'}';
   String vacSkipAddHelp(String vaccine, int dose) => _bn
-      ? '$vaccine ${ordinal(dose)} ডোজ বাদ দেওয়া হয়েছে। যে টিকা দেওয়া হয়েছে সেটা বাছুন — আলাদা card-এ থাকবে, নিজের ডোজ আর reminder সহ।'
+      ? '$vaccine ${ordinal(dose)} ডোজ বাদ দেওয়া হয়েছে। যে টিকা দেওয়া হয়েছে সেটা বাছুন — আলাদা card-এ থাকবে, নিজের ডোজ আর রিমাইন্ডার সহ।'
       : '$vaccine ${ordinal(dose)} dose is left out. Choose the vaccine that was given — it gets its own card, doses and reminders.';
   String get vacSchedChip => _bn ? 'সময়সূচিতে আছে' : 'In the schedule';
   String vacSchedTitle(String vaccine, String member) =>
@@ -269,7 +269,7 @@ extension VaccineStrings on AppStrings {
   String get vacSeeAll => _bn ? 'সব টিকা দেখুন →' : 'See all vaccines →';
 
   // ================= NOTIFICATIONS (H7) =================
-  String get vacNoticeChannel => _bn ? 'টিকার reminder' : 'Vaccine reminders';
+  String get vacNoticeChannel => _bn ? 'টিকার রিমাইন্ডার' : 'Vaccine reminders';
   String get vacNoticeChannelSub =>
       _bn ? 'টিকার দিনের ৩ দিন আগে আর সেদিন সকালে' : '3 days before a vaccine day and that morning';
   String get vacNoticeOpen => _bn ? 'দেখুন' : 'Open';
@@ -342,7 +342,7 @@ extension VaccineStrings on AppStrings {
 
   /// H22, second part.
   String vacClashBody(String from, String to) => _bn
-      ? ' $from থেকে $to-এর মধ্যে ওষুধের সময় দেওয়া যাবে না। অন্য সময় বাছুন, অথবা টিকার সময় বদলান: আরও → reminder।'
+      ? ' $from থেকে $to-এর মধ্যে ওষুধের সময় দেওয়া যাবে না। অন্য সময় বাছুন, অথবা টিকার সময় বদলান: আরও → রিমাইন্ডার।'
       : ' A medicine time from $from to $to is not allowed. Pick another time, or change the vaccine time: More → reminders.';
 
   // H23 dialog
@@ -362,7 +362,7 @@ extension VaccineStrings on AppStrings {
   String get vacAlarmSwitch => _bn ? 'টিকার দিনের alarm' : 'Vaccine-day alarm';
   String get vacAlarmSwitchSub => _bn ? 'টিকার দিন নিচের সময়ে alarm বাজবে' : 'Rings at the time below on a vaccine day';
   String get vacBothOff => _bn
-      ? 'টিকার কোনো reminder আসবে না। টিকার দিন আজ পাতায় "পরবর্তী টিকা"-তে দেখা যাবে।'
+      ? 'টিকার কোনো রিমাইন্ডার আসবে না। টিকার দিন আজ পাতায় "পরবর্তী টিকা"-তে দেখা যাবে।'
       : 'No vaccine reminders will come. Vaccine days still show in "Next vaccine" on Today.';
   String vacTimesAlarmOff(bool noticesOn) {
     if (_bn) {

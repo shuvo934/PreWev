@@ -34,11 +34,7 @@ class MorePage extends StatelessWidget {
             padding: const EdgeInsets.only(left: 4, bottom: 8),
             child: Text(
               s.settingsSection,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: colors.text3,
-              ),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors.text3),
             ),
           ),
           // R1 (D-055): three reminder cards instead of one.
@@ -96,13 +92,7 @@ class MorePage extends StatelessWidget {
             children: [
               _settingIcon(context, Icons.alarm_rounded),
               const SizedBox(width: 12),
-              Expanded(
-                child: _titleAndSubtitle(
-                  context,
-                  s.remCommonTitle,
-                  s.remCommonSub,
-                ),
-              ),
+              Expanded(child: _titleAndSubtitle(context, s.remCommonTitle, s.remCommonSub)),
               const _MissingBadge(),
               Icon(Icons.chevron_right_rounded, color: colors.text3),
             ],
@@ -127,10 +117,7 @@ class MorePage extends StatelessWidget {
       child: InkWell(
         key: Key(key),
         borderRadius: BorderRadius.circular(16),
-        onTap:
-            () => Navigator.of(
-              context,
-            ).pushNamed(ReminderSettingsPage.id, arguments: part),
+        onTap: () => Navigator.of(context).pushNamed(ReminderSettingsPage.id, arguments: part),
         child: AppCard(
           child: Row(
             children: [
@@ -160,9 +147,7 @@ class MorePage extends StatelessWidget {
             children: [
               _settingIcon(context, Icons.vaccines_outlined),
               const SizedBox(width: 12),
-              Expanded(
-                child: _titleAndSubtitle(context, s.vacLibTitle, s.vacLibSub),
-              ),
+              Expanded(child: _titleAndSubtitle(context, s.vacLibTitle, s.vacLibSub)),
               Icon(Icons.chevron_right_rounded, color: colors.text3),
             ],
           ),
@@ -179,9 +164,7 @@ class MorePage extends StatelessWidget {
         children: [
           _settingIcon(context, Icons.language_rounded),
           const SizedBox(width: 12),
-          Expanded(
-            child: _titleAndSubtitle(context, s.languageTitle, s.languageSub),
-          ),
+          Expanded(child: _titleAndSubtitle(context, s.languageTitle, s.languageSub)),
           const SizedBox(width: 8),
           const LanguageSwitch(),
         ],
@@ -202,43 +185,17 @@ class MorePage extends StatelessWidget {
             children: [
               _settingIcon(context, Icons.contrast_rounded),
               const SizedBox(width: 12),
-              Expanded(
-                child: _titleAndSubtitle(context, s.themeTitle, s.themeSub),
-              ),
+              Expanded(child: _titleAndSubtitle(context, s.themeTitle, s.themeSub)),
             ],
           ),
           const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(
-                child: _themeOption(
-                  context,
-                  ThemeMode.light,
-                  Icons.light_mode_rounded,
-                  s.themeLight,
-                  current,
-                ),
-              ),
+              Expanded(child: _themeOption(context, ThemeMode.light, Icons.light_mode_rounded, s.themeLight, current)),
               const SizedBox(width: 10),
-              Expanded(
-                child: _themeOption(
-                  context,
-                  ThemeMode.dark,
-                  Icons.dark_mode_rounded,
-                  s.themeDark,
-                  current,
-                ),
-              ),
+              Expanded(child: _themeOption(context, ThemeMode.dark, Icons.dark_mode_rounded, s.themeDark, current)),
               const SizedBox(width: 10),
-              Expanded(
-                child: _themeOption(
-                  context,
-                  ThemeMode.system,
-                  Icons.phone_android_rounded,
-                  s.themeSystem,
-                  current,
-                ),
-              ),
+              Expanded(child: _themeOption(context, ThemeMode.system, Icons.phone_android_rounded, s.themeSystem, current)),
             ],
           ),
         ],
@@ -247,13 +204,7 @@ class MorePage extends StatelessWidget {
   }
 
   /// One of the three theme boxes (Light / Dark / System).
-  Widget _themeOption(
-    BuildContext context,
-    ThemeMode mode,
-    IconData icon,
-    String label,
-    ThemeMode current,
-  ) {
+  Widget _themeOption(BuildContext context, ThemeMode mode, IconData icon, String label, ThemeMode current) {
     final colors = AppColors.of(context);
     final selected = mode == current;
 
@@ -281,17 +232,13 @@ class MorePage extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        icon,
-                        color: selected ? colors.primary : colors.text2,
-                      ),
+                      Icon(icon, color: selected ? colors.primary : colors.text2),
                       const SizedBox(height: 6),
                       Text(
                         label,
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight:
-                              selected ? FontWeight.w600 : FontWeight.w500,
+                          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                           color: selected ? colors.primary : colors.text2,
                         ),
                       ),
@@ -305,15 +252,8 @@ class MorePage extends StatelessWidget {
                     child: Container(
                       width: 18,
                       height: 18,
-                      decoration: BoxDecoration(
-                        color: colors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.check_rounded,
-                        size: 13,
-                        color: colors.onPrimary,
-                      ),
+                      decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
+                      child: Icon(Icons.check_rounded, size: 13, color: colors.onPrimary),
                     ),
                   ),
               ],
@@ -335,18 +275,11 @@ class MorePage extends StatelessWidget {
           _settingIcon(context, Icons.info_outline_rounded),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              s.versionTitle,
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
+            child: Text(s.versionTitle, style: Theme.of(context).textTheme.labelLarge),
           ),
           Text(
             'v${s.number(AppInfo.version)}',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: colors.text2,
-            ),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.text2),
           ),
         ],
       ),
@@ -360,24 +293,14 @@ class MorePage extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.soft,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: BoxDecoration(color: colors.soft, borderRadius: BorderRadius.circular(16)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(Icons.info_rounded, size: 20, color: colors.primary),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              s.moreLater,
-              style: TextStyle(
-                fontSize: 14,
-                height: 1.55,
-                color: colors.onContainer,
-              ),
-            ),
+            child: Text(s.moreLater, style: TextStyle(fontSize: 14, height: 1.55, color: colors.onContainer)),
           ),
         ],
       ),
@@ -395,27 +318,14 @@ class MorePage extends StatelessWidget {
     );
   }
 
-  Widget _titleAndSubtitle(
-    BuildContext context,
-    String title,
-    String subtitle,
-  ) {
+  Widget _titleAndSubtitle(BuildContext context, String title, String subtitle) {
     final colors = AppColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        Text(title, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w600)),
         const SizedBox(height: 2),
-        Text(
-          subtitle,
-          style: TextStyle(fontSize: 13, height: 1.4, color: colors.text2),
-        ),
+        Text(subtitle, style: TextStyle(fontSize: 13, height: 1.4, color: colors.text2)),
       ],
     );
   }
@@ -435,8 +345,7 @@ class _MissingBadge extends StatefulWidget {
   State<_MissingBadge> createState() => _MissingBadgeState();
 }
 
-class _MissingBadgeState extends State<_MissingBadge>
-    with WidgetsBindingObserver {
+class _MissingBadgeState extends State<_MissingBadge> with WidgetsBindingObserver {
   late Future<int> _missing = _count();
 
   @override
@@ -494,17 +403,10 @@ class _MissingBadgeState extends State<_MissingBadge>
           key: const Key('reminder_missing_badge'),
           margin: const EdgeInsets.only(left: 8),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(
-            color: colors.amberContainer,
-            borderRadius: BorderRadius.circular(999),
-          ),
+          decoration: BoxDecoration(color: colors.amberContainer, borderRadius: BorderRadius.circular(999)),
           child: Text(
             s.remMissing(n),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: colors.onAmberContainer,
-            ),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.onAmberContainer),
           ),
         );
       },

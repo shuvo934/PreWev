@@ -25,6 +25,7 @@ import 'package:prewev/screens/family/member_form_page.dart';
 import 'package:prewev/screens/first_run/first_run_page.dart';
 import 'package:prewev/screens/first_run/permissions_page.dart';
 import 'package:prewev/screens/main_navigation/main_navigation_page.dart';
+import 'package:prewev/screens/more/phone_steps_page.dart';
 import 'package:prewev/screens/more/reminder_settings_page.dart';
 import 'package:prewev/screens/records/attachment_viewer_page.dart';
 import 'package:prewev/screens/records/medicine_form_page.dart';
@@ -203,6 +204,7 @@ class PrewevApp extends StatelessWidget {
                     OcrReviewPage.id: (context) => const OcrReviewPage(),
                     TestResultPage.id: (context) => const TestResultPage(),
                     ReminderSettingsPage.id: (context) => const ReminderSettingsPage(),
+                    PhoneStepsPage.id: (context) => const PhoneStepsPage(),
                     AlarmRingingPage.id: (context) => const AlarmRingingPage(),
                     PendingDosesPage.id: (context) => const PendingDosesPage(),
                     VaccinePickerPage.id: (context) => const VaccinePickerPage(),
