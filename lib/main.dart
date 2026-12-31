@@ -182,6 +182,12 @@ class PrewevApp extends StatelessWidget {
                   theme: AppTheme.light,
                   darkTheme: AppTheme.dark,
                   themeMode: settings.themeMode,
+                  // Flutter's own texts (date and time pickers: month names,
+                  // OK/Cancel) follow the app language. These classes come
+                  // with material_ui; no new package.
+                  locale: Locale(settings.languageCode),
+                  supportedLocales: const [Locale('en'), Locale('bn')],
+                  localizationsDelegates: GlobalMaterialLocalizations.delegates,
                   navigatorKey: appNavigatorKey,
                   // ধাপ L: the splash lies over the first screen for about a
                   // second; an alarm screen opening hides it at once.

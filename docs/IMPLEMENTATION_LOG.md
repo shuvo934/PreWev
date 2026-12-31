@@ -417,3 +417,4 @@
 - ধাপ I +228 পাস, phone-এ দেখা ঠিক (Owner)। Fix (2026-12-31): আরও tab-এর "১টা বাকি" পুরোনো থেকে যেত (tab একবারই বানানো হয়) → _MissingBadge এখন app সামনে এলে, tab বদলালে আর reminder setting বন্ধ করে ফিরলে আবার গোনে।
 - (2026-12-31) বাংলা লেখায় reminder → রিমাইন্ডার, setting → সেটিং (phone-এর "Settings খুলুন" ছাড়া)। Xiaomi তালিকা থেকে Battery ধাপ বাদ (সাধারণ battery অনুমতিই যথেষ্ট)। ফোনের ধাপ অন্য পাতায় নেওয়া (design) আর লেখার আকার — পরের কাজ।
 - (2026-12-31) Phone-এর ধাপ card + আলাদা পাতা (+229, phone-এ ঠিক)। লেখার আকার (FS1–FS2): AppSettings.textScale (0.9/1.0/1.15/1.3, prefs 'text_scale'), AppTextSize (MaterialApp.builder, phone-এর মাপের উপরে গুণ), আরও tab-এ card। test: FS1 (চওড়া test screen — test font আসল font-এর চেয়ে চওড়া), সেভ হওয়া মান। আসল বড়-লেখার পরীক্ষা phone-এ।
+- (2026-12-31) লেখার আকার শেষ: থিম বাক্স minHeight, মুছে ফেলার dialog-এর বোতাম লেখা অনুযায়ী লম্বা হয় (+231, phone-এ "আরও বড়"-তে সব পাতা ঠিক — Owner)।
