@@ -17,7 +17,7 @@ class AppDatabase {
   static const String fileName = 'prewev.db';
 
   /// Current database version = the highest number in [migrations].
-  static const int version = 13;
+  static const int version = 14;
 
   /// SQL steps for each version. Step N runs once, when a phone moves
   /// from version N-1 to N.
@@ -306,6 +306,21 @@ class AppDatabase {
       )
       ''',
       'CREATE INDEX idx_health_events_member ON health_events (member_id)',
+    ],
+    // BMI ও শিশুর বৃদ্ধি (designs G1–G4): growth measurements of children
+    // up to 5 years. They go when the member is deleted.
+    14: [
+      '''
+      CREATE TABLE growth_measurements (
+        id           TEXT PRIMARY KEY,
+        member_id    TEXT NOT NULL REFERENCES family_members (id) ON DELETE CASCADE,
+        measured_on  TEXT NOT NULL,
+        weight_kg    REAL NOT NULL,
+        length_cm    REAL,
+        created_at   TEXT NOT NULL
+      )
+      ''',
+      'CREATE INDEX idx_growth_member ON growth_measurements (member_id)',
     ],
   };
 

@@ -1,13 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:prewev/growth/who_growth.dart';
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/localization/growth_strings.dart';
 import 'package:prewev/localization/health_strings.dart';
+import 'package:prewev/models/family_member.dart';
 import 'package:prewev/models/health_profile.dart';
 import 'package:prewev/screens/family/widgets/health_bits.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/health_store.dart';
 import 'package:prewev/theme/app_colors.dart';
+import 'package:prewev/utilities/app_settings.dart';
 import 'package:prewev/utilities/bangla_digits.dart';
+import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/widgets/app_toast.dart';
 import 'package:prewev/widgets/form_bits.dart';
 
@@ -619,6 +624,217 @@ class _EmergencySheetState extends State<_EmergencySheet> {
           controller: _phone,
           keyboardType: TextInputType.phone,
           decoration: appInputDecoration(colors, '01XXXXXXXXX', const Icon(Icons.call_outlined)),
+        ),
+      ],
+    );
+  }
+}
+
+/// ================= G1b: WHICH BMI LIMITS =================
+Future<void> showBmiLimitSheet(BuildContext context) => _open(context, const _BmiLimitSheet());
+
+class _BmiLimitSheet extends StatefulWidget {
+  const _BmiLimitSheet();
+
+  @override
+  State<_BmiLimitSheet> createState() => _BmiLimitSheetState();
+}
+
+class _BmiLimitSheetState extends State<_BmiLimitSheet> {
+  late bool _asian = AppSettings.instance.bmiAsian;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final colors = AppColors.of(context);
+    Widget option(bool asian, String title, String ranges) {
+      final on = _asian == asian;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
+          color: on ? colors.soft : colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: on ? colors.primary : colors.border, width: on ? 2 : 1),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: Key('bmi_limit_${asian ? 'asian' : 'who'}'),
+            onTap: () => setState(() => _asian = asian),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    on ? '✓ $title' : title,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: on ? FontWeight.w700 : FontWeight.w600,
+                      color: on ? colors.primary : colors.text1,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(ranges, style: TextStyle(fontSize: 12.5, height: 1.5, color: colors.text2)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return _SheetFrame(
+      title: s.bmSheetTitle,
+      onSave: () async {
+        final navigator = Navigator.of(context);
+        await AppSettings.instance.setBmiAsian(_asian);
+        navigator.pop();
+      },
+      children: [
+        Text(s.bmSheetHint, style: TextStyle(fontSize: 13, height: 1.5, color: colors.text2)),
+        const SizedBox(height: 12),
+        option(true, s.bmAsianTitle, s.bmAsianRanges),
+        option(false, s.bmWhoTitle, s.bmWhoRanges),
+        Text(s.bmOnlyAdults, style: TextStyle(fontSize: 12, height: 1.5, color: colors.text3)),
+      ],
+    );
+  }
+}
+
+/// ================= G4: NEW GROWTH MEASUREMENT =================
+Future<void> showGrowthAddSheet(BuildContext context, FamilyMember member) => _open(context, _GrowthAddSheet(member: member));
+
+class _GrowthAddSheet extends StatefulWidget {
+  final FamilyMember member;
+
+  const _GrowthAddSheet({required this.member});
+
+  @override
+  State<_GrowthAddSheet> createState() => _GrowthAddSheetState();
+}
+
+class _GrowthAddSheetState extends State<_GrowthAddSheet> {
+  DateTime _date = DateTime.now();
+  final _weight = TextEditingController();
+  final _length = TextEditingController();
+  String? _weightError;
+  String? _lengthError;
+
+  @override
+  void dispose() {
+    _weight.dispose();
+    _length.dispose();
+    super.dispose();
+  }
+
+  double? _read(TextEditingController c) {
+    final t = fromBanglaDigits(c.text.trim()).replaceAll(',', '.');
+    if (t.isEmpty) return null;
+    return double.tryParse(t) ?? double.nan;
+  }
+
+  Future<void> _pickDate() async {
+    final today = DateTime.now();
+    final born = widget.member.dateOfBirth;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(born.year, born.month, born.day),
+      lastDate: today,
+    );
+    if (picked != null) setState(() => _date = picked);
+  }
+
+  Future<void> _submit() async {
+    final s = AppStrings.of(context);
+    final weight = _read(_weight);
+    final length = _read(_length);
+    setState(() {
+      _weightError = (weight == null || weight.isNaN || weight < 1 || weight > 40) ? s.grWeightError : null;
+      _lengthError = (length != null && (length.isNaN || length < 40 || length > 130)) ? s.grLengthError : null;
+    });
+    if (_weightError != null || _lengthError != null) return;
+    final navigator = Navigator.of(context);
+    try {
+      await HealthStore.instance!.addGrowth(
+        memberId: widget.member.id,
+        measuredOn: _date,
+        weightKg: weight!,
+        lengthCm: length,
+      );
+      navigator.pop();
+    } catch (_) {
+      if (mounted) showAppToast(context, s.errSave, error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final colors = AppColors.of(context);
+    final lying = WhoGrowth.monthsBetween(widget.member.dateOfBirth, _date) < 24;
+    return _SheetFrame(
+      title: s.grAddTitle(widget.member.fullName),
+      onSave: _submit,
+      children: [
+        FieldLabel(s.grDate, required: true),
+        InkWell(
+          key: const Key('growth_date'),
+          onTap: _pickDate,
+          borderRadius: BorderRadius.circular(12),
+          child: InputDecorator(
+            decoration: appInputDecoration(colors, '', const Icon(Icons.calendar_today_outlined)),
+            child: Text(DateFormatHelper.formatDate(_date, s.language), style: TextStyle(fontSize: 15, color: colors.text1)),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FieldLabel(s.grWeight, required: true),
+                  TextField(
+                    key: const Key('growth_weight'),
+                    controller: _weight,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: appInputDecoration(colors, s.grWeightHint, const Icon(Icons.monitor_weight_outlined), error: _weightError),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FieldLabel(s.grLengthLabel(lying), optionalText: s.hpOptional),
+                  TextField(
+                    key: const Key('growth_length'),
+                    controller: _length,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: appInputDecoration(colors, s.grLengthHint, const Icon(Icons.straighten_rounded), error: _lengthError),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(color: colors.soft, borderRadius: BorderRadius.circular(14)),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline_rounded, size: 20, color: colors.onContainer),
+              const SizedBox(width: 10),
+              Expanded(child: Text(s.grHowTo, style: TextStyle(fontSize: 13, height: 1.55, color: colors.onContainer))),
+            ],
+          ),
         ),
       ],
     );

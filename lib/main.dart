@@ -18,6 +18,7 @@ import 'package:prewev/repositories/health_repository.dart';
 import 'package:prewev/repositories/prescription_repository.dart';
 import 'package:prewev/repositories/vaccine_repository.dart';
 import 'package:prewev/screens/database_error_page.dart';
+import 'package:prewev/screens/family/growth_chart_page.dart';
 import 'package:prewev/screens/family/health_doctor_page.dart';
 import 'package:prewev/screens/family/health_event_page.dart';
 import 'package:prewev/screens/family/health_profile_page.dart';
@@ -206,6 +207,7 @@ class PrewevApp extends StatelessWidget {
                     HealthProfilePage.id: (context) => const HealthProfilePage(),
                     HealthEventPage.id: (context) => const HealthEventPage(),
                     HealthDoctorPage.id: (context) => const HealthDoctorPage(),
+                    GrowthChartPage.id: (context) => const GrowthChartPage(),
                     MedicineFormPage.id: (context) => const MedicineFormPage(),
                     PrescriptionDetailPage.id: (context) => const PrescriptionDetailPage(),
                     PrescriptionFormPage.id: (context) => const PrescriptionFormPage(),

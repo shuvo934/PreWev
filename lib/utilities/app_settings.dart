@@ -20,6 +20,7 @@ class AppSettings extends ChangeNotifier {
   static const String _languageKey = 'language_code';
   static const String _themeKey = 'theme_mode';
   static const String _textScaleKey = 'text_scale';
+  static const String _bmiAsianKey = 'bmi_asian';
 
   /// "লেখার আকার" (design FS1): ছোট, স্বাভাবিক, বড়, আরও বড়.
   /// 1.0 = the normal size. It is added on top of the phone's own font size.
@@ -34,10 +35,15 @@ class AppSettings extends ChangeNotifier {
 
   double _textScale = 1.0;
 
+  /// BMI limits (design G1b): true = Asian (23 / 27.5, the default),
+  /// false = international WHO (25 / 30). Same for the whole family.
+  bool _bmiAsian = true;
+
   String get languageCode => _languageCode;
   ThemeMode get themeMode => _themeMode;
   bool get isBangla => _languageCode == 'bn';
   double get textScale => _textScale;
+  bool get bmiAsian => _bmiAsian;
 
   /// ================= LOAD (called once in main.dart) =================
   /// Reads the saved choices. If nothing is saved yet (first open), or
@@ -56,6 +62,7 @@ class AppSettings extends ChangeNotifier {
       _themeMode = _themeFromText(savedTheme);
       final savedScale = prefs.getDouble(_textScaleKey);
       _textScale = textScales.contains(savedScale) ? savedScale! : 1.0;
+      _bmiAsian = prefs.getBool(_bmiAsianKey) ?? true;
     } catch (_) {
       // Keep the defaults. A settings problem must never stop the app.
     }
@@ -89,12 +96,25 @@ class AppSettings extends ChangeNotifier {
     }
   }
 
+  Future<void> setBmiAsian(bool asian) async {
+    if (asian == _bmiAsian) return;
+    _bmiAsian = asian;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_bmiAsianKey, asian);
+    } catch (_) {
+      // Not remembered next time; the app keeps working.
+    }
+  }
+
   /// Puts everything back to the defaults in memory (used by the tests).
   /// It does not change what is saved on the phone.
   void resetToDefaults() {
     _languageCode = defaultLanguage;
     _themeMode = ThemeMode.system;
     _textScale = 1.0;
+    _bmiAsian = true;
     notifyListeners();
   }
 

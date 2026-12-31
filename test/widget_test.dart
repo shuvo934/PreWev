@@ -2915,6 +2915,110 @@ void main() {
     await AppSettings.instance.load();
     expect(AppSettings.instance.textScale, 1.0);
   });
+
+  /// ================= BMI ও শিশুর বৃদ্ধি (G1–G4) =================
+  /// Opens a member's health profile straight away.
+  Future<void> openProfileOf(WidgetTester tester, String memberId) async {
+    Navigator.of(tester.element(find.byType(NavigationBar))).pushNamed(HealthProfilePage.id, arguments: memberId);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('G1: an adult sees BMI; the limits sheet changes the word', (tester) async {
+    final store = await openApp(tester);
+    final me = store.members.first;
+    await tester.runAsync(
+      () => HealthStore.instance!.saveProfile(HealthProfile(memberId: me.id, heightCm: 170, weightKg: 71.5)),
+    );
+    await openProfileOf(tester, me.id);
+    final list = find
+        .descendant(of: find.byKey(const Key('health_profile_list')), matching: find.byType(Scrollable))
+        .first;
+    await tester.scrollUntilVisible(find.byKey(const Key('bmi_limits')), 200, scrollable: list);
+    await tester.pumpAndSettle();
+    expect(find.text('24.7 · Overweight'), findsOneWidget); // Asian limits by default
+
+    await tester.tap(find.byKey(const Key('bmi_limits')));
+    await tester.pumpAndSettle();
+    expect(find.text('Which BMI limits?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('bmi_limit_who')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('hp_sheet_save')));
+    await tester.tap(find.byKey(const Key('hp_sheet_save')));
+    await tester.pumpAndSettle();
+    expect(AppSettings.instance.bmiAsian, isFalse);
+    expect(find.text('24.7 · Normal'), findsOneWidget);
+    await AppSettings.instance.setBmiAsian(true);
+  });
+
+  testWidgets('G2–G4: a small child gets the growth card, a new measurement and the chart', (tester) async {
+    final store = await openApp(tester);
+    await tester.runAsync(
+      () => store.addMember(
+        fullName: 'Mim Islam',
+        gender: Gender.female,
+        dateOfBirth: DateTime.now().subtract(const Duration(days: 400)),
+        relationship: FamilyRelationship.daughter,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final mim = store.members.firstWhere((m) => m.fullName == 'Mim Islam');
+    await openProfileOf(tester, mim.id);
+    final list = find
+        .descendant(of: find.byKey(const Key('health_profile_list')), matching: find.byType(Scrollable))
+        .first;
+    await tester.scrollUntilVisible(find.byKey(const Key('growth_add_first')), 200, scrollable: list);
+    await tester.pumpAndSettle();
+    expect(find.text('Growth (WHO standard)'), findsOneWidget);
+    expect(find.byKey(const Key('bmi_box')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('growth_add_first')));
+    await tester.pumpAndSettle();
+    expect(find.text('New measurement — Mim Islam'), findsOneWidget);
+    expect(find.textContaining('Length (cm)'), findsOneWidget); // under 2 years: lying
+
+    // A wrong weight is not saved.
+    await tester.enterText(find.byKey(const Key('growth_weight')), '0.5');
+    await tester.ensureVisible(find.byKey(const Key('hp_sheet_save')));
+    await tester.tap(find.byKey(const Key('hp_sheet_save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a correct weight (1–40 kg)'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('growth_weight')), '9.2');
+    await tester.enterText(find.byKey(const Key('growth_length')), '76');
+    await tester.ensureVisible(find.byKey(const Key('hp_sheet_save')));
+    await tester.tap(find.byKey(const Key('hp_sheet_save')));
+    await tester.pumpAndSettle();
+    expect(HealthStore.instance!.growthOf(mim.id).single.weightKg, 9.2);
+
+    await tester.scrollUntilVisible(find.byKey(const Key('growth_chart')), 200, scrollable: list);
+    await tester.pumpAndSettle();
+    expect(find.text('Weight for age'), findsOneWidget);
+    expect(find.text('Height for age'), findsOneWidget);
+    expect(find.text('Weight for height'), findsOneWidget);
+    expect(find.text('Normal'), findsNWidgets(3));
+
+    await tester.tap(find.byKey(const Key('growth_chart')));
+    await tester.pumpAndSettle();
+    expect(find.text('Mim — growth chart'), findsOneWidget);
+    expect(find.byKey(const Key('growth_painter')), findsOneWidget);
+    expect(find.textContaining('Now: Normal (green).'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('growth_tab_1')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Height (cm)'), findsOneWidget);
+
+    // Delete the measurement from the list.
+    final id = HealthStore.instance!.growthOf(mim.id).single.id;
+    final chartList = find
+        .descendant(of: find.byKey(const Key('growth_chart_list')), matching: find.byType(Scrollable))
+        .first;
+    await tester.scrollUntilVisible(find.byKey(Key('growth_delete_$id')), 200, scrollable: chartList);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('growth_delete_$id')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(HealthStore.instance!.growthOf(mim.id), isEmpty);
+  });
 }
 
 /// A real 1 × 1 pixel PNG, used as a "photo" in tests.

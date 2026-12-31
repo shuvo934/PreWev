@@ -1,14 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:prewev/growth/who_growth.dart';
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/localization/growth_strings.dart';
 import 'package:prewev/localization/health_strings.dart';
 import 'package:prewev/models/family_member.dart';
 import 'package:prewev/models/health_profile.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/screens/family/health_doctor_page.dart';
+import 'package:prewev/screens/family/growth_chart_page.dart';
 import 'package:prewev/screens/family/health_event_page.dart';
 import 'package:prewev/screens/family/member_form_page.dart';
+import 'package:prewev/screens/family/widgets/growth_bits.dart';
 import 'package:prewev/screens/family/widgets/health_bits.dart';
 import 'package:prewev/screens/family/widgets/health_sheets.dart';
 import 'package:prewev/screens/records/widgets/record_bits.dart';
@@ -16,6 +20,7 @@ import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/health_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/theme/app_colors.dart';
+import 'package:prewev/utilities/app_settings.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/widgets/app_toast.dart';
 import 'package:prewev/widgets/member_photo_avatar.dart';
@@ -107,11 +112,14 @@ class _HealthProfilePageState extends State<HealthProfilePage> {
     return Scaffold(
       appBar: AppBar(title: Text(s.hpTitle)),
       body: ListenableBuilder(
-        listenable: health,
+        // The BMI limits (G1b) live in the settings.
+        listenable: Listenable.merge([health, AppSettings.instance]),
         builder: (context, _) {
           final profile = health.profileOf(member.id);
           final events = health.eventsOf(member.id);
-          final empty = profile.isEmpty && events.isEmpty;
+          final growth = health.growthOf(member.id);
+          final child = GrowthCalc.isChild(member);
+          final empty = profile.isEmpty && events.isEmpty && growth.isEmpty;
           return FutureBuilder<List<Medicine>>(
             future: _meds,
             builder: (context, snapshot) {
@@ -134,7 +142,7 @@ class _HealthProfilePageState extends State<HealthProfilePage> {
                   if (meds.isNotEmpty) _medicines(context, s, meds),
                   _events(context, s, member, events),
                   _familyHistory(context, s, member, profile),
-                  _body(context, s, member, profile),
+                  if (child) _growth(context, s, member, growth) else _body(context, s, member, profile),
                   _emergency(context, s, member, profile),
                   if (!empty) HealthNote(text: s.hpPrivacyNote, icon: Icons.shield_outlined),
                 ],
@@ -360,6 +368,10 @@ class _HealthProfilePageState extends State<HealthProfilePage> {
   Widget _body(BuildContext context, AppStrings s, FamilyMember member, HealthProfile p) {
     final colors = AppColors.of(context);
     void edit() => showBodySheet(context, p);
+    // BMI only for adults (G1); 5–17 years keep height and weight only.
+    final adult = member.ageInYears() >= Bmi.adultAge;
+    final bmi = adult ? Bmi.of(heightCm: p.heightCm, weightKg: p.weightKg) : null;
+    final asian = AppSettings.instance.bmiAsian;
     Widget box(String label, String value) => Expanded(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -373,16 +385,19 @@ class _HealthProfilePageState extends State<HealthProfilePage> {
             ),
           ),
         );
-    return HealthSection(
+    final measured = p.measuredOn == null
+        ? const SizedBox.shrink()
+        : Text(s.hpMeasured(p.measuredOn!), style: TextStyle(fontSize: 12, color: colors.text3));
+    final section = HealthSection(
       tint: HealthTint.grey,
       icon: Icons.straighten_rounded,
-      title: s.hpBody,
+      title: adult ? s.bmTitle : s.hpBody,
       onEdit: p.hasBody ? edit : null,
       editKey: const Key('hp_edit_body'),
       child: !p.hasBody
           ? HealthEmptyButton(key: const Key('hp_add_body'), text: s.hpBodyEmpty, onTap: edit)
           : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
                   children: [
@@ -391,12 +406,146 @@ class _HealthProfilePageState extends State<HealthProfilePage> {
                     box(s.hpWeight, p.weightKg == null ? '—' : s.hpKg(p.weightKg!)),
                   ],
                 ),
-                if (p.measuredOn != null) ...[
+                if (bmi != null) ...[
+                  const SizedBox(height: 10),
+                  BmiBox(bmi: bmi, asian: asian),
                   const SizedBox(height: 8),
-                  Text(s.hpMeasured(p.measuredOn!), style: TextStyle(fontSize: 12, color: colors.text3)),
+                  // Date on the left, the limits chip on the right (G1).
+                  // Wrap: the chip goes to the next line with big text.
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      measured,
+                      ActionChip(
+                        key: const Key('bmi_limits'),
+                        label: Text(
+                          s.bmLimitChip(asian),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.primary),
+                        ),
+                        backgroundColor: colors.surface,
+                        side: BorderSide(color: colors.border),
+                        shape: const StadiumBorder(),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => showBmiLimitSheet(context),
+                      ),
+                    ],
+                  ),
+                ] else if (p.measuredOn != null) ...[
+                  const SizedBox(height: 8),
+                  measured,
                 ],
               ],
             ),
+    );
+    if (bmi == null || !asian) return section;
+    // Why Asian limits — under the card (G1).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        section,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+          child: Text(s.bmAsianNote, style: TextStyle(fontSize: 12, height: 1.55, color: colors.text2)),
+        ),
+      ],
+    );
+  }
+
+  /// ================= GROWTH, children up to 5 years (G2) =================
+  Widget _growth(BuildContext context, AppStrings s, FamilyMember member, List<GrowthMeasurement> list) {
+    final colors = AppColors.of(context);
+    final boy = GrowthCalc.isBoy(member);
+    void add() => showGrowthAddSheet(context, member);
+    void chart() => Navigator.pushNamed(context, GrowthChartPage.id, arguments: member.id);
+    final last = list.isEmpty ? null : list.last;
+    final statuses = last == null ? const <GrowthStatus>[] : GrowthCalc.statusesOf(member, last);
+
+    String valueOf(GrowthStatus st) => switch (st.indicator) {
+          GrowthIndicator.weightForAge => s.grKg(last!.weightKg),
+          GrowthIndicator.heightForAge => s.grCm(last!.lengthCm!),
+          GrowthIndicator.weightForHeight => '',
+        };
+
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+    const minSize = Size(0, 44);
+
+    final card = HealthSection(
+      key: const Key('growth_card'),
+      tint: HealthTint.green,
+      icon: Icons.accessibility_new_rounded,
+      title: s.grTitle,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (boy == null) ...[
+            HealthNote(text: s.grNoSex, icon: Icons.info_outline_rounded),
+            const SizedBox(height: 8),
+          ],
+          if (last == null)
+            HealthEmptyButton(key: const Key('growth_add_first'), text: s.grEmpty, onTap: add)
+          else ...[
+            Text(
+              s.grLast(last.measuredOn, GrowthCalc.ageAt(member, last)),
+              style: TextStyle(fontSize: 12.5, color: colors.text2),
+            ),
+            const SizedBox(height: 6),
+            if (statuses.isEmpty)
+              // "Other": no WHO result, just what was measured.
+              Text(
+                [s.grKg(last.weightKg), if (last.lengthCm != null) s.grCm(last.lengthCm!)].join(' · '),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: colors.text1),
+              ),
+            for (final st in statuses) GrowthStatusRow(status: st, value: valueOf(st)),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    key: const Key('growth_chart'),
+                    onPressed: chart,
+                    style: FilledButton.styleFrom(
+                      minimumSize: minSize,
+                      shape: shape,
+                      backgroundColor: colors.container,
+                      foregroundColor: colors.onContainer,
+                    ),
+                    icon: const Icon(Icons.show_chart_rounded, size: 18),
+                    label: Text(s.grShowChart, textAlign: TextAlign.center),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const Key('growth_add'),
+                    onPressed: add,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: minSize,
+                      shape: shape,
+                      foregroundColor: colors.primary,
+                      side: BorderSide(color: colors.border),
+                    ),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: Text(s.grAdd, textAlign: TextAlign.center),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+    if (last == null) return card;
+    // "Only an idea, not a diagnosis" — always under the card (G2).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        card,
+        HealthNote(text: s.grDisclaimer, icon: Icons.info_outline_rounded),
+        const SizedBox(height: 12),
+      ],
     );
   }
 

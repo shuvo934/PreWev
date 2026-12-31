@@ -65,6 +65,50 @@ class HealthRepository {
     await _db.delete('health_events', where: 'id = ?', whereArgs: [id]);
   }
 
+  /// ================= GROWTH (G4) =================
+
+  Future<List<GrowthMeasurement>> allGrowth() async {
+    final rows = await _db.query('growth_measurements');
+    return [for (final r in rows) GrowthMeasurement.fromMap(r)];
+  }
+
+  Future<GrowthMeasurement> addGrowth({
+    required String memberId,
+    required DateTime measuredOn,
+    required double weightKg,
+    double? lengthCm,
+  }) async {
+    final m = GrowthMeasurement(
+      id: IdGenerator.newId(),
+      memberId: memberId,
+      measuredOn: DateTime(measuredOn.year, measuredOn.month, measuredOn.day),
+      weightKg: weightKg,
+      lengthCm: lengthCm,
+      createdAt: DateTime.now().toUtc(),
+    );
+    await _db.insert('growth_measurements', m.toMap());
+    return m;
+  }
+
+  /// A second measurement on the same day replaces the first (it keeps
+  /// its id and created time).
+  Future<GrowthMeasurement> replaceGrowth(GrowthMeasurement old, {required double weightKg, double? lengthCm}) async {
+    final m = GrowthMeasurement(
+      id: old.id,
+      memberId: old.memberId,
+      measuredOn: old.measuredOn,
+      weightKg: weightKg,
+      lengthCm: lengthCm,
+      createdAt: old.createdAt,
+    );
+    await _db.update('growth_measurements', m.toMap(), where: 'id = ?', whereArgs: [old.id]);
+    return m;
+  }
+
+  Future<void> deleteGrowth(String id) async {
+    await _db.delete('growth_measurements', where: 'id = ?', whereArgs: [id]);
+  }
+
   /// ================= FOR THE DELETE QUESTION (D4) =================
 
   /// true when the member has anything written in the health profile.
@@ -72,6 +116,8 @@ class HealthRepository {
     final rows = await _db.query('health_profiles', where: 'member_id = ?', whereArgs: [memberId]);
     if (rows.isNotEmpty && !HealthProfile.fromMap(rows.first).isEmpty) return true;
     final result = await _db.rawQuery('SELECT COUNT(*) AS total FROM health_events WHERE member_id = ?', [memberId]);
-    return (result.first['total'] as int) > 0;
+    if ((result.first['total'] as int) > 0) return true;
+    final growth = await _db.rawQuery('SELECT COUNT(*) AS total FROM growth_measurements WHERE member_id = ?', [memberId]);
+    return (growth.first['total'] as int) > 0;
   }
 }

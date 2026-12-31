@@ -224,3 +224,50 @@ class HealthEvent {
     return (b.month ?? 0).compareTo(a.month ?? 0);
   }
 }
+
+/// One growth measurement of a child up to 5 years (design G4).
+class GrowthMeasurement {
+  final String id;
+  final String memberId;
+  final DateTime measuredOn;
+  final double weightKg;
+
+  /// Lying length before 2 years, standing height after; may be empty.
+  final double? lengthCm;
+  final DateTime createdAt;
+
+  const GrowthMeasurement({
+    required this.id,
+    required this.memberId,
+    required this.measuredOn,
+    required this.weightKg,
+    this.lengthCm,
+    required this.createdAt,
+  });
+
+  Map<String, Object?> toMap() => {
+        'id': id,
+        'member_id': memberId,
+        'measured_on': HealthProfile._day(measuredOn),
+        'weight_kg': weightKg,
+        'length_cm': lengthCm,
+        'created_at': createdAt.toUtc().toIso8601String(),
+      };
+
+  factory GrowthMeasurement.fromMap(Map<String, Object?> map) {
+    return GrowthMeasurement(
+      id: map['id'] as String,
+      memberId: map['member_id'] as String,
+      measuredOn: DateTime.parse(map['measured_on'] as String),
+      weightKg: (map['weight_kg'] as num).toDouble(),
+      lengthCm: (map['length_cm'] as num?)?.toDouble(),
+      createdAt: DateTime.parse(map['created_at'] as String),
+    );
+  }
+
+  /// Oldest first (for charts and lists read from the end).
+  static int oldestFirst(GrowthMeasurement a, GrowthMeasurement b) {
+    final byDay = a.measuredOn.compareTo(b.measuredOn);
+    return byDay != 0 ? byDay : a.createdAt.compareTo(b.createdAt);
+  }
+}

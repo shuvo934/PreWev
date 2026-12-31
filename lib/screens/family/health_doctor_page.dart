@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:prewev/growth/who_growth.dart';
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/localization/growth_strings.dart';
 import 'package:prewev/localization/health_strings.dart';
 import 'package:prewev/localization/vaccine_strings.dart';
 import 'package:prewev/models/family_member.dart';
 import 'package:prewev/models/health_profile.dart';
 import 'package:prewev/models/medicine.dart';
+import 'package:prewev/screens/family/widgets/growth_bits.dart';
 import 'package:prewev/screens/family/widgets/health_bits.dart';
 import 'package:prewev/screens/records/widgets/record_bits.dart';
 import 'package:prewev/state/family_store.dart';
@@ -13,6 +16,7 @@ import 'package:prewev/state/health_store.dart';
 import 'package:prewev/state/prescription_store.dart';
 import 'package:prewev/state/vaccine_store.dart';
 import 'package:prewev/theme/app_colors.dart';
+import 'package:prewev/utilities/app_settings.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/vaccines/vaccine_planner.dart';
 
@@ -91,6 +95,8 @@ class _HealthDoctorPageState extends State<HealthDoctorPage> {
     final profile = health.profileOf(member.id);
     final events = health.eventsOf(member.id);
     final today = DateTime.now();
+    final asian = AppSettings.instance.bmiAsian;
+    final bmi = member.ageInYears() >= Bmi.adultAge ? Bmi.of(heightCm: profile.heightCm, weightKg: profile.weightKg) : null;
 
     return Scaffold(
       backgroundColor: colors.surface,
@@ -139,14 +145,18 @@ class _HealthDoctorPageState extends State<HealthDoctorPage> {
               ),
               _row(context, d.docPast, [for (final e in events) '${d.hpKind(e.kind)}: ${e.title} (${d.hpWhen(e.year, e.month)})']),
               _row(context, d.docFamily, [for (final f in profile.familyHistory) d.hpFamilyItem(f)]),
-              _row(context, d.docBody, [
-                if (profile.hasBody)
-                  [
-                    if (profile.heightCm != null) '${d.hpCm(profile.heightCm!)} (${d.hpFeet(profile.heightCm!)})',
-                    if (profile.weightKg != null) d.hpKg(profile.weightKg!),
-                    if (profile.measuredOn != null) DateFormatHelper.formatDate(profile.measuredOn!, d.language),
-                  ].join(' · '),
-              ]),
+              if (GrowthCalc.isChild(member))
+                _row(context, d.grDocTitle, _growthLines(d, member, health.growthOf(member.id)))
+              else
+                _row(context, d.docBody, [
+                  if (profile.hasBody)
+                    [
+                      if (profile.heightCm != null) '${d.hpCm(profile.heightCm!)} (${d.hpFeet(profile.heightCm!)})',
+                      if (profile.weightKg != null) d.hpKg(profile.weightKg!),
+                      if (profile.measuredOn != null) DateFormatHelper.formatDate(profile.measuredOn!, d.language),
+                    ].join(' · '),
+                  if (bmi != null) d.bmDocLine(bmi, Bmi.category(bmi, asian: asian), asian),
+                ]),
               _row(
                 context,
                 d.docVaccines,
@@ -170,6 +180,20 @@ class _HealthDoctorPageState extends State<HealthDoctorPage> {
         },
       ),
     );
+  }
+
+  /// The child's last measurement and its WHO results (G2).
+  List<String> _growthLines(AppStrings d, FamilyMember member, List<GrowthMeasurement> list) {
+    if (list.isEmpty) return const [];
+    final last = list.last;
+    return [
+      [
+        d.grKg(last.weightKg),
+        if (last.lengthCm != null) d.grCm(last.lengthCm!),
+        DateFormatHelper.formatDate(last.measuredOn, d.language),
+      ].join(' · '),
+      for (final st in GrowthCalc.statusesOf(member, last)) d.grDocStatus(st.indicator, st.band, st.z),
+    ];
   }
 
   /// বাংলা | English, for this page only.
