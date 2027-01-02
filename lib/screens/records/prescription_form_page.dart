@@ -25,7 +25,10 @@ class PrescriptionFormArgs {
   final List<MedicineSuggestion> medicines;
   final DateTime? date;
 
-  const PrescriptionFormArgs({this.attachment, this.medicines = const [], this.date});
+  /// The doctor's name, when AI read it (D-066).
+  final String? doctorName;
+
+  const PrescriptionFormArgs({this.attachment, this.medicines = const [], this.date, this.doctorName});
 }
 
 /// Prescription details, written by hand (approved design E4).
@@ -102,6 +105,8 @@ class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
       _confirmedMedicines = argument.medicines;
       final date = argument.date;
       if (date != null) _date = dateOnly(date);
+      final doctor = argument.doctorName;
+      if (doctor != null && doctor.isNotEmpty) _doctor.text = doctor;
     }
     _load(argument is String ? argument : null);
   }

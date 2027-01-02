@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:prewev/ai/ai_settings.dart';
+import 'package:prewev/localization/ai_strings.dart';
+import 'package:prewev/screens/more/ai_settings_page.dart';
 import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/localization/text_size_strings.dart';
 import 'package:prewev/localization/vaccine_strings.dart';
@@ -60,6 +63,8 @@ class MorePage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _vaccineLibraryCard(context),
+          const SizedBox(height: 12),
+          _aiCard(context),
           const SizedBox(height: 12),
           _languageCard(context),
           const SizedBox(height: 12),
@@ -153,6 +158,34 @@ class MorePage extends StatelessWidget {
               Expanded(child: _titleAndSubtitle(context, s.vacLibTitle, s.vacLibSub)),
               Icon(Icons.chevron_right_rounded, color: colors.text3),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// ================= AI (designs A1–A2, D-064) =================
+  Widget _aiCard(BuildContext context) {
+    final s = AppStrings.of(context);
+    final colors = AppColors.of(context);
+    final ai = AiSettings.instance;
+    return ListenableBuilder(
+      listenable: ai,
+      builder: (context, _) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: const Key('open_ai_settings'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => Navigator.of(context).pushNamed(AiSettingsPage.id),
+          child: AppCard(
+            child: Row(
+              children: [
+                _settingIcon(context, Icons.auto_awesome_rounded),
+                const SizedBox(width: 12),
+                Expanded(child: _titleAndSubtitle(context, s.aiCardTitle, s.aiCardSub(ai.active, ai.hasKey))),
+                Icon(Icons.chevron_right_rounded, color: colors.text3),
+              ],
+            ),
           ),
         ),
       ),

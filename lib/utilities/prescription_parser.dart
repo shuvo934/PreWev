@@ -26,6 +26,9 @@ class MedicineSuggestion {
   bool ongoing;
   SuggestionConfidence confidence;
 
+  /// Why the reader was unsure (from AI, e.g. "দিন স্পষ্ট নয়"); may be empty.
+  String note;
+
   MedicineSuggestion({
     required this.name,
     this.unit = DoseUnit.tablet,
@@ -34,6 +37,7 @@ class MedicineSuggestion {
     this.days,
     this.ongoing = false,
     this.confidence = SuggestionConfidence.check,
+    this.note = '',
   });
 
   /// Enough to become a medicine: a name, at least one dose, and a duration

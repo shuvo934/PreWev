@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:prewev/ai/ai_settings.dart';
+import 'package:prewev/ai/gemini_reader.dart';
 import 'package:prewev/reminders/alarm_sound_settings.dart';
 import 'package:prewev/reminders/vaccine_notices.dart';
 import 'package:prewev/reminders/vaccine_alarm_settings.dart';
@@ -30,6 +32,7 @@ import 'package:prewev/screens/more/reminder_settings_page.dart';
 import 'package:prewev/screens/alerts/alerts_page.dart';
 import 'package:prewev/models/health_profile.dart';
 import 'package:prewev/screens/family/health_profile_page.dart';
+import 'package:prewev/screens/more/ai_settings_page.dart';
 import 'package:prewev/screens/more/phone_steps_page.dart';
 import 'package:prewev/state/family_store.dart';
 import 'package:prewev/state/health_store.dart';
@@ -217,6 +220,10 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     AppSettings.instance.resetToDefaults();
+    // AI (D-064): no saved key, nothing in the phone's secure storage.
+    AiSettings.instance
+      ..box = MemorySecretBox()
+      ..resetForTests();
     // ধাপ J: no real location or internet in tests.
     resetWeather();
   });
@@ -3018,6 +3025,154 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pumpAndSettle();
     expect(HealthStore.instance!.growthOf(mim.id), isEmpty);
+  });
+
+  /// ================= AI দিয়ে পড়া (A1–A2) =================
+  testWidgets('A1–A2: the key is checked and saved; the switch and remove work', (tester) async {
+    final realSend = GeminiReader.send;
+    addTearDown(() => GeminiReader.send = realSend);
+    final realStudio = AiSettingsPage.openStudio;
+    addTearDown(() => AiSettingsPage.openStudio = realStudio);
+    var studioOpened = false;
+    AiSettingsPage.openStudio = () async => studioOpened = true;
+    GeminiReader.send = (url, key, body) async => key == 'AIzaGOOD5678xyz' ? (200, '{}') : (400, 'API key not valid');
+
+    await openApp(tester);
+    await tester.tap(navLabel('More'));
+    await tester.pumpAndSettle();
+    final more = find.byType(Scrollable).last;
+    await tester.scrollUntilVisible(find.byKey(const Key('open_ai_settings')), 200, scrollable: more);
+    await tester.pumpAndSettle();
+    expect(find.text('Not set up — add a key'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('open_ai_settings')));
+    await tester.pumpAndSettle();
+    expect(find.text('Reads handwritten prescriptions too'), findsOneWidget);
+
+    final list = find.descendant(of: find.byKey(const Key('ai_setup_list')), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.byKey(const Key('ai_open_studio')), 200, scrollable: list);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ai_open_studio')));
+    await tester.pumpAndSettle();
+    expect(studioOpened, isTrue);
+
+    // Empty, then a wrong key: an error, nothing saved.
+    await tester.tap(find.byKey(const Key('ai_test_save')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('ai_key_field')), 200, scrollable: list);
+    await tester.pumpAndSettle();
+    expect(find.text('Paste the key first'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('ai_key_field')), 'AIzaBAD');
+    await tester.tap(find.byKey(const Key('ai_test_save')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('The key does not work'), findsOneWidget);
+    expect(AiSettings.instance.hasKey, isFalse);
+
+    await tester.enterText(find.byKey(const Key('ai_key_field')), 'AIzaGOOD5678xyz');
+    await tester.tap(find.byKey(const Key('ai_test_save')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ai_status')), findsOneWidget);
+    expect(find.text('AI is on'), findsWidgets);
+    expect(find.textContaining('AIza••••••••8xyz'), findsOneWidget);
+    expect(AiSettings.instance.active, isTrue);
+
+    await tester.tap(find.byKey(const Key('ai_switch')));
+    await tester.pumpAndSettle();
+    expect(find.text('AI is off'), findsOneWidget);
+    expect(AiSettings.instance.active, isFalse);
+
+    final onList = find.descendant(of: find.byKey(const Key('ai_on_list')), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.byKey(const Key('ai_remove_key')), 200, scrollable: onList);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ai_remove_key')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Remove key'));
+    await tester.pumpAndSettle();
+    expect(AiSettings.instance.hasKey, isFalse);
+    expect(find.text('Reads handwritten prescriptions too'), findsOneWidget);
+  });
+  /// A fake Google for A4–A6: the key check works; reading answers [read].
+  void fakeGemini(Future<(int, String)> Function() read) {
+    final realSend = GeminiReader.send;
+    addTearDown(() => GeminiReader.send = realSend);
+    GeminiReader.send = (url, key, body) async => body == null ? (200, '{}') : read();
+  }
+
+  const aiAnswer = '{"candidates":[{"content":{"parts":[{"text":'
+      '"{\\"doctor\\": \\"Dr. Samia Rahman\\", \\"date\\": \\"2026-12-28\\", \\"medicines\\": ['
+      '{\\"name\\": \\"Napa Extend 665mg\\", \\"pattern\\": [1,0,1], \\"food\\": \\"after\\", \\"days\\": 5, \\"ongoing\\": false, \\"unsure\\": false, \\"note\\": \\"\\"},'
+      '{\\"name\\": \\"Fexo 120mg\\", \\"pattern\\": [0,0,1], \\"food\\": null, \\"days\\": null, \\"ongoing\\": false, \\"unsure\\": true, \\"note\\": \\"দিন স্পষ্ট নয়\\"}'
+      ']}"}]}}]}';
+
+  testWidgets('A3–A5: with AI on, the picture is read by AI; the doctor goes to the form', (tester) async {
+    fakeGemini(() async => (200, aiAnswer));
+    await openApp(tester);
+    await tester.runAsync(() => AiSettings.instance.testAndSave('AIzaGOOD5678xyz'));
+    await tester.pumpAndSettle();
+
+    // A3: the add sheet shows "AI" and no "turn on" line.
+    await openRecordsTab(tester);
+    await tester.tap(find.text('New prescription').first);
+    await tester.pumpAndSettle();
+    expect(find.text('AI reads it — handwriting too'), findsNWidgets(3));
+    expect(find.byKey(const Key('add_ai_hint')), findsNothing);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop(); // close the sheet
+    await tester.pumpAndSettle();
+
+    final photo = PendingAttachment(kind: PrescriptionFileKind.image, bytes: Uint8List.fromList(tinyPng));
+    tester.state<NavigatorState>(find.byType(Navigator).first).pushNamed(OcrReviewPage.id, arguments: photo);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('ai_result_banner')), findsOneWidget);
+    expect(find.textContaining('Dr. Samia Rahman'), findsOneWidget);
+    expect(find.text('Napa Extend 665mg'), findsOneWidget);
+    expect(find.text('1+0+1 · After food · 5 days'), findsOneWidget);
+    // The second medicine is lower down: scroll to it, then back up.
+    final ocrList = find.descendant(of: find.byKey(const Key('ocr_list')), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.text('দিন স্পষ্ট নয়'), 150, scrollable: ocrList);
+    await tester.pumpAndSettle();
+    expect(find.text('দিন স্পষ্ট নয়'), findsOneWidget);
+    expect(find.text('Possibly misread'), findsOneWidget);
+    expect(AiSettings.instance.todayCount, 1);
+
+    await tester.scrollUntilVisible(find.text('Napa Extend 665mg'), -150, scrollable: ocrList);
+    await tester.scrollUntilVisible(find.text('Looks right').first, 100, scrollable: ocrList);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Looks right').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue (1 confirmed)'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('rx_doctor')), 200, scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    final doctor = tester.widget<EditableText>(
+      find.descendant(of: find.byKey(const Key('rx_doctor')), matching: find.byType(EditableText)),
+    );
+    expect(doctor.controller.text, 'Dr. Samia Rahman');
+  });
+
+  testWidgets('A6: over the limit, the phone reads and says why; "Try AI again" uses AI', (tester) async {
+    var answer = (429, '{"error":{"status":"RESOURCE_EXHAUSTED"}}');
+    fakeGemini(() async => answer);
+    OcrReader.testReader =
+        (_) async => '1. A Fenac 50mg Tab.\n0+0+1 | After meals [PC ] | By mouth (oral) [PO ] | 7 days\n';
+    addTearDown(() => OcrReader.testReader = null);
+    await openApp(tester);
+    await tester.runAsync(() => AiSettings.instance.testAndSave('AIzaGOOD5678xyz'));
+    await tester.pumpAndSettle();
+
+    final photo = PendingAttachment(kind: PrescriptionFileKind.image, bytes: Uint8List.fromList(tinyPng));
+    tester.state<NavigatorState>(find.byType(Navigator).first).pushNamed(OcrReviewPage.id, arguments: photo);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ai_problem')), findsOneWidget);
+    expect(find.textContaining('Today’s AI limit is used up'), findsOneWidget);
+    expect(find.text('A Fenac 50mg'), findsOneWidget);
+    expect(find.byKey(const Key('ai_result_banner')), findsNothing);
+
+    answer = (200, aiAnswer);
+    await tester.tap(find.byKey(const Key('ai_problem_action')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ai_problem')), findsNothing);
+    expect(find.byKey(const Key('ai_result_banner')), findsOneWidget);
+    expect(find.text('Napa Extend 665mg'), findsOneWidget);
   });
 }
 

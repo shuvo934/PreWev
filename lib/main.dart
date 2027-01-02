@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:prewev/ai/ai_settings.dart';
 import 'package:prewev/database/app_database.dart';
 import 'package:prewev/reminders/alarm_ringing.dart';
 import 'package:prewev/reminders/daily_summary.dart';
@@ -26,6 +27,7 @@ import 'package:prewev/screens/family/member_form_page.dart';
 import 'package:prewev/screens/first_run/first_run_page.dart';
 import 'package:prewev/screens/first_run/permissions_page.dart';
 import 'package:prewev/screens/main_navigation/main_navigation_page.dart';
+import 'package:prewev/screens/more/ai_settings_page.dart';
 import 'package:prewev/screens/more/phone_steps_page.dart';
 import 'package:prewev/screens/more/reminder_settings_page.dart';
 import 'package:prewev/screens/records/attachment_viewer_page.dart';
@@ -60,6 +62,8 @@ Future<void> main() async {
   // Read the saved language and theme before the first screen is drawn,
   // so the app opens directly in the user's choice (no flash of Bangla/Light).
   await AppSettings.instance.load();
+  // AI prescription reading (D-064): the user's own key, if saved.
+  await AiSettings.instance.load();
 
   // Open the encrypted database and load the family (D-1b).
   await _openDatabase();
@@ -216,6 +220,7 @@ class PrewevApp extends StatelessWidget {
                     TestResultPage.id: (context) => const TestResultPage(),
                     ReminderSettingsPage.id: (context) => const ReminderSettingsPage(),
                     PhoneStepsPage.id: (context) => const PhoneStepsPage(),
+                    AiSettingsPage.id: (context) => const AiSettingsPage(),
                     AlarmRingingPage.id: (context) => const AlarmRingingPage(),
                     PendingDosesPage.id: (context) => const PendingDosesPage(),
                     VaccinePickerPage.id: (context) => const VaccinePickerPage(),

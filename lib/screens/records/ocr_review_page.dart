@@ -1,7 +1,15 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+
+import 'package:prewev/ai/ai_pictures.dart';
+import 'package:prewev/ai/ai_settings.dart';
+import 'package:prewev/ai/prescription_reader.dart';
+import 'package:prewev/localization/ai_strings.dart';
 
 import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/models/medicine.dart';
+import 'package:prewev/screens/more/ai_settings_page.dart';
 import 'package:prewev/screens/records/attachment_viewer_page.dart';
 import 'package:prewev/screens/records/prescription_form_page.dart';
 import 'package:prewev/screens/records/widgets/add_prescription_sheet.dart';
@@ -48,26 +56,92 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
   final Set<MedicineSuggestion> _fixed = {};
   DateTime? _date;
 
+  /// AI reading (D-066, designs A4–A6).
+  bool _aiReading = false; // A4: "AI পড়ছে…"
+  bool _byAi = false; // A5: the results came from AI
+  AiProblem? _aiProblem; // A6: AI could not read; the phone read instead
+  String? _doctor;
+
+  /// Each reading gets a number; an older reading's late answer is ignored
+  /// ("অপেক্ষা না করে phone-এ পড়ুন", or a new photo).
+  int _readNumber = 0;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
     _attachment = ModalRoute.of(context)!.settings.arguments as PendingAttachment;
+    _aiReading = AiSettings.instance.active;
     _read();
   }
 
-  Future<void> _read() async {
+  /// With AI on: AI first (A4); if it can't, the phone reads (A6).
+  /// Without AI: the phone reads, as before.
+  Future<void> _read({bool useAi = true}) async {
+    final number = ++_readNumber;
     _failed = false;
+    _byAi = false;
+    _aiProblem = null;
+    _doctor = null;
+    final reader = useAi ? AiSettings.instance.reader : null;
+    if (reader != null) {
+      try {
+        final result = await reader.read(await AiPictures.of(_attachment));
+        if (number != _readNumber || !mounted) return;
+        unawaited(AiSettings.instance.countOne());
+        setState(() {
+          _suggestions = [for (final m in result.medicines) AiPictures.toSuggestion(m)];
+          _date = result.date;
+          _doctor = result.doctorName;
+          _byAi = true;
+          _aiReading = false;
+          _reading = false;
+        });
+        return;
+      } on AiReadException catch (e) {
+        _aiProblem = e.problem == AiProblem.off ? null : e.problem;
+      } catch (_) {
+        _aiProblem = AiProblem.badAnswer;
+      }
+      if (number != _readNumber || !mounted) return;
+      setState(() => _aiReading = false);
+    }
     try {
       final text = await OcrReader.read(_attachment);
       final parsed = PrescriptionParser.parse(text);
+      if (number != _readNumber) return;
       _suggestions = parsed.medicines;
       _date = parsed.date;
     } catch (_) {
+      if (number != _readNumber) return;
       _failed = true;
     }
     if (mounted) setState(() => _reading = false);
+  }
+
+  /// A4: "অপেক্ষা না করে phone-এ পড়ুন" — the AI's late answer is ignored.
+  void _readOnPhone() {
+    setState(() => _aiReading = false);
+    _read(useAi: false);
+  }
+
+  /// A6: "আবার AI দিয়ে চেষ্টা".
+  void _retryAi() {
+    if (_suggestions.where(_confirmed.contains).isNotEmpty || _fixed.isNotEmpty) {
+      // Nothing confirmed is thrown away silently: ask like "বদলান" does.
+      _change(sameFile: true);
+      return;
+    }
+    setState(() {
+      _suggestions = [];
+      _confirmed.clear();
+      _fixed.clear();
+      _date = null;
+      _reading = true;
+      _aiReading = AiSettings.instance.active;
+    });
+    _read();
   }
 
   @override
@@ -86,7 +160,14 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
               children: [
                 _originalCard(s, colors),
                 const SizedBox(height: 12),
-                if (_reading) _readingBox(s, colors) else ..._results(s, colors),
+                if (_reading && _aiReading)
+                  _aiReadingBox(s, colors)
+                else if (_reading)
+                  _readingBox(s, colors)
+                else ...[
+                  if (_aiProblem != null) ...[_problemBox(s, colors, _aiProblem!), const SizedBox(height: 12)],
+                  ..._results(s, colors),
+                ],
               ],
             ),
           ),
@@ -146,7 +227,7 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
 
   /// E3c–E3d: asks first if anything would be lost, then the three sources.
   /// Choosing nothing keeps everything as it was.
-  Future<void> _change() async {
+  Future<void> _change({bool sameFile = false}) async {
     final s = AppStrings.of(context);
     final confirmed = _suggestions.where(_confirmed.contains).length;
     final fixed = _suggestions.where(_fixed.contains).length;
@@ -160,6 +241,18 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
         icon: Icons.swap_horiz_rounded,
       );
       if (!yes || !mounted) return;
+    }
+    if (sameFile) {
+      setState(() {
+        _suggestions = [];
+        _confirmed.clear();
+        _fixed.clear();
+        _date = null;
+        _reading = true;
+        _aiReading = AiSettings.instance.active;
+      });
+      await _read();
+      return;
     }
     final source = await showAttachmentSourceSheet(
       context,
@@ -177,6 +270,7 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
       _fixed.clear();
       _date = null;
       _reading = true;
+      _aiReading = AiSettings.instance.active;
     });
     await _read();
   }
@@ -194,15 +288,146 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
     );
   }
 
+  /// ================= AI (A4–A6) =================
+  Color _purpleBg(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2F2950) : const Color(0xFFF4F0FD);
+  Color _purpleFg(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? const Color(0xFFC7B8F5) : const Color(0xFF4A3399);
+
+  /// A4: "AI পড়ছে…", with a way to read on the phone instead.
+  Widget _aiReadingBox(AppStrings s, AppColors colors) {
+    return Container(
+      key: const Key('ai_reading'),
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
+      decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: colors.border)),
+      child: Column(
+        children: [
+          const CircularProgressIndicator(),
+          const SizedBox(height: 14),
+          Text(s.aiReadingTitle, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: colors.text1)),
+          const SizedBox(height: 6),
+          Text(s.aiReadingBody, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.6, color: colors.text2)),
+          const SizedBox(height: 6),
+          TextButton(key: const Key('ai_read_on_phone'), onPressed: _readOnPhone, child: Text(s.aiReadOnPhone, textAlign: TextAlign.center)),
+        ],
+      ),
+    );
+  }
+
+  /// A5: "AI (Gemini) পড়েছে। AI ভুল করতে পারে…"
+  Widget _aiBanner(AppStrings s, AppColors colors) {
+    final fg = _purpleFg(context);
+    return Container(
+      key: const Key('ai_result_banner'),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(color: _purpleBg(context), borderRadius: BorderRadius.circular(14)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.auto_awesome_rounded, size: 20, color: fg),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: s.aiResultBold, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  TextSpan(text: s.aiResultRest),
+                ],
+              ),
+              style: TextStyle(fontSize: 13, height: 1.55, color: fg),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// A5: the doctor and the date the AI found.
+  Widget _infoCard(AppStrings s, AppColors colors, DateTime? date) {
+    final parts = [
+      if (_doctor != null) _doctor!,
+      if (date != null) DateFormatHelper.formatDate(date, s.language),
+    ];
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: colors.border)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s.aiInfoTitle, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: colors.text3)),
+          const SizedBox(height: 4),
+          Text(parts.join(' · '), style: TextStyle(fontSize: 14, color: colors.text1)),
+        ],
+      ),
+    );
+  }
+
+  /// A6: why AI could not read, with "আবার AI দিয়ে চেষ্টা" or "AI সেটিং খুলুন".
+  Widget _problemBox(AppStrings s, AppColors colors, AiProblem problem) {
+    final (bold, rest) = s.aiProblemText(problem);
+    final fg = colors.onAmberContainer;
+    final badKey = problem == AiProblem.badKey;
+    return Container(
+      key: const Key('ai_problem'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+      decoration: BoxDecoration(color: colors.amberContainer, borderRadius: BorderRadius.circular(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.warning_amber_rounded, size: 20, color: fg),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: bold, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      TextSpan(text: rest),
+                    ],
+                  ),
+                  style: TextStyle(fontSize: 13, height: 1.55, color: fg),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            key: const Key('ai_problem_action'),
+            onPressed: badKey
+                ? () async {
+                    await Navigator.of(context).pushNamed(AiSettingsPage.id);
+                    if (mounted) setState(() {});
+                  }
+                : _retryAi,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: fg,
+              backgroundColor: colors.surface,
+              side: BorderSide(color: colors.amber),
+              shape: const StadiumBorder(),
+              visualDensity: VisualDensity.compact,
+            ),
+            child: Text(badKey ? s.aiOpenSettings : s.aiRetry, textAlign: TextAlign.center),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// ================= RESULTS =================
   List<Widget> _results(AppStrings s, AppColors colors) {
     if (_failed || _suggestions.isEmpty) {
-      return [_note(colors, _failed ? s.ocrFailed : s.ocrNone, warning: false)];
+      return [_note(colors, _failed ? s.ocrFailed : (_byAi ? s.aiNothing : s.ocrNone), warning: false)];
     }
     final date = _date;
     return [
-      _note(colors, s.ocrWarning, warning: true),
-      if (date != null) ...[
+      if (_byAi) ...[
+        _aiBanner(s, colors),
+        if (_doctor != null || date != null) ...[const SizedBox(height: 10), _infoCard(s, colors, date)],
+      ] else
+        _note(colors, s.ocrWarning, warning: true),
+      if (date != null && !_byAi) ...[
         const SizedBox(height: 10),
         Row(
           children: [
@@ -279,6 +504,7 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
                     const SizedBox(height: 4),
                     Text(m.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: colors.text1)),
                     Text(_details(s, m), style: TextStyle(fontSize: 13, color: colors.text2)),
+                    if (m.note.isNotEmpty) Text(m.note, style: TextStyle(fontSize: 12, color: colors.text3)),
                     if (!m.isComplete)
                       Text(s.ocrIncomplete, style: TextStyle(fontSize: 12, color: colors.onAmberContainer)),
                   ],
@@ -365,7 +591,12 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
                 // Not a replacement: back from the form returns here (D-054).
                 : () => Navigator.of(context).pushNamed(
                       PrescriptionFormPage.id,
-                      arguments: PrescriptionFormArgs(attachment: _attachment, medicines: confirmed, date: _date),
+                      arguments: PrescriptionFormArgs(
+                        attachment: _attachment,
+                        medicines: confirmed,
+                        date: _date,
+                        doctorName: _doctor,
+                      ),
                     ),
             icon: const Icon(Icons.arrow_forward_rounded),
             label: Text(confirmed.isEmpty ? s.ocrContinue : s.ocrContinueCount(confirmed.length)),

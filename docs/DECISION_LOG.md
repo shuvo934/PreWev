@@ -373,3 +373,12 @@ Owner-এর observation (এক পাতায় ৫ screenshot)। আরও
 - ২ বছরের কম: শুইয়ে দৈর্ঘ্য; ২ বছর বা বেশি: দাঁড়িয়ে উচ্চতা।
 - ওজন কম বাড়লে (শেষ দুই মাপ, অন্তত ১৪ দিন ফাঁক, WHO মধ্যমা শিশুর বাড়ার অর্ধেকের কম) চার্টে হলুদ বার্তা। সবখানে "রোগ নির্ণয় নয়" লেখা।
 - Database v14: growth_measurements (সদস্য মুছলে মুছে যায়)। নতুন package নেই।
+
+## D-066 — AI দিয়ে প্রেসক্রিপশন পড়া: design A1–A6 অনুমোদিত, ভাগ ১ (2026-12-31)
+- BMI ও শিশুর বৃদ্ধি শেষ, phone-এ দেখা ঠিক (Owner)।
+- Owner-এর বাছাই "ক": key থাকলে আর AI চালু থাকলে ছবি দিলেই নিজে থেকে AI দিয়ে পড়বে; না পারলে phone-এর ভেতরে (ML Kit)।
+- নতুন package নেই: Gemini-তে পাঠানো dart:io-র HttpClient দিয়ে (Android/iOS দুটোতেই আছে)। Key যায় header-এ (x-goog-api-key), address-এ নয়।
+- Model এক জায়গায় তালিকা (GeminiReader.models): আগে ভালোটা (gemini-3.6-flash), সীমা শেষ বা model না থাকলে পরেরটা (gemini-3.5-flash-lite)। Google নাম বদলালে শুধু এই তালিকা বদলাতে হবে।
+- Key: flutter_secure_storage ('prewev_gemini_key_v1'), পুরো key কখনো দেখানো হয় না। চালু/বন্ধ, কবে পরীক্ষা, আজ কতটা — shared_preferences।
+- PrescriptionReader interface: পরে Firebase AI Logic আনলে শুধু নতুন reader আর AiSettings.reader বদলাবে।
+- ভাগ ১: AI সেটিং (A1–A2), আরও tab-এ card। ভাগ ২: প্রেসক্রিপশন যোগ করার পথে AI (A3–A6) আর ওষুধের মাত্রা/সময়/দিন আগে থেকে বসানো।
