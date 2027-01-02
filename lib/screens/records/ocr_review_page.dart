@@ -8,6 +8,8 @@ import 'package:prewev/ai/prescription_reader.dart';
 import 'package:prewev/localization/ai_strings.dart';
 
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/localization/medicine_list_strings.dart';
+import 'package:prewev/medicines/medicine_list.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/screens/more/ai_settings_page.dart';
 import 'package:prewev/screens/records/attachment_viewer_page.dart';
@@ -66,6 +68,11 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
   /// ("অপেক্ষা না করে phone-এ পড়ুন", or a new photo).
   int _readNumber = 0;
 
+  /// MN3 (D-069): what the medicine list says about each name, by name,
+  /// and the ones the user chose to "keep as it is".
+  final Map<String, MedicineMatch> _matches = {};
+  final Set<MedicineSuggestion> _keptAsIs = {};
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -109,7 +116,8 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
     }
     try {
       final text = await OcrReader.read(_attachment);
-      final parsed = PrescriptionParser.parse(text);
+      final list = MedicineList.instance;
+      final parsed = PrescriptionParser.parse(text, list: list.isLoaded ? list : null);
       if (number != _readNumber) return;
       _suggestions = parsed.medicines;
       _date = parsed.date;
@@ -331,7 +339,7 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
               TextSpan(
                 children: [
                   TextSpan(text: s.aiResultBold, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  TextSpan(text: s.aiResultRest),
+                  TextSpan(text: MedicineList.instance.isLoaded ? s.aiResultRestList : s.aiResultRest),
                 ],
               ),
               style: TextStyle(fontSize: 13, height: 1.55, color: fg),
@@ -504,6 +512,7 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
                     const SizedBox(height: 4),
                     Text(m.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: colors.text1)),
                     Text(_details(s, m), style: TextStyle(fontSize: 13, color: colors.text2)),
+                    if (_listLine(s, colors, m) case final line?) line,
                     if (m.note.isNotEmpty) Text(m.note, style: TextStyle(fontSize: 12, color: colors.text3)),
                     if (!m.isComplete)
                       Text(s.ocrIncomplete, style: TextStyle(fontSize: 12, color: colors.onAmberContainer)),
@@ -525,6 +534,7 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
               ),
             ],
           ),
+          if (_didYouMean(s, colors, m) case final box?) box,
           const SizedBox(height: 6),
           Align(
             alignment: Alignment.centerRight,
@@ -541,6 +551,101 @@ class _OcrReviewPageState extends State<OcrReviewPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// ================= MEDICINE LIST (MN3, D-069) =================
+  MedicineMatch _matchOf(MedicineSuggestion m) =>
+      _matches.putIfAbsent(m.name, () => MedicineList.instance.check(m.name));
+
+  /// "✓ তালিকায় আছে · Paracetamol", or "তালিকায় এই নাম পাওয়া যায়নি…".
+  /// Nothing while the list is not there.
+  Widget? _listLine(AppStrings s, AppColors colors, MedicineSuggestion m) {
+    if (!MedicineList.instance.isLoaded) return null;
+    final match = _matchOf(m);
+    if (match.kind == MatchKind.found) {
+      return Text(
+        '✓ ${s.medListInTag} · ${match.entry!.generic}',
+        key: const Key('med_list_found'),
+        style: TextStyle(fontSize: 12, color: colors.onSuccessContainer),
+      );
+    }
+    if (match.kind == MatchKind.close && !_keptAsIs.contains(m)) return null;
+    return Text(s.medListNotFound, key: const Key('med_list_none'), style: TextStyle(fontSize: 12, color: colors.text2));
+  }
+
+  /// "Sergol" → [Sergel 20mg] [Seclo 20mg] · "যেমন আছে রাখুন".
+  /// Only the brand changes; the strength stays as it was read.
+  Widget? _didYouMean(AppStrings s, AppColors colors, MedicineSuggestion m) {
+    if (!MedicineList.instance.isLoaded || _keptAsIs.contains(m)) return null;
+    final match = _matchOf(m);
+    if (match.kind != MatchKind.close) return null;
+    final fg = colors.onAmberContainer;
+    return Container(
+      key: const Key('med_did_you_mean'),
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 8, right: 6),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: colors.amberContainer, borderRadius: BorderRadius.circular(12)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: s.medListNoSuch(match.brandText), style: const TextStyle(fontWeight: FontWeight.w700)),
+                TextSpan(text: s.medListDidYouMean),
+              ],
+            ),
+            style: TextStyle(fontSize: 13, height: 1.45, color: fg),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (var i = 0; i < match.options.length; i++)
+                _optionButton(colors, m, match, match.options[i], Key('med_option_$i')),
+              TextButton(
+                key: const Key('med_keep'),
+                onPressed: () => setState(() => _keptAsIs.add(m)),
+                child: Text(s.medListKeep),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _optionButton(AppColors colors, MedicineSuggestion m, MedicineMatch match, MedicineEntry e, Key key) {
+    final newName = m.name.replaceFirst(match.brandText, e.brand);
+    return Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: colors.primary, width: 1.5),
+      ),
+      child: InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => setState(() {
+          m.name = newName;
+          _fixed.add(m);
+        }),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(newName, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: colors.primary)),
+              Text(e.generic, style: TextStyle(fontSize: 12, color: colors.text2)),
+            ],
+          ),
+        ),
       ),
     );
   }

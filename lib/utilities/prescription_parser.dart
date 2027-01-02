@@ -1,3 +1,4 @@
+import 'package:prewev/medicines/medicine_list.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/utilities/bangla_digits.dart';
 
@@ -105,7 +106,10 @@ class PrescriptionParser {
 
   static const _monthNames = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
-  static ParsedPrescription parse(String text) {
+  /// With [list] (D-069, design MN4), a line without a form word still
+  /// counts as a medicine when it has a brand from the list and a number
+  /// ("Sergel 20 1+0+0").
+  static ParsedPrescription parse(String text, {MedicineList? list}) {
     final lines = fromBanglaDigits(text)
         .split(RegExp(r'[\r\n]+'))
         .map((l) => l.trim())
@@ -117,7 +121,7 @@ class PrescriptionParser {
     var linesSinceName = 0;
 
     for (final line in lines) {
-      final suggestion = _medicineFrom(line);
+      final suggestion = _medicineFrom(line) ?? (list == null ? null : _fromList(line, list));
       if (suggestion != null) {
         medicines.add(suggestion);
         current = suggestion;
@@ -163,6 +167,42 @@ class PrescriptionParser {
       unit: _unitFor(form),
       confidence: _doubtful.hasMatch(name) ? SuggestionConfidence.doubtful : SuggestionConfidence.check,
     );
+  }
+
+  /// "Sergel 20 1+0+0" → Sergel 20mg, when "Sergel" is in [list].
+  /// Lines without any digit are skipped, so a doctor's name or an address
+  /// that happens to match a brand is not taken for a medicine.
+  static MedicineSuggestion? _fromList(String line, MedicineList list) {
+    var head = line.split('|').first;
+    final patternAt = _pattern.firstMatch(head);
+    if (!RegExp(r'\d').hasMatch(line)) return null;
+    if (patternAt != null) head = head.substring(0, patternAt.start);
+    final words = head.trim().split(RegExp(r'[\s,;:]+')).where((w) => w.isNotEmpty).toList();
+    for (var i = 0; i < words.length; i++) {
+      final found = list.brandAt(words, i);
+      if (found == null) continue;
+      final (count, lines) = found;
+      final name = words.sublist(i, i + count).join(' ').replaceAll(RegExp(r'[.]+$'), '');
+      // The strength right after the name: "20", "20mg", or "20 mg".
+      String? strength;
+      if (i + count < words.length) {
+        final m = RegExp(r'^(\d+(?:\.\d+)?)(mg|mcg|gm|g|ml|iu|%)?$', caseSensitive: false).firstMatch(words[i + count]);
+        if (m != null) {
+          var unit = m.group(2);
+          if (unit == null && i + count + 1 < words.length && RegExp(r'^(mg|mcg|gm|g|ml|iu)$', caseSensitive: false).hasMatch(words[i + count + 1])) {
+            unit = words[i + count + 1];
+          }
+          strength = '${m.group(1)}${(unit ?? '').toLowerCase()}';
+        }
+      }
+      final entry = MedicineList.best(lines, strength == null ? null : RegExp(r'^[\d.]+').firstMatch(strength)!.group(0));
+      return MedicineSuggestion(
+        // Only what is written: no strength is made up when none is there.
+        name: strength == null ? name : '$name $strength',
+        unit: entry.unit,
+      );
+    }
+    return null;
   }
 
   static DoseUnit _unitFor(String form) {

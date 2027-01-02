@@ -77,6 +77,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/vaccines/vaccine_data.json
+    - assets/medicines/bd_medicines.tsv.gz
   # ===== PreWev fonts =====
   # Poppins = English, Hind Siliguri = Bangla (both OFL licensed, see assets/fonts/OFL-*.txt)
   fonts:

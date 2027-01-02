@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
 import 'package:prewev/localization/first_dose_strings.dart';
+import 'package:prewev/localization/medicine_list_strings.dart';
+import 'package:prewev/medicines/medicine_list.dart';
 import 'package:prewev/localization/vaccine_strings.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/reminders/reminder_sync.dart';
@@ -71,6 +73,12 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
 
   final _nameController = TextEditingController();
   final _reasonController = TextEditingController();
+
+  /// MN1–MN2 (D-069): names from the medicine list while typing, and the
+  /// one picked (its note shows until the name is changed again).
+  final _nameFocus = FocusNode();
+  List<MedicineEntry> _nameSuggestions = const [];
+  MedicineEntry? _pickedEntry;
   double _dose = 1;
   DoseUnit _unit = DoseUnit.tablet;
 
@@ -100,6 +108,17 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
   String? _nameError;
   String? _slotError;
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Leaving the name box closes the suggestions.
+    _nameFocus.addListener(() {
+      if (!_nameFocus.hasFocus && _nameSuggestions.isNotEmpty && mounted) {
+        setState(() => _nameSuggestions = const []);
+      }
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -179,6 +198,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
   void dispose() {
     _nameController.dispose();
     _reasonController.dispose();
+    _nameFocus.dispose();
     super.dispose();
   }
 
@@ -288,6 +308,10 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
 
   /// ================= NAME AND REASON =================
   Widget _nameField(AppStrings s, AppColors colors) {
+    final list = MedicineList.instance;
+    final found = list.isLoaded && _nameSuggestions.isEmpty
+        ? list.check(_nameController.text, closeToo: false)
+        : MedicineMatch.none;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -295,14 +319,154 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
         TextField(
           key: const Key('medicine_name'),
           controller: _nameController,
+          focusNode: _nameFocus,
           textCapitalization: TextCapitalization.words,
-          onChanged: (_) {
-            if (_nameError != null) setState(() => _nameError = null);
+          onChanged: (text) {
+            final suggestions = list.suggest(text);
+            final picked = _pickedEntry;
+            if (_nameError == null && suggestions.isEmpty && _nameSuggestions.isEmpty && picked == null) return;
+            setState(() {
+              _nameError = null;
+              _nameSuggestions = suggestions;
+              if (picked != null && text != picked.nameForForm) _pickedEntry = null;
+            });
           },
           decoration: appInputDecoration(colors, s.hintMedName, const Center(widthFactor: 1, child: PillIcon(size: 22)), error: _nameError),
         ),
+        if (_nameSuggestions.isNotEmpty) _suggestionBox(s, colors),
+        if (found.kind == MatchKind.found) _inListLine(s, colors, found.entry!),
+        if (_pickedEntry != null) _pickedNote(s, colors),
       ],
     );
+  }
+
+  /// MN1: up to 5 names from the list, and "তালিকায় না থাকলে…".
+  Widget _suggestionBox(AppStrings s, AppColors colors) {
+    return Container(
+      key: const Key('med_suggestions'),
+      margin: const EdgeInsets.only(top: 4),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.primary, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < _nameSuggestions.length; i++)
+            InkWell(
+              key: Key('med_suggest_$i'),
+              onTap: () => _pick(_nameSuggestions[i]),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: colors.border))),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(text: _nameSuggestions[i].brand, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                if (_nameSuggestions[i].strength.isNotEmpty)
+                                  TextSpan(text: ' ${_nameSuggestions[i].strength}', style: TextStyle(color: colors.text2)),
+                              ],
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 15, color: colors.text1),
+                          ),
+                          Text(
+                            _nameSuggestions[i].generic,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, color: colors.text3),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(color: colors.surface2, borderRadius: BorderRadius.circular(999)),
+                      child: Text(
+                        s.medFormName(_nameSuggestions[i]),
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: colors.text2),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            color: colors.surface2,
+            child: Text(s.medListTypingHint, style: TextStyle(fontSize: 12, height: 1.45, color: colors.text2)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// MN2: "[তালিকায় আছে] Paracetamol · ট্যাবলেট".
+  Widget _inListLine(AppStrings s, AppColors colors, MedicineEntry e) {
+    return Padding(
+      key: const Key('med_in_list'),
+      padding: const EdgeInsets.only(top: 6),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+            decoration: BoxDecoration(color: colors.successContainer, borderRadius: BorderRadius.circular(999)),
+            child: Text(s.medListInTag, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.onSuccessContainer)),
+          ),
+          Text('${e.generic} · ${s.medFormName(e)}', style: TextStyle(fontSize: 12.5, color: colors.onSuccessContainer)),
+        ],
+      ),
+    );
+  }
+
+  /// MN2: what picking filled in.
+  Widget _pickedNote(AppStrings s, AppColors colors) {
+    final unit = switch (_unit) {
+      DoseUnit.tablet => s.unitTablet,
+      DoseUnit.spoon => s.unitSpoon,
+      DoseUnit.other => s.unitOther,
+    };
+    return Container(
+      key: const Key('med_picked_note'),
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(color: colors.soft, borderRadius: BorderRadius.circular(12)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline_rounded, size: 18, color: colors.primary),
+          const SizedBox(width: 8),
+          Expanded(child: Text(s.medListPicked(unit), style: TextStyle(fontSize: 13, height: 1.5, color: colors.onContainer))),
+        ],
+      ),
+    );
+  }
+
+  /// MN1 → MN2: the name, its strength and "প্রতিবার কতটুকু" come from the
+  /// picked line; everything else stays for the user.
+  void _pick(MedicineEntry e) {
+    final name = e.nameForForm;
+    setState(() {
+      _nameController.value = TextEditingValue(text: name, selection: TextSelection.collapsed(offset: name.length));
+      _unit = e.unit;
+      _nameSuggestions = const [];
+      _pickedEntry = e;
+      _nameError = null;
+    });
+    _nameFocus.unfocus();
   }
 
   Widget _reasonField(AppStrings s, AppColors colors) {

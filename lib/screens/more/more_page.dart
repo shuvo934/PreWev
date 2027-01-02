@@ -4,6 +4,7 @@ import 'package:prewev/ai/ai_settings.dart';
 import 'package:prewev/localization/ai_strings.dart';
 import 'package:prewev/screens/more/ai_settings_page.dart';
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/localization/medicine_list_strings.dart';
 import 'package:prewev/localization/text_size_strings.dart';
 import 'package:prewev/localization/vaccine_strings.dart';
 import 'package:prewev/reminders/device_settings.dart';
@@ -408,16 +409,28 @@ class MorePage extends StatelessWidget {
     final colors = AppColors.of(context);
 
     return AppCard(
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _settingIcon(context, Icons.info_outline_rounded),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(s.versionTitle, style: Theme.of(context).textTheme.labelLarge),
+          Row(
+            children: [
+              _settingIcon(context, Icons.info_outline_rounded),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(s.versionTitle, style: Theme.of(context).textTheme.labelLarge),
+              ),
+              Text(
+                'v${s.number(AppInfo.version)}',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.text2),
+              ),
+            ],
           ),
+          // Credit for the medicine list (CC BY 4.0 asks for it, D-069).
+          const SizedBox(height: 10),
           Text(
-            'v${s.number(AppInfo.version)}',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: colors.text2),
+            s.medListCredit,
+            key: const Key('med_list_credit'),
+            style: TextStyle(fontSize: 12, height: 1.5, color: colors.text3),
           ),
         ],
       ),

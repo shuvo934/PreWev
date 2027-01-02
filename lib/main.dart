@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/ai/ai_settings.dart';
 import 'package:prewev/database/app_database.dart';
+import 'package:prewev/medicines/medicine_list.dart';
 import 'package:prewev/reminders/alarm_ringing.dart';
 import 'package:prewev/reminders/daily_summary.dart';
 import 'package:prewev/reminders/alarm_service.dart';
@@ -64,6 +65,9 @@ Future<void> main() async {
   await AppSettings.instance.load();
   // AI prescription reading (D-064): the user's own key, if saved.
   await AiSettings.instance.load();
+  // The medicine list (D-069) loads in the background; until it is ready
+  // the name boxes simply show no suggestions.
+  unawaited(MedicineList.instance.load());
 
   // Open the encrypted database and load the family (D-1b).
   await _openDatabase();
