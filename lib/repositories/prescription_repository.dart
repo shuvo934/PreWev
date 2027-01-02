@@ -175,6 +175,7 @@ class PrescriptionRepository {
     required DurationKind durationKind,
     int? durationDays,
     DateTime? endDate,
+    int? firstDose,
     String? instructions,
     bool reminderOn = true,
   }) async {
@@ -198,6 +199,9 @@ class PrescriptionRepository {
       durationKind: durationKind,
       durationDays: durationKind == DurationKind.days ? durationDays : null,
       chosenEndDate: durationKind == DurationKind.endDate && endDate != null ? dateOnly(endDate) : null,
+      // Not given: from the first time of the day, as before (D-068). The
+      // screens choose it (Medicine.autoFirstDose) and pass it in.
+      firstDose: firstDose ?? 0,
       instructions: _clean(instructions),
       reminderOn: reminderOn,
       createdAt: now,
@@ -304,8 +308,7 @@ class PrescriptionRepository {
     final medicines = await medicinesForMember(memberId);
     final doses = [
       for (final m in medicines)
-        if (m.isDoseDay(day))
-          for (final t in m.times) PlannedDose(m, day, t),
+        for (final t in m.timesOn(day)) PlannedDose(m, day, t),
     ];
     doses.sort((a, b) {
       final byTime = a.at.compareTo(b.at);
@@ -330,8 +333,8 @@ class PrescriptionRepository {
       final day = DateTime(today.year, today.month, today.day - d);
       final ofDay = <PlannedDose>[];
       for (final m in medicines) {
-        if (!m.isDoseDay(day)) continue;
-        for (final t in m.times) {
+        // Only the times of that day (the first day starts at the first dose).
+        for (final t in m.timesOn(day)) {
           final dose = PlannedDose(m, day, t);
           if (logs.containsKey(dose.key)) continue;
           if (dose.at.isBefore(m.trackedSince)) continue;

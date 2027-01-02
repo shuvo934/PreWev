@@ -74,7 +74,8 @@ class MedicineProgress extends StatelessWidget {
       label = '${s.medNotStarted} · ${s.daysCount(total)}';
       fraction = 0;
     } else {
-      final day = medicine.dayNumberOn(today);
+      // The carried-over last dose day (D-068) still shows the last day.
+      final day = medicine.dayNumberOn(today).clamp(1, total).toInt();
       label = s.dayOf(day, total);
       fraction = day / total;
     }

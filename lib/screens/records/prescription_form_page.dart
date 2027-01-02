@@ -458,6 +458,9 @@ class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
             // "Continue" medicines have no end date (নিয়মিত চলবে).
             durationKind: m.ongoing ? DurationKind.ongoing : DurationKind.days,
             durationDays: m.ongoing ? null : m.days,
+            // Added tonight for a course starting today: from the next
+            // time that has not passed (D-068); it can be changed later.
+            firstDose: Medicine.autoFirstDose(times, _date, Medicine.clock()),
           );
         }
         if (!mounted) return;

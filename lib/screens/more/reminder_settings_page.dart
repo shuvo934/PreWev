@@ -13,6 +13,7 @@ import 'package:prewev/reminders/reminder_log.dart';
 import 'package:prewev/reminders/reminder_permissions.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/reminders/vaccine_alarm_settings.dart';
+import 'package:prewev/reminders/vaccine_alarms.dart';
 import 'package:prewev/reminders/vaccine_notices.dart';
 import 'package:prewev/reminders/reminder_sync.dart';
 import 'package:prewev/screens/more/phone_steps_page.dart';
@@ -822,8 +823,11 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> with Widget
     );
     if (clashes.isEmpty) {
       await VaccineAlarmSettings.instance.setTime(picked);
+      // Today's old (or snoozed) alarm goes; the new time is set (Owner).
+      final passedToday = await VaccineAlarms.timeChanged();
       if (!mounted) return;
-      showAppToast(context, s.vacAlarmSaved(DateFormatHelper.formatTime(picked.hour, picked.minute, s.language)));
+      final time = DateFormatHelper.formatTime(picked.hour, picked.minute, s.language);
+      showAppToast(context, passedToday ? s.vacAlarmSavedPassed(time) : s.vacAlarmSaved(time));
       return;
     }
     if (!mounted) return;

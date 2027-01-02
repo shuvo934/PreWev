@@ -108,8 +108,10 @@ class ReminderPlanner {
     final ordered = [...members.where((m) => m.isPrimary), ...members.where((m) => !m.isPrimary)];
     for (final member in ordered) {
       for (final medicine in medicines[member.id] ?? const <Medicine>[]) {
-        if (!medicine.reminderOn || !medicine.isDoseDay(doseDay)) continue;
-        for (final time in medicine.times) {
+        if (!medicine.reminderOn) continue;
+        // Only that day's times: none before the first dose, none after
+        // the last (D-068).
+        for (final time in medicine.timesOn(doseDay)) {
           add(Medicine.ringTime(doseDay, time), ReminderEntry(member, medicine));
         }
       }

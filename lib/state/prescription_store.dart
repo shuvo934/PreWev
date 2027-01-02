@@ -160,6 +160,7 @@ class PrescriptionStore extends ChangeNotifier {
     required DurationKind durationKind,
     int? durationDays,
     DateTime? endDate,
+    int? firstDose,
     bool reminderOn = true,
   }) async {
     final medicine = await repository.addMedicine(
@@ -175,6 +176,7 @@ class PrescriptionStore extends ChangeNotifier {
       durationKind: durationKind,
       durationDays: durationDays,
       endDate: endDate,
+      firstDose: firstDose,
       reminderOn: reminderOn,
     );
     notifyListeners();
@@ -215,6 +217,7 @@ class PrescriptionStore extends ChangeNotifier {
     required DurationKind durationKind,
     int? durationDays,
     DateTime? endDate,
+    int? firstDose,
     bool reminderOn = true,
   }) async {
     final record = await repository.addPrescription(
@@ -236,6 +239,7 @@ class PrescriptionStore extends ChangeNotifier {
         durationKind: durationKind,
         durationDays: durationDays,
         endDate: endDate,
+        firstDose: firstDose,
         reminderOn: reminderOn,
       );
     } catch (_) {

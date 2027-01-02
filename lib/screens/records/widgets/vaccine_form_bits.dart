@@ -14,7 +14,10 @@ class VaccineDateBox extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? trailing;
 
-  const VaccineDateBox({super.key, required this.text, this.onTap, this.trailing});
+  /// A red border (VD2: the date is before an earlier dose's date).
+  final bool error;
+
+  const VaccineDateBox({super.key, required this.text, this.onTap, this.trailing, this.error = false});
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +27,10 @@ class VaccineDateBox extends StatelessWidget {
       color: active ? colors.surface : colors.surface2,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: active ? colors.primary : colors.border, width: active ? 1.5 : 1),
+        side: BorderSide(
+          color: error ? colors.danger : (active ? colors.primary : colors.border),
+          width: active || error ? 1.5 : 1,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/localization/first_dose_strings.dart';
 import 'package:prewev/models/dose_log.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/reminders/reminder_skips.dart';
@@ -285,6 +286,14 @@ class _TodayMedicinesCardState extends State<TodayMedicinesCard> {
       if (m.intervalDays > 1) {
         parts.add(TextSpan(text: ' · ${s.everyNDays(m.intervalDays)}'));
       }
+    }
+    // FD2: the very first dose of a course that starts later in the day.
+    final firstDose = m.firstIndex > 0 && data.day == dateOnly(m.startDate) && dose.time == m.dayOrder[m.firstIndex];
+    if (firstDose) {
+      parts.add(TextSpan(
+        text: ' · ${s.firstDoseTag}',
+        style: TextStyle(color: colors.primary, fontWeight: FontWeight.w600),
+      ));
     }
     if (lastDay) {
       parts.add(TextSpan(

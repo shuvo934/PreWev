@@ -124,6 +124,29 @@ extension VaccineStrings on AppStrings {
   // ================= ADD FORM (H5) =================
   String get vacAddTitle => _bn ? 'টিকা যোগ করুন' : 'Add a vaccine';
   String get vacWhichDose => _bn ? 'কোন ডোজ' : 'Which dose';
+
+  // VD1–VD2: several given doses at once (Owner, 2027-01-02).
+  String get vacHowManyGiven => _bn ? 'কয়টা ডোজ দেওয়া হয়ে গেছে' : 'How many doses were given';
+  String get vacHowManyHint => _bn
+      ? 'শেষ যে ডোজটা দেওয়া হয়েছে সেটা চাপুন — তার আগেরগুলোও দেওয়া ধরা হবে।'
+      : 'Tap the last dose that was given — the ones before it count as given too.';
+  String vacDoseWhen(int dose) => _bn ? '${ordinal(dose)} ডোজ কবে দেওয়া হয়েছে' : 'When was dose $dose given';
+  String vacOrderError(int dose, int earlier, DateTime earlierDate) => _bn
+      ? '${ordinal(dose)} ডোজের তারিখ ${ordinal(earlier)} ডোজের (${_date(earlierDate)}) আগে হতে পারে না।'
+      : 'Dose $dose can’t be before dose $earlier (${_date(earlierDate)}).';
+  String get vacOrderFix => _bn ? 'লাল লেখা তারিখটা ঠিক করুন' : 'Fix the date marked in red';
+  String get vacWhereAll => _bn
+      ? 'এই সব ডোজের জন্য একই জায়গা লেখা হবে; পরে আলাদা করে বদলানো যায়।'
+      : 'The same place is written for all these doses; you can change each later.';
+
+  /// "৩য় থেকে ৫ম ডোজের তারিখ নিজে হিসাব হবে (৩য়: ১৭ ডিসেম্বর, ২০২৫ — সময় পেরিয়েছে)।"
+  String vacRestInfo(int from, int to, DateTime firstDate, {required bool overdue}) {
+    final range = _bn ? '${ordinal(from)} থেকে ${ordinal(to)}' : 'Doses $from to $to';
+    final late = overdue ? (_bn ? ' — সময় পেরিয়েছে' : ' — overdue') : '';
+    return _bn
+        ? '$range ডোজের তারিখ নিজে হিসাব হবে (${ordinal(from)}: ${_date(firstDate)}$late)। পরে বদলাতে পারবেন।'
+        : '$range: dates are worked out by themselves (dose $from: ${_date(firstDate)}$late). You can change them later.';
+  }
   String vacDoseShort(int n) => _bn ? ordinal(n) : ordinal(n);
   String vacCourse(String member, VaccineInfo v) {
     if (v.repeatYears != null) {
@@ -312,6 +335,11 @@ extension VaccineStrings on AppStrings {
       _bn ? 'ঘুরিয়ে ঘণ্টা আর মিনিট বাছুন।' : 'Scroll to pick the hour and minute.';
   String vacAlarmSaved(String time) =>
       _bn ? 'টিকার alarm এখন $time-এ' : 'Vaccine alarm is now at $time';
+
+  /// The new time has already passed on today's vaccine day (Owner, 2027-01-02).
+  String vacAlarmSavedPassed(String time) => _bn
+      ? 'টিকার alarm এখন $time-এ। আজকের এই সময় পেরিয়ে গেছে — আজ alarm বাজবে না, পরের টিকার দিন থেকে বাজবে।'
+      : 'Vaccine alarm is now at $time. Today\'s time has passed — no alarm today; it rings from the next vaccine day.';
   String get vacSnoozeTitle => _bn ? 'টিকার alarm "পরে মনে করান"' : 'Vaccine alarm "Remind later"';
 
   /// 30 → "৩০ মিনিট", 60 → "১ ঘণ্টা", 90 → "১.৫ ঘণ্টা"

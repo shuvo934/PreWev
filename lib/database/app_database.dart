@@ -17,7 +17,7 @@ class AppDatabase {
   static const String fileName = 'prewev.db';
 
   /// Current database version = the highest number in [migrations].
-  static const int version = 14;
+  static const int version = 15;
 
   /// SQL steps for each version. Step N runs once, when a phone moves
   /// from version N-1 to N.
@@ -321,6 +321,11 @@ class AppDatabase {
       )
       ''',
       'CREATE INDEX idx_growth_member ON growth_measurements (member_id)',
+    ],
+    // "প্রথম ডোজ কখন" (D-068): which of the day's times is the first dose.
+    // 0 = the first time of the day, as every older medicine had.
+    15: [
+      'ALTER TABLE medicines ADD COLUMN first_dose INTEGER NOT NULL DEFAULT 0',
     ],
   };
 

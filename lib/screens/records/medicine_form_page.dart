@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:prewev/localization/app_strings.dart';
+import 'package:prewev/localization/first_dose_strings.dart';
 import 'package:prewev/localization/vaccine_strings.dart';
 import 'package:prewev/models/medicine.dart';
 import 'package:prewev/reminders/reminder_sync.dart';
@@ -90,6 +91,12 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
   DateTime? _end;
   bool _reminderOn = true;
 
+  /// "প্রথম ডোজ কখন" (FD1, D-068). While [_firstAuto] is true the app picks
+  /// it (today: the next time not passed; other days: the first time).
+  /// Once the user taps one, [_firstTime] is kept.
+  bool _firstAuto = true;
+  DoseTime? _firstTime;
+
   String? _nameError;
   String? _slotError;
   bool _saving = false;
@@ -125,7 +132,48 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
     _days = m.durationDays ?? _days;
     _end = m.chosenEndDate;
     _reminderOn = m.reminderOn;
+    // A saved medicine keeps its own first dose; it is never re-picked.
+    _firstAuto = false;
+    _firstTime = m.times.isEmpty ? null : m.dayOrder[m.firstIndex];
   }
+
+  /// The chosen times in day order (সকাল → রাত).
+  List<DoseTime> get _orderedTimes => Medicine.dayOrderOf(_chosenTimes);
+
+  /// Which of [_orderedTimes] is the first dose (FD1).
+  int get _firstIndex {
+    final ordered = _orderedTimes;
+    if (ordered.length < 2) return 0;
+    if (!_firstAuto && _firstTime != null) {
+      final i = ordered.indexOf(_firstTime!);
+      if (i >= 0) return i;
+      // Its time was taken away: a saved medicine starts from the first.
+      if (_args.medicine != null) return 0;
+    }
+    return Medicine.autoFirstDose(ordered, _start, Medicine.clock());
+  }
+
+  /// The medicine as the form shows it now, for the numbers under
+  /// "কত দিন" (the same rules the alarms use).
+  Medicine _preview() => Medicine(
+        id: '',
+        prescriptionId: '',
+        memberId: '',
+        name: '',
+        doseAmount: 1,
+        doseUnit: _unit,
+        times: _chosenTimes,
+        timesPerDay: _timesPerDay,
+        intervalDays: _intervalDays,
+        food: _food,
+        startDate: _start,
+        durationKind: _durationKind,
+        durationDays: _days,
+        chosenEndDate: _end,
+        firstDose: _firstIndex,
+        createdAt: _start,
+        updatedAt: _start,
+      );
 
   @override
   void dispose() {
@@ -621,11 +669,32 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
                 value: _isToday(_start) ? s.todayWord : DateFormatHelper.formatDate(_start, s.language),
                 onTap: _pickStart,
               ),
+              if (_orderedTimes.length > 1) ...[
+                Divider(height: 1, color: colors.border),
+                _firstDoseLine(s, colors),
+              ],
               Divider(height: 1, color: colors.border),
               _durationLine(s, colors),
             ],
           ),
         ),
+        if (_firstLastText(s) case final text?)
+          Container(
+            key: const Key('medicine_first_last'),
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(color: colors.soft, borderRadius: BorderRadius.circular(12)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.schedule_rounded, size: 18, color: colors.primaryPressed),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(text, style: TextStyle(fontSize: 13, height: 1.5, color: colors.primaryPressed)),
+                ),
+              ],
+            ),
+          ),
         if (_summary(s) case final summary?)
           Padding(
             padding: const EdgeInsets.only(top: 8, left: 2),
@@ -677,6 +746,105 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
+  /// FD1: one chip per chosen time; the first dose is ticked.
+  Widget _firstDoseLine(AppStrings s, AppColors colors) {
+    final ordered = _orderedTimes;
+    final first = _firstIndex;
+    final names = s.slotNames(_timesPerDay);
+    final autoMoved = _firstAuto && first > 0 && _isToday(_start);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s.firstDoseLabel, style: TextStyle(fontSize: 14, color: colors.text2)),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (var i = 0; i < ordered.length; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: Material(
+                    color: i == first ? colors.soft : colors.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(color: i == first ? colors.primary : colors.border, width: i == first ? 1.5 : 1),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      key: Key('first_dose_$i'),
+                      onTap: () => setState(() {
+                        _firstAuto = false;
+                        _firstTime = ordered[i];
+                      }),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+                        child: Column(
+                          children: [
+                            Text(
+                              i == first ? '✓ ${names[ordered[i].slotIn(_timesPerDay)]}' : names[ordered[i].slotIn(_timesPerDay)],
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: i == first ? FontWeight.w700 : FontWeight.w500,
+                                color: i == first ? colors.primary : colors.text2,
+                              ),
+                            ),
+                            Text(
+                              DateFormatHelper.formatTime(ordered[i].hour, ordered[i].minute, s.language),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 12, color: colors.text3),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (autoMoved) ...[
+            const SizedBox(height: 6),
+            Text(
+              s.firstDoseAuto(names[ordered[first].slotIn(_timesPerDay)]),
+              style: TextStyle(fontSize: 12, height: 1.5, color: colors.text2),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// FD1: "প্রথম ডোজ আজ রাত ১০:০০ · শেষ ডোজ ৯ জানুয়ারি সকাল ৮:০০".
+  String? _firstLastText(AppStrings s) {
+    if (_chosenTimes.isEmpty) return null;
+    if (_durationKind == DurationKind.endDate && _end == null) return null;
+    final m = _preview();
+    String at(DateTime day, DoseTime t) {
+      final date = _isToday(day) ? s.todayWord : DateFormatHelper.formatDayMonth(day, s.language);
+      return '$date ${DateFormatHelper.formatTime(t.hour, t.minute, s.language)}';
+    }
+
+    final firstDay = m.nextDoseDayFrom(_start);
+    if (firstDay == null) return null;
+    final firstTimes = m.timesOn(firstDay);
+    if (firstTimes.isEmpty) return null;
+    final end = m.endDate;
+    String? last;
+    if (end != null) {
+      // The last dose day on or before the end.
+      for (var d = end; !d.isBefore(_start); d = DateTime(d.year, d.month, d.day - 1)) {
+        final times = m.timesOn(d);
+        if (times.isNotEmpty) {
+          last = at(d, times.last);
+          break;
+        }
+      }
+    }
+    return s.firstLastDose(at(firstDay, firstTimes.first), last);
+  }
+
   Widget _dateLine(AppStrings s, AppColors colors, {required String label, required String value, VoidCallback? onTap}) {
     return InkWell(
       onTap: onTap,
@@ -717,7 +885,12 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
               const Spacer(),
               Flexible(
                 child: Text(
-                  s.endsOn(DateFormatHelper.formatDate(end, s.language)),
+                  // With times chosen: the number of doses (the last one is
+                  // written below); otherwise the end date.
+                  switch (_preview().totalDoses) {
+                    final int n when _chosenTimes.isNotEmpty => s.totalDosesCount(n),
+                    _ => s.endsOn(DateFormatHelper.formatDate(end, s.language)),
+                  },
                   textAlign: TextAlign.end,
                   style: TextStyle(fontSize: 13, color: colors.text2),
                 ),
@@ -940,6 +1113,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           durationKind: _durationKind,
           durationDays: _days,
           chosenEndDate: _end,
+          firstDose: _firstIndex,
           reminderOn: _reminderOn,
         ));
         await _waitForReminders();
@@ -962,6 +1136,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           durationKind: _durationKind,
           durationDays: _days,
           endDate: _end,
+          firstDose: _firstIndex,
           reminderOn: _reminderOn,
         );
         await _waitForReminders();
@@ -983,6 +1158,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
           durationKind: _durationKind,
           durationDays: _days,
           endDate: _end,
+          firstDose: _firstIndex,
           reminderOn: _reminderOn,
         );
         await _waitForReminders();

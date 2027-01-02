@@ -49,8 +49,11 @@ class _VaccineAddPageState extends State<VaccineAddPage> {
   /// may be (the highest dose already given).
   int _total = 1;
   int _minTotal = 1;
-  DateTime _date = _today();
-  bool _dateUnknown = false;
+
+  /// VD1–VD2: [_dose] is the LAST dose given; the doses before it that are
+  /// not saved yet are written too, each with its own date or "মনে নেই".
+  final Map<int, DateTime> _dates = {};
+  final Set<int> _unknown = {};
   final _place = TextEditingController();
   Uint8List? _photo;
   bool _ready = false;
@@ -122,15 +125,64 @@ class _VaccineAddPageState extends State<VaccineAddPage> {
     }
   }
 
-  Future<void> _pickDate() async {
+  /// The doses this form writes now: from the first one not saved up to
+  /// [_dose] (VD1). Yearly vaccines and one-dose vaccines: just [_dose].
+  List<int> get _newDoses {
+    if (_yearly || _total <= 1) return [_dose];
+    final saved = {for (final r in _saved) r.doseNumber};
+    return [
+      for (var d = 1; d <= _dose; d++)
+        if (!saved.contains(d)) d,
+    ];
+  }
+
+  DateTime _dateOf(int dose) => _dates[dose] ?? _today();
+
+  /// The date of an earlier dose that is known (being written now, or
+  /// already saved), nearest first; null when none is known.
+  (int, DateTime)? _earlierKnown(int dose) {
+    final writing = _newDoses;
+    for (var e = dose - 1; e >= 1; e--) {
+      if (writing.contains(e)) {
+        if (_unknown.contains(e)) continue;
+        return (e, _dateOf(e));
+      }
+      for (final r in _saved) {
+        if (r.doseNumber == e && r.givenOn != null) return (e, r.givenOn!);
+      }
+    }
+    return null;
+  }
+
+  /// VD2: a dose's date may not be before an earlier dose's date.
+  String? _orderError(AppStrings s, int dose) {
+    if (_unknown.contains(dose)) return null;
+    final earlier = _earlierKnown(dose);
+    if (earlier == null) return null;
+    final (number, date) = earlier;
+    return _dateOf(dose).isBefore(date) ? s.vacOrderError(dose, number, date) : null;
+  }
+
+  Future<void> _pickDate(int dose) async {
     final picked = await showDatePicker(
       context: context,
       initialEntryMode: dateEntryMode(context),
-      initialDate: _date,
+      initialDate: _dateOf(dose),
       firstDate: _member.dateOfBirth,
       lastDate: _today(),
     );
-    if (picked != null && mounted) setState(() => _date = picked);
+    if (picked != null && mounted) setState(() => _dates[dose] = picked);
+  }
+
+  /// VD1: tapping a dose marks it as the last one given.
+  void _chooseLastDose(AppStrings s, int dose) {
+    final saved = {for (final r in _saved) r.doseNumber};
+    final anyNew = [for (var d = 1; d <= dose; d++) d].any((d) => !saved.contains(d));
+    if (!anyNew) {
+      showAppToast(context, s.vacDoseExists);
+      return;
+    }
+    setState(() => _dose = dose);
   }
 
   Future<void> _pickPlanDate() async {
@@ -170,20 +222,30 @@ class _VaccineAddPageState extends State<VaccineAddPage> {
       }
       return;
     }
-    if (_saved.any((r) => r.doseNumber == _dose)) {
+    final doses = _newDoses;
+    if (doses.isEmpty || _saved.any((r) => r.doseNumber == doses.last)) {
       showAppToast(context, s.vacDoseExists, error: true);
+      return;
+    }
+    // VD2: the red line is already under the wrong date.
+    if (doses.any((d) => _orderError(s, d) != null)) {
+      showAppToast(context, s.vacOrderFix, error: true);
       return;
     }
     final store = VaccineScope.of(context);
     setState(() => _saving = true);
     try {
-      await store.markOwnGiven(
-        memberId: _member.id,
-        dose: GivenDose(_vaccine.id, _dose),
-        givenOn: _dateUnknown ? null : _date,
-        place: _place.text,
-        cardPhoto: _photo,
-      );
+      // Oldest first, so the "next dose" is worked out from the last one.
+      for (final d in doses) {
+        await store.markOwnGiven(
+          memberId: _member.id,
+          dose: GivenDose(_vaccine.id, d),
+          givenOn: _unknown.contains(d) ? null : _dateOf(d),
+          place: _place.text,
+          // The card photo goes with the last dose written.
+          cardPhoto: d == doses.last ? _photo : null,
+        );
+      }
       await _saveTotal(store);
       if (!mounted) return;
       showAppToast(context, s.vacSaved);
@@ -210,7 +272,7 @@ class _VaccineAddPageState extends State<VaccineAddPage> {
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     final colors = AppColors.of(context);
-    final next = _dateUnknown ? null : VaccinePlanner.dueAfter(_vaccine, _date, _dose + 1);
+    final next = _unknown.contains(_dose) ? null : VaccinePlanner.dueAfter(_vaccine, _dateOf(_dose), _dose + 1);
     final last = !_yearly && _dose >= _total;
     final doses = [for (var d = 1; d <= _total; d++) d];
 
@@ -329,34 +391,17 @@ class _VaccineAddPageState extends State<VaccineAddPage> {
     return [
           if (!_yearly && _total > 1) ...[
             const SizedBox(height: 14),
-            FieldLabel(s.vacWhichDose, required: true),
-            ChoiceRow<int>(
-              values: doses,
-              labels: [for (final d in doses) s.ordinal(d)],
-              selected: _dose,
-              height: 42,
-              onChanged: (d) {
-                if (_saved.any((r) => r.doseNumber == d)) {
-                  showAppToast(context, s.vacDoseExists);
-                } else {
-                  setState(() => _dose = d);
-                }
-              },
+            // VD1: "কয়টা ডোজ দেওয়া হয়ে গেছে" — the last one given and
+            // every dose before it are coloured.
+            FieldLabel(s.vacHowManyGiven, required: true),
+            _doseChips(context, s, colors, doses),
+            Padding(
+              padding: const EdgeInsets.only(top: 6, left: 2),
+              child: Text(s.vacHowManyHint, style: TextStyle(fontSize: 12.5, height: 1.5, color: colors.text2)),
             ),
           ],
           const SizedBox(height: 14),
-          FieldLabel(s.vacWhen, required: true),
-          VaccineDateBox(
-            text: _dateUnknown
-                ? s.vacUnknownDate
-                : (_date == _today() ? s.vacTodayDate(_date) : DateFormatHelper.formatDate(_date, s.language)),
-            onTap: _dateUnknown ? null : _pickDate,
-          ),
-          VaccineCheckLine(
-            text: s.vacDateUnknown,
-            value: _dateUnknown,
-            onChanged: (v) => setState(() => _dateUnknown = v),
-          ),
+          for (final d in _newDoses) _doseDateRow(context, s, colors, d, many: _newDoses.length > 1),
           const SizedBox(height: 4),
           FieldLabel(s.vacWhere, optionalText: s.vacOptional.trim()),
           TextField(
@@ -364,6 +409,11 @@ class _VaccineAddPageState extends State<VaccineAddPage> {
             textInputAction: TextInputAction.done,
             decoration: appInputDecoration(colors, s.vacWhereHint, const Icon(Icons.place_outlined)),
           ),
+          if (_newDoses.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, left: 2),
+              child: Text(s.vacWhereAll, style: TextStyle(fontSize: 12, height: 1.5, color: colors.text3)),
+            ),
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -375,7 +425,13 @@ class _VaccineAddPageState extends State<VaccineAddPage> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    last ? s.vacLastDose : (next != null ? s.vacNextInfo(_dose + 1, next) : s.vacNoNextInfo),
+                    last
+                        ? s.vacLastDose
+                        : (next == null
+                            ? s.vacNoNextInfo
+                            : (!_yearly && _total - _dose > 1
+                                ? s.vacRestInfo(_dose + 1, _total, next, overdue: next.isBefore(_today()))
+                                : s.vacNextInfo(_dose + 1, next))),
                     style: TextStyle(fontSize: 13, height: 1.55, color: colors.primaryPressed),
                   ),
                 ),
@@ -403,6 +459,108 @@ class _VaccineAddPageState extends State<VaccineAddPage> {
               ],
             ),
     ];
+  }
+
+  /// VD1: one chip per dose; the chosen one and all before it are on.
+  Widget _doseChips(BuildContext context, AppStrings s, AppColors colors, List<int> doses) {
+    Widget chip(int d) {
+      final on = d <= _dose;
+      return Expanded(
+        child: Padding(
+          padding: EdgeInsets.only(left: d == doses.first ? 0 : 6),
+          child: Material(
+            color: on ? colors.soft : colors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: on ? colors.primary : colors.border, width: on ? 1.5 : 1),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: Key('vaccine_dose_$d'),
+              onTap: () => _chooseLastDose(s, d),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 42),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+                child: Text(
+                  s.ordinal(d),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                    color: on ? colors.primary : colors.text2,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // More than 6 doses: two rows, so the chips never get too narrow.
+    final rows = <List<int>>[];
+    for (var i = 0; i < doses.length; i += 6) {
+      rows.add(doses.sublist(i, i + 6 > doses.length ? doses.length : i + 6));
+    }
+    return Column(
+      children: [
+        for (final row in rows)
+          Padding(
+            padding: EdgeInsets.only(top: row == rows.first ? 0 : 6),
+            child: Row(children: [for (final d in row) chip(d)]),
+          ),
+      ],
+    );
+  }
+
+  /// VD1–VD2: one dose's date, "মনে নেই", and the red line for a wrong order.
+  Widget _doseDateRow(BuildContext context, AppStrings s, AppColors colors, int dose, {required bool many}) {
+    final unknown = _unknown.contains(dose);
+    final date = _dateOf(dose);
+    final error = _orderError(s, dose);
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FieldLabel(!_yearly && _total > 1 ? s.vacDoseWhen(dose) : s.vacWhen, required: true),
+        VaccineDateBox(
+          key: Key('vaccine_date_$dose'),
+          text: unknown
+              ? s.vacUnknownDate
+              : (date == _today() ? s.vacTodayDate(date) : DateFormatHelper.formatDate(date, s.language)),
+          onTap: unknown ? null : () => _pickDate(dose),
+          error: error != null,
+        ),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, left: 2),
+            child: Text(error, style: TextStyle(fontSize: 12.5, height: 1.45, color: colors.danger)),
+          ),
+        VaccineCheckLine(
+          key: Key('vaccine_unknown_$dose'),
+          text: s.vacDateUnknown,
+          value: unknown,
+          onChanged: (v) => setState(() {
+            if (v) {
+              _unknown.add(dose);
+            } else {
+              _unknown.remove(dose);
+            }
+          }),
+        ),
+      ],
+    );
+    if (!many) return content;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.border),
+      ),
+      child: content,
+    );
   }
 
   Widget _vaccineCard(BuildContext context, AppStrings s) {

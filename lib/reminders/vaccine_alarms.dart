@@ -273,6 +273,33 @@ class VaccineAlarms {
     }
   }
 
+  /// ================= THE USER CHANGED THE TIME =================
+
+  /// The user picked a new vaccine alarm time (Owner, 2027-01-02).
+  /// Today's alarm goes away completely — the old time AND a snoozed one,
+  /// because the user changed it on purpose — and the alarms are set again
+  /// at the new time. (Before, today's old alarm stayed when the new time
+  /// had already passed, and rang at the old time.)
+  /// Returns true when today is a vaccine day whose new time has already
+  /// passed, so no alarm rings today (the screen says so).
+  static Future<bool> timeChanged() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final id = idFor(today);
+    try {
+      await Alarm.stop(id);
+      await ReminderLog.add('vaccine alarm removed (time changed): id $id');
+    } catch (_) {
+      // Nothing was set for today.
+    }
+    await sync();
+    if (!VaccineAlarmSettings.instance.alarmOn) return false;
+    final time = VaccineAlarmSettings.instance.time;
+    final at = DateTime(today.year, today.month, today.day, time.hour, time.minute);
+    if (at.isAfter(now)) return false;
+    return (await dueOn(today)).isNotEmpty;
+  }
+
   /// ================= WHILE RINGING =================
 
   /// "৩০ মিনিট পরে": stops it and rings again later. Returns the new time.

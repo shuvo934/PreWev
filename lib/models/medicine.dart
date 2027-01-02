@@ -130,6 +130,13 @@ class Medicine {
   /// course reaching its own last day.
   final DateTime? stoppedOn;
 
+  /// "প্রথম ডোজ কখন" (FD1, D-068): which of the day's times, in day order
+  /// ([dayOrder]), is the very first dose. 0 = the first time of the day,
+  /// as before. With 2 (e.g. রাত of সকাল+দুপুর+রাত) the start day has only
+  /// the রাত dose, and a "number of days" course carries its missing doses
+  /// over to one more dose day, so the total stays the same.
+  final int firstDose;
+
   final String? instructions;
   final bool reminderOn;
   final DateTime createdAt;
@@ -156,6 +163,7 @@ class Medicine {
     this.durationDays,
     this.chosenEndDate,
     this.stoppedOn,
+    this.firstDose = 0,
     this.instructions,
     this.reminderOn = true,
     required this.createdAt,
@@ -175,7 +183,71 @@ class Medicine {
     return a.map((t) => t.text).join(',') != b.map((t) => t.text).join(',') ||
         timesPerDay != other.timesPerDay ||
         intervalDays != other.intervalDays ||
-        dateOnly(startDate) != dateOnly(other.startDate);
+        dateOnly(startDate) != dateOnly(other.startDate) ||
+        firstDose != other.firstDose;
+  }
+
+  /// ================= FIRST DOSE (FD1–FD3) =================
+
+  /// Sorting key in the day's order: the day starts at 4 AM, so a night
+  /// time after midnight (1:00) comes last.
+  static int _dayKey(DoseTime t) => (DaySlots.isAfterMidnight(t.hour) ? t.hour + 24 : t.hour) * 60 + t.minute;
+
+  /// The day's times in day order (সকাল → রাত).
+  List<DoseTime> get dayOrder => [...times]..sort((a, b) => _dayKey(a).compareTo(_dayKey(b)));
+
+  /// [firstDose], kept inside the list of times.
+  int get firstIndex => times.isEmpty ? 0 : firstDose.clamp(0, times.length - 1).toInt();
+
+  /// A "number of days" course that starts later in the day carries the
+  /// doses it missed on the start day over to one more dose day.
+  bool get _carriesOver => durationKind == DurationKind.days && firstIndex > 0;
+
+  /// The times taken on [date] (empty when it is not a dose day): all of
+  /// them, except on the start day (from the first dose on) and on the
+  /// carried-over last day (only the times before the first dose).
+  /// Example (D-068): সকাল+রাত, 7 days from 2 Jan, first dose রাত →
+  /// 2 Jan রাত · 3–8 Jan সকাল+রাত · 9 Jan সকাল = 14 doses.
+  List<DoseTime> timesOn(DateTime date) {
+    if (!isDoseDay(date)) return const [];
+    final ordered = dayOrder;
+    final first = firstIndex;
+    if (first == 0) return ordered;
+    final day = dateOnly(date);
+    if (day == dateOnly(startDate)) return ordered.sublist(first);
+    if (_carriesOver && day == endDate) return ordered.sublist(0, first);
+    return ordered;
+  }
+
+  /// The clock used to choose the first dose. Tests set it to an early
+  /// hour, so results never depend on when the tests run.
+  static DateTime Function() clock = DateTime.now;
+
+  /// The day's times in day order, for a list that is not a medicine yet.
+  static List<DoseTime> dayOrderOf(List<DoseTime> times) =>
+      [...times]..sort((a, b) => _dayKey(a).compareTo(_dayKey(b)));
+
+  /// The best first dose for a course starting [start], at [now] (FD1):
+  /// starting today, the first time that has not passed yet (the last one
+  /// if all have passed); any other day, the first time of the day.
+  static int autoFirstDose(List<DoseTime> times, DateTime start, DateTime now) {
+    if (times.length < 2 || dateOnly(start) != Medicine.doseDayOf(now)) return 0;
+    final ordered = [...times]..sort((a, b) => _dayKey(a).compareTo(_dayKey(b)));
+    for (var i = 0; i < ordered.length; i++) {
+      if (Medicine.ringTime(dateOnly(start), ordered[i]).isAfter(now)) return i;
+    }
+    return ordered.length - 1;
+  }
+
+  /// How many doses the whole course has (null for ongoing / no end).
+  int? get totalDoses {
+    final end = endDate;
+    if (end == null) return null;
+    var count = 0;
+    for (var d = dateOnly(startDate); !d.isAfter(end); d = DateTime(d.year, d.month, d.day + 1)) {
+      count += timesOn(d).length;
+    }
+    return count;
   }
 
   /// ================= COURSE DATES =================
@@ -185,7 +257,11 @@ class Medicine {
   DateTime? get endDate {
     switch (durationKind) {
       case DurationKind.days:
-        return dateOnly(startDate).add(Duration(days: (durationDays ?? 1) - 1));
+        final days = durationDays ?? 1;
+        if (!_carriesOver) return dateOnly(startDate).add(Duration(days: days - 1));
+        // One more dose day for the doses carried over (D-068).
+        final doseDays = (days - 1) ~/ intervalDays + 1;
+        return dateOnly(startDate).add(Duration(days: doseDays * intervalDays));
       case DurationKind.endDate:
         return chosenEndDate == null ? null : dateOnly(chosenEndDate!);
       case DurationKind.ongoing:
@@ -193,8 +269,10 @@ class Medicine {
     }
   }
 
-  /// Total days of the course (null for ongoing).
+  /// Total days of the course as the user gave them (null for ongoing).
+  /// A carried-over last dose day (D-068) does not count as another day.
   int? get totalDays {
+    if (durationKind == DurationKind.days) return durationDays ?? 1;
     final end = endDate;
     return end == null ? null : end.difference(dateOnly(startDate)).inDays + 1;
   }
@@ -306,6 +384,7 @@ class Medicine {
       'duration_days': durationDays,
       'end_date': chosenEndDate == null ? null : FamilyMember.dateOnlyText(chosenEndDate!),
       'stopped_on': stoppedOn == null ? null : FamilyMember.dateOnlyText(stoppedOn!),
+      'first_dose': firstDose,
       'instructions': instructions,
       'reminder_on': reminderOn ? 1 : 0,
       'created_at': createdAt.toUtc().toIso8601String(),
@@ -333,6 +412,8 @@ class Medicine {
       durationDays: map['duration_days'] as int?,
       chosenEndDate: endText == null ? null : DateTime.parse(endText),
       stoppedOn: stoppedText == null ? null : DateTime.parse(stoppedText),
+      // Saved before D-068 (database version 14): from the first time.
+      firstDose: (map['first_dose'] as int?) ?? 0,
       instructions: map['instructions'] as String?,
       reminderOn: (map['reminder_on'] as int) == 1,
       createdAt: DateTime.parse(map['created_at'] as String),
@@ -359,6 +440,7 @@ class Medicine {
     DateTime? chosenEndDate,
     DateTime? stoppedOn,
     bool clearStoppedOn = false,
+    int? firstDose,
     String? instructions,
     bool? reminderOn,
     DateTime? updatedAt,
@@ -380,6 +462,7 @@ class Medicine {
       durationDays: durationDays ?? this.durationDays,
       chosenEndDate: chosenEndDate ?? this.chosenEndDate,
       stoppedOn: clearStoppedOn ? null : (stoppedOn ?? this.stoppedOn),
+      firstDose: firstDose ?? this.firstDose,
       instructions: instructions ?? this.instructions,
       reminderOn: reminderOn ?? this.reminderOn,
       createdAt: createdAt,
