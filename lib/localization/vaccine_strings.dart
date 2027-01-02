@@ -595,7 +595,7 @@ extension VaccineStrings on AppStrings {
   }
 
   String _date(DateTime d) => DateFormatHelper.formatDate(d, language);
-  String _dayMonth(DateTime d) => DateFormatHelper.formatDayMonth(d, language);
+  String _dayMonth(DateTime d) => DateFormatHelper.formatDayMonthYear(d, language);
 
   /// "জন্ম, ৬ ও ১০ সপ্তাহ" — Bangla list with "ও" before the last item.
   String _joinBn(List<String> items) {

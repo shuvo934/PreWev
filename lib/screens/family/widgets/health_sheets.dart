@@ -14,6 +14,7 @@ import 'package:prewev/utilities/app_settings.dart';
 import 'package:prewev/utilities/bangla_digits.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/widgets/app_toast.dart';
+import 'package:prewev/widgets/date_entry.dart';
 import 'package:prewev/widgets/form_bits.dart';
 
 // The small sheets that open from the health profile's cards (design I4,
@@ -739,6 +740,7 @@ class _GrowthAddSheetState extends State<_GrowthAddSheet> {
     final born = widget.member.dateOfBirth;
     final picked = await showDatePicker(
       context: context,
+      initialEntryMode: dateEntryMode(context),
       initialDate: _date,
       firstDate: DateTime(born.year, born.month, born.day),
       lastDate: today,

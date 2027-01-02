@@ -64,6 +64,15 @@ class DateFormatHelper {
     return '${date.day} ${_englishMonths[date.month - 1]}';
   }
 
+  /// "১৭ ডিসেম্বর" in this year, "১৭ ডিসেম্বর ২০২৫" in another year
+  /// (Owner, 2027-01-02: vaccine dates run over several years).
+  static String formatDayMonthYear(DateTime date, String language, {DateTime? now}) {
+    final thisYear = (now ?? DateTime.now()).year;
+    final dayMonth = formatDayMonth(date, language);
+    if (date.year == thisYear) return dayMonth;
+    return '$dayMonth ${language == 'bn' ? toBanglaDigits('${date.year}') : date.year}';
+  }
+
   /// ================= TIME =================
   /// [hour] is 0–23. Bangla uses a time-of-day word instead of AM/PM.
   static String formatTime(int hour, int minute, String language) {

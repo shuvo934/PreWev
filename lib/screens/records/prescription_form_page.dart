@@ -15,6 +15,7 @@ import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/utilities/prescription_parser.dart';
 import 'package:prewev/widgets/app_toast.dart';
 import 'package:prewev/widgets/attachment_thumb.dart';
+import 'package:prewev/widgets/date_entry.dart';
 import 'package:prewev/widgets/form_bits.dart';
 
 /// What a new prescription starts with after the OCR check (ধাপ E-c):
@@ -322,7 +323,7 @@ class _PrescriptionFormPageState extends State<PrescriptionFormPage> {
 
   Future<void> _pickDate() async {
     final today = dateOnly(DateTime.now());
-    final picked = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2000), lastDate: today);
+    final picked = await showDatePicker(context: context, initialEntryMode: dateEntryMode(context), initialDate: _date, firstDate: DateTime(2000), lastDate: today);
     if (picked == null || !mounted) return;
     setState(() => _date = dateOnly(picked));
   }

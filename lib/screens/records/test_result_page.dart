@@ -14,6 +14,7 @@ import 'package:prewev/utilities/attachment_picker.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/widgets/app_toast.dart';
 import 'package:prewev/widgets/attachment_thumb.dart';
+import 'package:prewev/widgets/date_entry.dart';
 import 'package:prewev/widgets/form_bits.dart';
 
 /// "পরীক্ষার ফল" (approved design E7, ধাপ E-d).
@@ -213,7 +214,7 @@ class _TestResultPageState extends State<TestResultPage> {
 
   Future<void> _pickDate() async {
     final today = dateOnly(DateTime.now());
-    final picked = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2000), lastDate: today);
+    final picked = await showDatePicker(context: context, initialEntryMode: dateEntryMode(context), initialDate: _date, firstDate: DateTime(2000), lastDate: today);
     if (picked == null || !mounted) return;
     setState(() => _date = dateOnly(picked));
   }

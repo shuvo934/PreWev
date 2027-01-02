@@ -15,6 +15,7 @@ import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/widgets/app_toast.dart';
 import 'package:prewev/widgets/bin_icon.dart';
 import 'package:prewev/widgets/confirm_dialog.dart';
+import 'package:prewev/widgets/date_entry.dart';
 import 'package:prewev/widgets/form_bits.dart';
 import 'package:prewev/widgets/pill_icon.dart';
 
@@ -746,6 +747,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
     final today = dateOnly(DateTime.now());
     final picked = await showDatePicker(
       context: context,
+      initialEntryMode: dateEntryMode(context),
       initialDate: _start,
       firstDate: DateTime(2000),
       lastDate: today.add(const Duration(days: 365)),
@@ -760,6 +762,7 @@ class _MedicineFormPageState extends State<MedicineFormPage> {
   Future<void> _pickEnd() async {
     final picked = await showDatePicker(
       context: context,
+      initialEntryMode: dateEntryMode(context),
       initialDate: _end ?? _start,
       firstDate: _start,
       lastDate: _start.add(const Duration(days: 3650)),

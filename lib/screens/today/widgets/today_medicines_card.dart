@@ -182,13 +182,14 @@ class _TodayMedicinesCardState extends State<TodayMedicinesCard> {
     final taken = data.doses.where((d) => data.logs[d.key]?.status == DoseStatus.taken).length;
 
     // Doses in the same part of the day form one group (Owner, G1). The
-    // day starts at 4 AM, so time order is also part order.
-    final perDay = data.doses.any((d) => d.medicine.timesPerDay == 4) ? 4 : 3;
+    // part comes from the clock, not from how many times a day a medicine
+    // is taken (Owner, 2027-01-02), so "সকাল ১১:০০" is always under সকাল.
+    // The day starts at 4 AM, so time order is also part order.
     final groups = <int, List<PlannedDose>>{};
     for (final dose in data.doses) {
-      groups.putIfAbsent(DaySlots.slotOf(dose.time.hour, perDay), () => []).add(dose);
+      groups.putIfAbsent(todayPartOf(dose.time.hour), () => []).add(dose);
     }
-    final names = s.slotNames(perDay);
+    final names = [s.slotMorning, s.slotNoon, s.slotAfternoon, s.slotNight];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -479,4 +480,15 @@ class _UndoSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Today's groups by the clock (Owner, 2027-01-02), matching the words in
+/// each dose line (ভোর/সকাল, দুপুর, বিকাল/সন্ধ্যা, রাত):
+/// 0 সকাল 4:00–11:59 · 1 দুপুর 12:00–14:59 · 2 বিকাল 15:00–19:59 ·
+/// 3 রাত 20:00–3:59.
+int todayPartOf(int hour) {
+  if (hour >= 4 && hour < 12) return 0;
+  if (hour >= 12 && hour < 15) return 1;
+  if (hour >= 15 && hour < 20) return 2;
+  return 3;
 }

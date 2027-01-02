@@ -12,6 +12,7 @@ import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/vaccines/vaccine_planner.dart';
 import 'package:prewev/widgets/app_toast.dart';
+import 'package:prewev/widgets/date_entry.dart';
 import 'package:prewev/widgets/form_bits.dart';
 import 'package:prewev/widgets/photo_picker_sheet.dart';
 
@@ -66,6 +67,7 @@ class _VaccineGivenSheetState extends State<VaccineGivenSheet> {
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
+      initialEntryMode: dateEntryMode(context),
       initialDate: _date,
       firstDate: widget.member.dateOfBirth,
       lastDate: _today(),

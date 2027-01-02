@@ -15,6 +15,7 @@ import 'package:prewev/theme/app_colors.dart';
 import 'package:prewev/utilities/date_format_helper.dart';
 import 'package:prewev/vaccines/vaccine_planner.dart';
 import 'package:prewev/widgets/app_toast.dart';
+import 'package:prewev/widgets/date_entry.dart';
 import 'package:prewev/widgets/form_bits.dart';
 import 'package:prewev/widgets/photo_picker_sheet.dart';
 
@@ -124,6 +125,7 @@ class _VaccineAddPageState extends State<VaccineAddPage> {
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
+      initialEntryMode: dateEntryMode(context),
       initialDate: _date,
       firstDate: _member.dateOfBirth,
       lastDate: _today(),
@@ -135,8 +137,10 @@ class _VaccineAddPageState extends State<VaccineAddPage> {
     final today = _today();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _planDate.isBefore(today) ? today : _planDate,
-      firstDate: today,
+      initialEntryMode: dateEntryMode(context),
+      // Past days too (Owner, 2027-01-02), e.g. from an old vaccine card.
+      initialDate: _planDate,
+      firstDate: _member.dateOfBirth,
       lastDate: DateTime(today.year + 10),
     );
     if (picked != null && mounted) setState(() => _planDate = picked);

@@ -316,7 +316,7 @@ class _VaccinesTabState extends State<VaccinesTab> {
           ),
           const SizedBox(width: 8),
           if (record != null)
-            GivenChip(record: record)
+            Flexible(child: GivenChip(record: record))
           else
             Container(
               width: 22,
@@ -602,7 +602,9 @@ class _VaccinesTabState extends State<VaccinesTab> {
             Expanded(
               child: Text(label, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: colors.text1)),
             ),
-            right,
+            const SizedBox(width: 8),
+            // With the year the chip is longer: it may wrap, never overflow.
+            Flexible(flex: 2, child: Align(alignment: Alignment.centerRight, child: right)),
           ],
         ),
       ),
@@ -697,9 +699,11 @@ class GivenChip extends StatelessWidget {
         children: [
           Icon(Icons.check, size: 13, color: colors.onSuccessContainer),
           const SizedBox(width: 4),
-          Text(
-            on == null ? s.vacUnknownDate : DateFormatHelper.formatDayMonth(on, s.language),
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.onSuccessContainer),
+          Flexible(
+            child: Text(
+              on == null ? s.vacUnknownDate : DateFormatHelper.formatDayMonthYear(on, s.language),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: colors.onSuccessContainer),
+            ),
           ),
           const SizedBox(width: 5),
           Icon(Icons.edit_outlined, size: 12, color: colors.onSuccessContainer.withValues(alpha: 0.8)),
